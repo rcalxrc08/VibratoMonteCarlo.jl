@@ -63,6 +63,13 @@ aug_paths(law, option, vb_mc, S_end, mcBaseData) = map(St -> lrm_interface_aug!(
 # laws. A smile gives one column per option. density_values builds about ten arrays of the size of the matrix, so the
 # paths go in blocks of AUG_BLOCK_NODES nodes (32 MB per array with hyper duals), which keeps the memory bounded.
 const AUG_BLOCK_NODES = 2^20
+# One point (PureLRM, #84): the scalar S0, on the host or broadcast against the row of nodes on the device.
+aug_point(law, option, vb_mc, St::Number, mcBaseData) = lrm_interface_aug!(law, option, vb_mc, St)
+function aug_point(law::FFTStepLaw, option, mc::VibratoMonteCarloAnalytic, St::Number, mcBaseData::CudaConfig)
+    z = analytic_grid(mc, St)
+    trapezoid = trapezoid_weights(mc.Npoints) .* (law.std * step(z) / 2)
+    return point_of(aug_block(law, option, device_row(mcBaseData, St, z), device_row(mcBaseData, St, trapezoid), St))
+end
 function aug_paths(law::FFTStepLaw, option, mc::VibratoMonteCarloAnalytic, S_end::AbstractVector, ::CudaConfig)
     z = analytic_grid(mc, S_end)
     # trapezoid: weights 1, 2, ..., 2, 1 times dx / 2, with dx = std * step(z)

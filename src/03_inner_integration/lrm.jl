@@ -200,12 +200,22 @@ device_paths(mu, sigma, samples, option, vb_mc) = device_option_paths(mu, sigma,
 device_paths(mu, sigma, samples, smile::FinancialMonteCarlo.AbstractSmile, vb_mc) = reduce(hcat, map_strikes(strike -> device_option_paths(mu, sigma, samples, strike, vb_mc), smile))
 
 node_row(mu, x) = permutedims(copyto!(similar(mu, rng_type(mu), length(x)), collect(rng_type(mu), x)))
-device_samples(mu, Z, _, ::VibratoMonteCarloGaussLegendre) = (node_row(mu, Z[1]), node_row(mu, Z[2]))
-device_samples(mu, (z, w), _, ::VibratoMonteCarloAnalytic) = (node_row(mu, z), node_row(mu, w))
-device_samples(mu, Z, _, ::VibratoMonteCarloGaussHermite) = (node_row(mu, Z[1] .* sqrt2), node_row(mu, Z[2]))
+# The nodes as a row on the device of the configuration, in the floating point type of mu: a column of paths, or a scalar
+# (one point, PureLRM), which broadcasts against the row (#84).
+device_row(mcBaseData, mu, x) = (U = rng_type(mu); permutedims(copyto!(FinancialMonteCarlo.draw_buffer(mcBaseData, U, length(x)), collect(U, x))))
+device_samples(mu, Z, mcBaseData, ::VibratoMonteCarloGaussLegendre) = (device_row(mcBaseData, mu, Z[1]), device_row(mcBaseData, mu, Z[2]))
+device_samples(mu, (z, w), mcBaseData, ::VibratoMonteCarloAnalytic) = (device_row(mcBaseData, mu, z), device_row(mcBaseData, mu, w))
+device_samples(mu, Z, mcBaseData, ::VibratoMonteCarloGaussHermite) = (device_row(mcBaseData, mu, Z[1] .* sqrt2), device_row(mcBaseData, mu, Z[2]))
 # Fresh inner samples for every path, as on the CPU, from the CURAND generator seeded by set_seed!, and antithetic pairs
 # with AntitheticMC.
-device_samples(mu, Z, mcBaseData, vb_mc::VibratoMonteCarloStandard) = (randn!(similar(mu, rng_type(mu), length(mu), vb_mc.Nsim_lrm)), mcBaseData.sampling isa FinancialMonteCarlo.AntitheticMC)
+device_samples(mu, Z, mcBaseData, vb_mc::VibratoMonteCarloStandard) = (randn!(reshape(FinancialMonteCarlo.draw_buffer(mcBaseData, rng_type(mu), length(mu) * vb_mc.Nsim_lrm), length(mu), vb_mc.Nsim_lrm)), mcBaseData.sampling isa FinancialMonteCarlo.AntitheticMC)
+
+# One point (PureLRM, #84): a scalar mu, its value (one per option for a smile). On the host the integration of a path; on
+# the device the scalar broadcast against the row of nodes, reduced along them.
+point_value(mu::Number, sigma, args, mcBaseData, vb_mc) = lrm_interface_vec!(mu, sigma, args, mcBaseData, vb_mc)
+point_value(mu::Number, sigma, args, mcBaseData::CudaConfig, vb_mc) = point_of(device_paths(mu, sigma, device_samples(mu, args.Z, mcBaseData, vb_mc), args.option, vb_mc))
+point_of(x::AbstractVector) = only(to_host(x))
+point_of(x::AbstractMatrix) = vec(to_host(x))
 
 integrand_at(z, mu, sigma, option) = integrand_lrm_vec(z, IntegrandArguments(mu, sigma, option))
 integrand_at_anti(z, mu, sigma, option) = integrand_lrm_vec_anti(z, IntegrandArguments(mu, sigma, option))
