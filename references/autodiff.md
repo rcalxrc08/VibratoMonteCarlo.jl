@@ -12,6 +12,10 @@ _Read before touching `v_value`, `v_mod`, an extension, or the element types of 
      (`v_value` recursive, `references/inner_integration.md`).
   2. Register the package in `[weakdeps]`, `[extensions]` and `[compat]`.
   3. Add it to `test/Project.toml`.
+- `v_mod(x) = exp(x - v_value(x))` has a closed form where the type allows it, with the same bits as the `exp`: DualNumbers
+  `dual(1, ε)`, hyper duals `hyper(1, ε₁, ε₂, ε₁₂ + ε₁ε₂)`, ForwardDiff `Dual(1, partials)` and, nested, the inner closed
+  form `w` with outer partials `w * partials` (ForwardDiff's own `exp` rule). Measured 2026-12-01: ForwardDiff gradients
+  0.78-0.97 of the time. TaylorSeries keeps the generic `exp` (no closed form beyond its own recurrence).
 - Extensions cannot define new types in the parent module, nor replace a method the parent already defines (so an
   optional dependency cannot swap in a better implementation when loaded).
 - ForwardDiff is not a dependency (FinancialFFT 0.4 dropped DataInterpolations, which pulled it in): its extension is
