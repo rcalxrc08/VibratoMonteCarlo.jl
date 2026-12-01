@@ -56,7 +56,8 @@ end
 trapezoid_sum(x, density_val, log_density, weights, centre, smile::FinancialMonteCarlo.AbstractSmile) = map_strikes(strike -> trapezoid_sum(x, density_val, log_density, weights, centre, strike), smile)
 
 # The inner integrals of the paths S_end: one lrm_interface_aug! per path on the host, a vector (of vectors for a smile).
-aug_paths(law, option, vb_mc, S_end, mcBaseData) = map(St -> lrm_interface_aug!(law, option, vb_mc, St), S_end)
+# A broadcast, not map: map over the paths of a smile (a vector per path) is inferred as an abstract Vector (#81).
+aug_paths(law, option, vb_mc, S_end, mcBaseData) = lrm_interface_aug!.(Ref(law), Ref(option), Ref(vb_mc), S_end)
 
 # On the GPU the density and the paths are on the device: the same trapezoid on a matrix of paths × nodes, evaluated with
 # FinancialFFT.density_values (broadcasts and gathers) and reduced along the nodes, as lrm_paths does for the Gaussian
@@ -70,7 +71,9 @@ function aug_paths(law::FFTStepLaw, option, mc::VibratoMonteCarloAnalytic, S_end
     z_row = node_row(S_end, z)
     w_row = node_row(S_end, trapezoid)
     block = max(1, div(AUG_BLOCK_NODES, mc.Npoints))
-    return reduce(vcat, [aug_block(law, option, z_row, w_row, view(S_end, paths)) for paths in Iterators.partition(eachindex(S_end), block)])
+    blocks = [aug_block(law, option, z_row, w_row, view(S_end, paths)) for paths in Iterators.partition(eachindex(S_end), block)]
+    # reduce(vcat) of matrices (a smile) is not inferred: the blocks stacked are of the type of a block (#81)
+    return reduce(vcat, blocks)::eltype(blocks)
 end
 function aug_block(law::FFTStepLaw, option, z_row, w_row, St)
     log_St = log.(St)
