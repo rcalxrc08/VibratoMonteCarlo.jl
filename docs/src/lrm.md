@@ -224,6 +224,6 @@ Since ``\Delta = e^{(r-d)T}``:
 ### Spectral Theorem for Black and Scholes
 The scores above are polynomials of degree at most 2 in ``x``, so the weight of order ``n`` is a polynomial of degree
 ``2n`` in ``X_T``, and every sensitivity of order ``n`` is a combination, with coefficients that do not depend on the
-payoff, of the prices of the ``2n + 1`` contracts ``\mathbb{E}(\Phi(X_T) X_T^i)``. This is the Spectral Theorem; its
+payoff, of the prices of at most ``2n + 1`` contracts ``\mathbb{E}(\Phi(X_T) X_T^i)``. This is the Spectral Theorem; its
 statement, its proof, its dual version in frequency space and the link with FinancialFFT.jl are in
 [The Spectral Theorem](spectral.md).

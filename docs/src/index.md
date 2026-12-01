@@ -39,7 +39,7 @@
 <article class="fc-card"><div class="fc-icon"><svg viewBox="0 0 32 32"><path d="M6 26V14M12 26V8M18 26V17M24 26V11"/><path d="M4 27h24"/></svg></div>
 <h3>Vibrato Saltando <span class="fc-tag fc-tag-amber">original</span></h3><p>Conditions on the jumps, or on the subordinator, so that the inner law is exactly Gaussian, at any number of steps.</p><p class="fc-why">Exact inner integration for Kou, Merton, Variance Gamma and NIG.</p></article>
 <article class="fc-card"><div class="fc-icon"><svg viewBox="0 0 32 32"><ellipse cx="16" cy="16" rx="12" ry="6"/><ellipse cx="16" cy="16" rx="7" ry="3.2"/><circle cx="16" cy="16" r="1.6" class="hl"/></svg></div>
-<h3>The Spectral Theorem <span class="fc-tag fc-tag-amber">original</span></h3><p>In Black–Scholes every n-th order sensitivity is a payoff-independent combination of 2n + 1 prices; its dual links LRM and Fourier methods.</p><p class="fc-why">Ties this package to FinancialFFT.jl.</p></article>
+<h3>The Spectral Theorem <span class="fc-tag fc-tag-amber">original</span></h3><p>In Black–Scholes every n-th order sensitivity is a payoff-independent combination of at most 2n + 1 prices; its dual links LRM and Fourier methods.</p><p class="fc-why">Ties this package to FinancialFFT.jl.</p></article>
 <article class="fc-card"><div class="fc-icon"><svg viewBox="0 0 32 32"><path d="M3 26 C10 26 11 6 16 6 S22 26 29 26"/><path d="M16 6v20"/></svg></div>
 <h3>Likelihood ratio</h3><p><code>PureLRM</code>: one integral against the density at maturity, from FinancialFFT.jl for Lévy models and Heston.</p><p class="fc-why">Exact up to rounding with Gauss–Legendre.</p></article>
 <article class="fc-card"><div class="fc-icon"><svg viewBox="0 0 32 32"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="12.5" y="4" width="7" height="7" rx="1.5"/><rect x="21" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="12.5" width="7" height="7" rx="1.5"/><rect x="12.5" y="12.5" width="7" height="7" rx="1.5" class="hl"/><rect x="21" y="12.5" width="7" height="7" rx="1.5"/><path d="M16 21v7"/></svg></div>
@@ -152,7 +152,7 @@ price = pricer(kou, und, zero_rate, VibratoSaltando(mc, VibratoMonteCarloGaussLe
 <div class="fc-next">
 <a href="methods/"><b>Methods</b><span>The estimators, their inner integrations, how to choose.</span></a>
 <a href="vibrato/"><b>Vibrato and Vibrato Saltando</b><span>Conditioning, with the original Saltando method.</span></a>
-<a href="spectral/"><b>The Spectral Theorem</b><span>2n + 1 prices for every n-th order Greek.</span></a>
+<a href="spectral/"><b>The Spectral Theorem</b><span>At most 2n + 1 prices for every n-th order Greek.</span></a>
 <a href="api/"><b>API reference</b><span>Every exported name.</span></a>
 </div>
 ```

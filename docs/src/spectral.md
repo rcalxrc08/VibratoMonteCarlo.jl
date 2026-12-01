@@ -6,7 +6,7 @@
 # The Spectral Theorem
 
 In Black and Scholes every sensitivity of order ``n`` of a European option, with respect to any input, is a linear
-combination of the prices of ``2n + 1`` contracts, with coefficients that do not depend on the payoff. This is the
+combination of the prices of at most ``2n + 1`` contracts, with coefficients that do not depend on the payoff. This is the
 Spectral Theorem. It is the meeting point of the two halves of this family of packages:
 
 ```@raw html
@@ -53,7 +53,8 @@ price is not discounted:
 V_0 = \mathbb{E}(\Phi(X_T))
 ```
 
-The discount only adds known terms in ``r``, see the rate in [The dual theorem](@ref dual-spectral-theorem).
+The discount ``e^{-rT}`` only adds known terms, by the product rule, in ``r`` and ``T``; see the rate in
+[The dual theorem](@ref dual-spectral-theorem).
 
 The complete exponential Bell polynomials ``B_n(x_1, \dots, x_n)`` (listed in [Bell polynomials up to order 6](@ref))
 are the polynomials of Faà di Bruno's formula for the exponential: for a smooth function ``g(\theta)``,
@@ -71,7 +72,9 @@ G_k = \mathbb{E}(\Phi(X_T) X_T^k), \qquad D_k = \mathbb{E}(\Phi^{(k)}(X_T))
 ```
 
 the moment weighted contracts ``G_k``, which come from the likelihood ratio weights, and the contracts ``D_k`` on the
-derivatives of the payoff. These derivatives are taken as distributions: for a call ``\Phi(x) = (e^x - K)^+`` with
+derivatives of the payoff. These derivatives are taken as distributions, and ``D_k`` is the pairing of ``\Phi^{(k)}`` with the density,
+``D_k = \langle \Phi^{(k)}, f \rangle = (-1)^k \langle \Phi, \partial_x^k f \rangle``, finite when ``f`` is smooth and
+decays faster than any exponential, as a Gaussian does: for a call ``\Phi(x) = (e^x - K)^+`` with
 strike ``K``, ``\Phi'(x) = e^x \mathbb{1}_{x > \log K}`` and ``\Phi''`` has a Dirac mass ``K \delta_{\log K}``, so ``D_2``
 contains the density of ``X_T`` at the strike.
 
@@ -81,6 +84,15 @@ In Black and Scholes, ``X_T = \log S_0 + (r - d - \frac{\sigma^2}{2}) T + \sigma
 ```math
 \mu = \log S_0 + (r - d - \frac{\sigma^2}{2}) T, \qquad s = \sigma \sqrt{T}
 ```
+
+**Assumptions.** ``S_0 > 0``, ``\sigma > 0``, ``T > 0``, so ``s > 0`` and ``f > 0`` on all of ``\mathbb{R}``, and
+``\theta`` is one scalar input ranging over an open interval where this holds; there ``\mu`` and ``s`` are smooth in
+``\theta``. The payoff ``\Phi`` is Borel measurable, terminal (a European option) and does not depend on ``\theta``. It
+grows at most exponentially, ``|\Phi(x)| \le C e^{c |x|}``, as every payoff of the package does: then every ``G_k`` is
+finite, and since the Gaussian tails dominate ``e^{c|x|}`` uniformly for ``\theta`` in a compact set, the derivatives can
+be taken under the integral (dominated convergence). Mixed derivatives in several inputs follow from the multivariate
+Faà di Bruno formula. A contract here is a pricing functional ``\Phi \mapsto \mathbb{E}(\Phi(X_T) X_T^k)``, not
+necessarily a traded instrument.
 
 ## The theorem
 
@@ -115,12 +127,16 @@ The likelihood ratio formula ``\partial^{n}_{\theta} V_0 = \mathbb{E}(\Phi(X_T) 
     ```
 
     The coefficients ``a_i(\theta,n)`` do not depend on the payoff: the prices of the ``2 n + 1`` contracts
-    ``G_0, \dots, G_{2n}`` give every sensitivity up to order ``n``, with respect to every input.
+    ``G_0, \dots, G_{2n}`` are sufficient for every sensitivity up to order ``n``, with respect to every input.
 
 Two remarks make the count precise.
 
 - ``b_2`` depends on ``\sigma`` and ``T`` only. For ``\theta \in \{S_0, r, d\}`` its derivatives vanish, the scores
   are polynomials of degree 1 and the weight has degree ``n``: ``n + 1`` contracts are enough.
+- The degree is exact: the only monomial of ``B_n`` of top degree is the ``n``-th power of the first score, whose leading
+  coefficient (``\partial_\theta b_2`` for ``\sigma`` and ``T``, ``\partial_\theta b_1`` for ``S_0``, ``r``, ``d``) is not
+  zero. The counts are sufficient, not minimal for every input and payoff: intermediate coefficients can vanish, as the
+  odd powers of ``W_T`` in the sixth order example below.
 - The coefficients are the same for every payoff and every strike. For a whole smile the contracts ``G_k`` are needed at
   every strike, and each ``k`` is one Fourier transform over the strikes: ``2n + 1`` transforms in all.
 
@@ -170,14 +186,16 @@ Let's assume ``\theta = r``. From the Spectral Theorem, in terms of ``W_T = (X_T
 ```@eval
 Main.DocumentationFormulas.sixth_order()
 ```
-The weight has only even powers of ``W_T``, so we need the 4 contracts ``\mathbb{E}(\Phi(X_T) W_T^k)``,
+The weight has only even powers of ``W_T``, so 4 contracts suffice, ``\mathbb{E}(\Phi(X_T) W_T^k)``,
 ``k = 0, 2, 4, 6``, one of them the option itself. In Hermite form the weight is ``T^3 He_6(W_T / \sqrt{T}) / \sigma^6``,
 and by the previous section the sensitivity is also ``T^6 D_6``.
 
 ## The Fourier dictionary
 
 Let ``L`` be the logarithm of the moment generating function of ``X_T``, defined for complex ``w`` where the expectation
-is finite, the function that FinancialFFT.jl builds from the characteristic exponent of the model
+is finite (for the models of the packages ``X_T`` is infinitely divisible, so ``\mathbb{E}(e^{w X_T})`` has no zeros in its
+strip and ``L``, built from ``T \psi`` below, is a well defined analytic function there; for a general law one works with
+``\mathbb{E}(e^{w X_T})`` itself), the function that FinancialFFT.jl builds from the characteristic exponent of the model
 (`FinancialFFT.characteristic_exponent_i`). On the imaginary axis, ``w = i u`` with ``u`` real, it gives the
 characteristic function:
 
@@ -240,7 +258,8 @@ The primal theorem needs a polynomial log density, the dual one only polynomial 
 weaker condition. For ``S_0``, ``r`` and ``d`` it holds for **every** Lévy model. There the log price is
 ``X_T = \log S_0 + (r - d - \psi(1)) T + Y_T``, with ``Y`` a Lévy process with ``Y_0 = 0`` and
 ``\psi(w) = \log \mathbb{E}(e^{w Y_1})`` its exponent (`characteristic_exponent_i`); ``\psi(1)`` is the martingale
-correction, which makes ``e^{-(r - d) t} S_t`` a martingale. Hence
+correction, finite when ``\mathbb{E}(e^{Y_1}) < \infty`` (true for every model of the package), which makes
+``e^{-(r - d) t} S_t`` a true martingale. Hence
 
 ```math
 L(w) = w \left(\log S_0 + (r - d) T - T \psi(1)\right) + T \psi(w)
@@ -276,7 +295,7 @@ They read as operators on the payoff:
 - **Volatility of a Brownian component.** With ``q(w) = w^2 - w``, ``\partial_\sigma L = T \sigma q`` and
   ``\partial^2_\sigma L = T q``, and the higher derivatives vanish. The multiplier is ``B_n`` evaluated at
   ``x_1 = T \sigma q``, ``x_2 = T q``, ``x_3 = \dots = x_n = 0``, a polynomial of degree ``2n`` in ``w``; as an operator,
-  ``q`` becomes ``\mathcal{A} = \partial_x^2 - \partial_x``, so ``2n + 1`` contracts ``D_0, \dots, D_{2n}`` are needed.
+  ``q`` becomes ``\mathcal{A} = \partial_x^2 - \partial_x``, so ``2n + 1`` contracts ``D_0, \dots, D_{2n}`` suffice.
   It holds for Black and Scholes, Merton and Kou, whose ``\sigma`` is the volatility of a separate Brownian motion, not
   for Variance Gamma and Normal Inverse Gaussian, whose ``\sigma`` is inside the subordinated Brownian motion.
 - **Maturity.** ``\partial_T L = w (r - d - \psi(1)) + \psi(w)`` does not depend on ``T``, so
@@ -304,7 +323,8 @@ right side computed in price space by Gauss–Hermite quadrature: Black and Scho
 
 ## Where the two theorems meet
 
-In Black and Scholes both theorems hold: the families ``\{G_k\}`` and ``\{D_k\}`` span the same contracts. The reason is
+In Black and Scholes both theorems hold: the families ``\{G_k\}`` and ``\{D_k\}`` span the same linear functionals of the
+payoff (on payoffs of at most exponential growth, with ``s > 0``). The reason is
 the second item of the dictionary: ``\partial_w e^{L} = L'(w)\, e^{L}`` and, with the mean ``\mu`` and standard deviation
 ``s`` of [Setting](@ref), ``L(w) = \mu w + s^2 w^2 / 2``, so ``L'(w) = \mu + s^2 w`` is a polynomial and weighting by
 ``X_T`` is a polynomial in ``w``. At the first order this is Stein's lemma [stein1981](@cite),
@@ -317,7 +337,7 @@ Main.DocumentationFormulas.stein_bridge()
 
 Among all laws of ``X_T``, the Gaussian is the only one where this happens. If ``\partial_w e^{L} = Q(w)\, e^{L}`` with
 ``Q`` a polynomial, then ``L' = Q`` and ``L`` is a polynomial; by Marcinkiewicz's theorem [marcinkiewicz1939](@cite) a
-characteristic function ``e^{L(iu)}`` with ``L`` polynomial has ``L`` of degree at most 2, so ``X_T`` is Gaussian.
+characteristic function ``e^{L(iu)}`` with ``L`` polynomial has ``L`` of degree at most 2, so ``X_T`` is Gaussian, possibly degenerate.
 Outside Black and Scholes the two theorems separate:
 
 | | primal (price space) | dual (frequency space) |
@@ -435,7 +455,7 @@ same formula implicitly, since ``\exp`` of a truncated Taylor series is Faà di 
 the multipliers, the explicit frequency space score (the counterpart of `v_mod`, which does the same for
 ``\exp(\log f)``), and the reduction to derivatives of the payoff where the multiplier is a polynomial.
 
-The theorem was checked numerically in Julia, with ``S_0 = 100``, ``K = 105``, ``T = 1``, ``r = 0.02``, ``d = 0.01``,
+The theorem was checked numerically in Julia (evidence, separate from the proof), with ``S_0 = 100``, ``K = 105``, ``T = 1``, ``r = 0.02``, ``d = 0.01``,
 for calls, puts, binary calls and binary puts, on Merton (``S_0``, ``\sigma``, ``\lambda``, ``\mu_J``, ``\sigma_J``), Kou
 (``S_0``, ``\sigma``, ``\lambda``, ``p``, ``\lambda_+``, ``\lambda_-``), Variance Gamma and Normal Inverse Gaussian
 (``S_0``, ``\sigma``, ``\vartheta``, ``\kappa``, with ``\kappa = 0.2``). Up to the third order it matches `Taylor1` through
@@ -482,3 +502,6 @@ decays slowly.
   the last jump time, or given the subordinator ``G_T`` for Variance Gamma and Normal Inverse Gaussian.
 - For ``S_0``, ``r`` and ``d`` the dual theorem turns these conditional weights into derivatives of the payoff, as in
   [Hermite form and integration by parts](@ref).
+- The estimators are unbiased when ``\mathbb{E}|\Phi(X_T) Q(X_T)| < \infty``, with ``Q`` the weight; a finite variance,
+  and the usual Monte Carlo error bars, need ``\mathbb{E}(\Phi(X_T)^2 Q(X_T)^2) < \infty``. Both hold for a Gaussian law
+  (or a conditional one with ``s_h > 0``) and a payoff of at most exponential growth.
