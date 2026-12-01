@@ -43,11 +43,21 @@ function lrm_interface_aug_arrays!(law::FFTStepLaw, eu_opt, mc::VibratoMonteCarl
     centre = v_value(log(St)) + law.mean
     # a vector, not a range: shifting a range by an AD number makes a range of AD numbers, which TaylorSeries cannot index
     x = collect(centre .+ law.std .* z)
+    # FinancialFFT.density_values is vectorized: all the nodes in one call, shifted by log(St) itself, which carries the
+    # pathwise derivatives. The density is zero outside its range: the floor keeps the logarithm finite there.
     dens = FinancialFFT.density_values(law.density, x .- log(St))
     density_val = floor_density.(dens, eps_value(first(dens)))
-    nodes = TabulatedNodes(x, map(d -> (d, log(d)), density_val))
-    return law.std * step(z) * trapezoid_sum(nodes, trapezoid_weights(mc.Npoints), centre, eu_opt) / 2
+    log_dens = log.(density_val)
+    # trapezoid: weights 1, 2, ..., 2, 1 times dx / 2
+    return law.std * step(z) * trapezoid_sum(x, density_val, log_dens, trapezoid_weights(mc.Npoints), centre, eu_opt) / 2
 end
+# The weighted sum of the integrand at the nodes, without an array of its values; a smile shares the density of the path
+# and is summed strike by strike (#74).
+function trapezoid_sum(x, density_val, log_dens, weights, centre, option)
+    baseline = payout_f(centre, option)
+    return sum(i -> weights[i] * v_value(density_val[i]) * integrand_lrm_base(x[i], log_dens[i], option, baseline), eachindex(x, density_val, log_dens))
+end
+trapezoid_sum(x, density_val, log_dens, weights, centre, smile::FinancialMonteCarlo.AbstractSmile) = map_strikes(strike -> trapezoid_sum(x, density_val, log_dens, weights, centre, strike), smile)
 
 function lrm_interface_aug_nodes!(law::FFTStepLaw, eu_opt, mc::VibratoMonteCarloAnalytic, St)
     z = analytic_grid(mc, St)
