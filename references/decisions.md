@@ -65,3 +65,18 @@ the reference each entry points to.
   `MethodError` in every European method.
 - **Consequences:** rule in `CLAUDE.md`; `references/conventions.md`; `test/rate_curves.jl`.
 - **Status:** active
+
+## D-008 (2026-12-01, #78, #79) Work that depends only on the path is done once per path, not per node
+
+- **Decision:** `IntegrandArguments` carries `log(sigma)` and the baseline of its path; `log_density(x, mu, sigma,
+  log_sigma)`; on the device one `IntegrandArguments` per path (`path_arguments`); the bridge takes `log(s)` once per
+  segment. The FFT density of the last step is evaluated node by node (`AugNodes`, FinancialFFT's scalar `f(y)`) only
+  when it or the path carries derivatives; with floats the vectorized `density_values` stays (it is faster there).
+- **Why:** profiled 2026-12-01: per-node `log(sigma)` and baseline were about half of the inner integration; with AD
+  numbers `density_values` builds about ten arrays per path. A/B (fresh processes, best of 5 × 3-4 rounds, 10000 × 10):
+  Gaussian rules 0.35-0.90 of the time on every back-end (#78); FFT `Vibrato` ForwardDiff 0.51-0.73, hyper duals
+  0.78-0.89 (#79); the per-node FFT path with floats was 1.15-1.30 slower and is not used for them.
+- **Consequences:** prices bit-identical; a few AD derivatives move in the last ulp, because `muladd` may or may not fuse
+  depending on the inlining context. Timings on this laptop scatter by up to ±30% between rounds: changes of a few percent
+  (#77) cannot be measured here.
+- **Status:** active

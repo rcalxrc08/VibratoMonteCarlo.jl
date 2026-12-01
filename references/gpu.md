@@ -42,7 +42,8 @@ take the configuration (CPU rng). A smile is a matrix with one column per option
   Black–Scholes (`bridge_step`, one exercise date for all the paths: each interval of the region, the same for every
   path, clamped to ±`BRIDGE_Z` standard deviations, and the gaps between them, so every path has the same pieces, an
   empty one of zero width; a path with no exercise piece keeps `W`, as `bridge_vibrato`).
-- `PureLRM` on Ito processes: `mu` as a one element device vector through `lrm_paths`.
+- `PureLRM`: one point, a scalar `mu` (or `S0` for the FFT density) broadcast against the row of nodes on the device and
+  reduced along it (`point_value`, `aug_point`, #84); no one-element vector.
 - So the host only draws the jump times and sizes and the antithetic `G_T`, and runs the regressions.
 - Mind `@.` around `size(M, 1)`: it broadcasts `size` over `M` (use `$(size(M, 1))`).
 - AD numbers must be isbits on the device: hyper duals and ForwardDiff (nested too) are tested, DualNumbers is isbits

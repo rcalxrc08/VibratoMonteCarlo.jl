@@ -1,9 +1,14 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth, this file is the index
-an agent reads first._ Updated: 2026-11-27
+an agent reads first._ Updated: 2026-12-01
 
 ## Current focus
+
+Performance pass of 2026-12-01 (`perf/combined`): per-path invariants once per path (#78, 0.35-0.90 of the time on
+the Gaussian rules), FFT density node by node with AD numbers (#79, 0.51-0.89), smiles on the FFT path inferred (#81),
+`PureLRM` with a scalar point (#84). Not merged: #77 (below the noise of this laptop), #67 (changes Float32 results,
+needs approval). Found: #80 (ReverseDiff Kou saltando fails), #82 (ReverseDiff not inferred), #83 (validation).
 
 Separate the device-only code from the host code: files, names, contracts (#75), now that #74 (Standard inner
 integration allocations) is closed with the weights fix 698ddbd.
@@ -37,7 +42,6 @@ in Float32 (#70), ChainRulesCore dropped (#71), FinancialFFT 0.7, American price
 
 ## Technical debt and enhancements
 
-- #44 reuse FinancialMonteCarlo's jumps from uniforms.
 - #53 GPU: antithetic G_T of VG/NIG drawn on the host; #59 exact Heston last step; #60 Brownian bridge for barriers.
 - #33 generic `ItoProcess` methods; #32 λ and T derivatives for Kou/Merton; #38 docs: dual spectral theorem.
 
