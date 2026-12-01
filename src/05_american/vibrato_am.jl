@@ -191,11 +191,13 @@ function lrm_segment(za, zb, m, s, h)
     hw = (zb - za) / 2
     # oftype, not a type T = typeof(hw) captured by the generator: a captured type is a DataType field of the closure,
     # and the sum is not inferred on Julia 1.10
-    return sum(oftype(hw, BRIDGE_WEIGHTS[j]) * hw * bridge_integrand(@muladd(c + hw * oftype(hw, BRIDGE_NODES[j])), m, s, h) for j in eachindex(BRIDGE_NODES))
+    # log(s) once per segment, not at every node (#78)
+    log_s = log(s)
+    return sum(oftype(hw, BRIDGE_WEIGHTS[j]) * hw * bridge_integrand(@muladd(c + hw * oftype(hw, BRIDGE_NODES[j])), m, s, log_s, h) for j in eachindex(BRIDGE_NODES))
 end
-function bridge_integrand(z, m, s, h)
+function bridge_integrand(z, m, s, log_s, h)
     x = @muladd v_value(m) + v_value(s) * z
-    return exp(log_density_default(z)) * h(x) * v_mod(log_density(x, m, s))
+    return exp(log_density_default(z)) * h(x) * v_mod(log_density(x, m, s, log_s))
 end
 
 # Value at the previous date of a path that, at the exercise date (bridge mean m, standard deviation s), is exercised
@@ -259,7 +261,7 @@ function bridge_step(W, m, s, region, am_opt, discount, mcBaseData::CudaConfig)
     exercised = reduce((e, (za, zb)) -> e .| (za .< zb), zip(starts, ends); init = false)
     return @. bridge_value(exercised, W, payoff_integral, stay, discount)
 end
-device_bridge_segment(za, zb, m, s, h, x_row, w_row) = (h_ref = Ref(h); sum_nodes(@muladd @. w_row * (zb - za) / 2 * bridge_integrand((za + zb) / 2 + (zb - za) / 2 * x_row, m, s, h_ref)))
+device_bridge_segment(za, zb, m, s, h, x_row, w_row) = (h_ref = Ref(h); log_s = log(s); sum_nodes(@muladd @. w_row * (zb - za) / 2 * bridge_integrand((za + zb) / 2 + (zb - za) / 2 * x_row, m, s, log_s, h_ref)))
 function bridge_value(exercised, W, payoff_integral, stay, discount)
     value = @muladd discount * payoff_integral + W * stay
     return ifelse(exercised, value, oftype(value, W))

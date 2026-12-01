@@ -1,9 +1,12 @@
 function log_density_default(x)
     return (x^2 + log2π) / (-2)
 end
-function log_density(x_in, mu, sigma)
+# log(sigma) can be passed in: it is the same for every node of a path, and computing it at every node took 15-30% of
+# the inner integration (#78).
+log_density(x_in, mu, sigma) = log_density(x_in, mu, sigma, log(sigma))
+function log_density(x_in, mu, sigma, log_sigma)
     x = (x_in - mu) / sigma
-    return log_density_default(x) - log(sigma)
+    return log_density_default(x) - log_sigma
 end
 """
     v_value(x::AbstractFloat)
@@ -52,12 +55,18 @@ payout_f(z, strike::SmileStrike{O}) where {O} = v_value(FinancialMonteCarlo.payo
 # error of the score terms (the noise or the bias of the inner integration).
 integrand_lrm_base(log_s, log_density_val, eu_opt, baseline) = @muladd (payout_f(log_s, eu_opt) - baseline) * v_mod(log_density_val) + baseline
 
-struct IntegrandArguments{num_1, num_2, num_3}
+# The arguments of the integrand of one path, with what depends only on the path computed once, not at every node
+# (#78): log(sigma) of the density and the baseline, the payoff at the centre (values only).
+struct IntegrandArguments{num_1, num_2, num_3, num_4, num_5}
     mu::num_1
     sigma::num_2
     option::num_3
+    log_sigma::num_4
+    baseline::num_5
     function IntegrandArguments(a::num_1, b::num_2, c::num_3) where {num_1, num_2, num_3}
-        return new{num_1, num_2, num_3}(a, b, c)
+        log_sigma = log(b)
+        baseline = payout_f(v_value(a), c)
+        return new{num_1, num_2, num_3, typeof(log_sigma), typeof(baseline)}(a, b, c, log_sigma, baseline)
     end
 end
 
@@ -67,9 +76,8 @@ function integrand_lrm_vec(z, args)
     mu = args.mu
     sigma = args.sigma
     eu_opt = args.option
-    v_value_mu = v_value(mu)
-    z_adj = @muladd v_value_mu + v_value(sigma) * z
-    return integrand_lrm_base(z_adj, log_density(z_adj, mu, sigma), eu_opt, payout_f(v_value_mu, eu_opt))
+    z_adj = @muladd v_value(mu) + v_value(sigma) * z
+    return integrand_lrm_base(z_adj, log_density(z_adj, mu, sigma, args.log_sigma), eu_opt, args.baseline)
 end
 
 function integrand_lrm_vec_anti(z, args)
@@ -78,12 +86,13 @@ function integrand_lrm_vec_anti(z, args)
     eu_opt = args.option
     v_value_mu = v_value(mu)
     v_value_sigma = v_value(sigma)
-    baseline = payout_f(v_value_mu, eu_opt)
+    baseline = args.baseline
+    log_sigma = args.log_sigma
     z_scaled = v_value_sigma * z
     z_adj_p = v_value_mu + z_scaled
-    res_p = integrand_lrm_base(z_adj_p, log_density(z_adj_p, mu, sigma), eu_opt, baseline)
+    res_p = integrand_lrm_base(z_adj_p, log_density(z_adj_p, mu, sigma, log_sigma), eu_opt, baseline)
     z_adj_m = v_value_mu - z_scaled
-    res_m = integrand_lrm_base(z_adj_m, log_density(z_adj_m, mu, sigma), eu_opt, baseline)
+    res_m = integrand_lrm_base(z_adj_m, log_density(z_adj_m, mu, sigma, log_sigma), eu_opt, baseline)
     return (res_m + res_p) / 2
 end
 
@@ -207,9 +216,10 @@ device_samples(mu, Z, _, ::VibratoMonteCarloGaussHermite) = (node_row(mu, Z[1] .
 # with AntitheticMC.
 device_samples(mu, Z, mcBaseData, vb_mc::VibratoMonteCarloStandard) = (randn!(similar(mu, rng_type(mu), length(mu), vb_mc.Nsim_lrm)), mcBaseData.sampling isa FinancialMonteCarlo.AntitheticMC)
 
-integrand_at(z, mu, sigma, option) = integrand_lrm_vec(z, IntegrandArguments(mu, sigma, option))
-integrand_at_anti(z, mu, sigma, option) = integrand_lrm_vec_anti(z, IntegrandArguments(mu, sigma, option))
-weighted_integrand_at(z, mu, sigma, option) = exp(log_density_default(z)) * integrand_at(z, mu, sigma, option)
+# The arguments of the integrand, one per path (a column), so that log(sigma) and the baseline are computed once per
+# path, not at every entry of the matrix (#78).
+path_arguments(mu, sigma, option) = @. IntegrandArguments(mu, sigma, option)
+weighted_integrand(z, args) = exp(log_density_default(z)) * integrand_lrm_vec(z, args)
 sum_nodes(f) = vec(sum(f; dims = 2))
 
 function device_option_paths(mu, sigma, (x, w), option, ::VibratoMonteCarloGaussLegendre)
@@ -222,11 +232,13 @@ function device_option_paths(mu, sigma, (x, w), option, ::VibratoMonteCarloGauss
     # The bounds mix scalars (z_min, and z_max for a scalar sigma) and columns over the paths (the cuts): pieces taken by
     # map over the front and the tail of the tuple, as on the host, are inferred; bounds[i] with i known at run time is not.
     bounds = segment_bounds(z_min, cuts, z_max)
-    return sum(map((za, zb) -> sum_nodes(@muladd @. w * (zb - za) / 2 * weighted_integrand_at((za + zb) / 2 + (zb - za) / 2 * x, mu, sigma, option)), segment_starts(bounds), segment_ends(bounds)))
+    args = path_arguments(mu, sigma, option)
+    return sum(map((za, zb) -> sum_nodes(@muladd @. w * (zb - za) / 2 * weighted_integrand((za + zb) / 2 + (zb - za) / 2 * x, args)), segment_starts(bounds), segment_ends(bounds)))
 end
-device_option_paths(mu, sigma, (z, w), option, ::VibratoMonteCarloAnalytic) = sum_nodes(@. integrand_at(z, mu, sigma, option) * w)
-device_option_paths(mu, sigma, (x, w), option, ::VibratoMonteCarloGaussHermite) = sum_nodes(@. integrand_at(x, mu, sigma, option) * w) / sqrtπ
+device_option_paths(mu, sigma, (z, w), option, ::VibratoMonteCarloAnalytic) = sum_nodes(@. integrand_lrm_vec(z, $(path_arguments(mu, sigma, option))) * w)
+device_option_paths(mu, sigma, (x, w), option, ::VibratoMonteCarloGaussHermite) = sum_nodes(@. integrand_lrm_vec(x, $(path_arguments(mu, sigma, option))) * w) / sqrtπ
 function device_option_paths(mu, sigma, (Z, antithetic), option, ::VibratoMonteCarloStandard)
-    f = antithetic ? (@. integrand_at_anti(Z, mu, sigma, option)) : (@. integrand_at(Z, mu, sigma, option))
+    args = path_arguments(mu, sigma, option)
+    f = antithetic ? (@. integrand_lrm_vec_anti(Z, args)) : (@. integrand_lrm_vec(Z, args))
     return vec(mean(f; dims = 2))
 end
