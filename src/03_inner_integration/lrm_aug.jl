@@ -33,7 +33,23 @@ value_law(f::FinancialFFT.FFTDensity) = fft_step_law(FinancialFFT.FFTDensity(v_v
 
 # The inner integral of one path. As for Gaussian processes, x_min and x_max are in standard deviations of the log
 # increment around its mean, and the grid is built from values only, so it carries no derivative.
-function lrm_interface_aug!(law::FFTStepLaw, eu_opt, mc::VibratoMonteCarloAnalytic, St)
+# Node by node only when the density or the path carries derivatives (#79): with AD numbers the arrays of density_values
+# cost more than the scalar evaluation (ForwardDiff 0.45-0.70, hyper duals 0.75-0.83 of the time), with floats the
+# vectorized density_values is faster (the scalar path was 1.15-1.30 times slower).
+lrm_interface_aug!(law::FFTStepLaw, eu_opt, mc::VibratoMonteCarloAnalytic, St) = carries_derivatives(first(law.density.values)) || carries_derivatives(St) ? lrm_interface_aug_nodes!(law, eu_opt, mc, St) : lrm_interface_aug_arrays!(law, eu_opt, mc, St)
+
+function lrm_interface_aug_arrays!(law::FFTStepLaw, eu_opt, mc::VibratoMonteCarloAnalytic, St)
+    z = analytic_grid(mc, St)
+    centre = v_value(log(St)) + law.mean
+    # a vector, not a range: shifting a range by an AD number makes a range of AD numbers, which TaylorSeries cannot index
+    x = collect(centre .+ law.std .* z)
+    dens = FinancialFFT.density_values(law.density, x .- log(St))
+    density_val = floor_density.(dens, eps_value(first(dens)))
+    nodes = TabulatedNodes(x, map(d -> (d, log(d)), density_val))
+    return law.std * step(z) * trapezoid_sum(nodes, trapezoid_weights(mc.Npoints), centre, eu_opt) / 2
+end
+
+function lrm_interface_aug_nodes!(law::FFTStepLaw, eu_opt, mc::VibratoMonteCarloAnalytic, St)
     z = analytic_grid(mc, St)
     centre = v_value(log(St)) + law.mean
     # The nodes are values only (centre and std carry no derivative), a range indexed node by node: never shifted by an AD
@@ -65,6 +81,7 @@ struct TabulatedNodes{X, V}
 end
 node_density(nodes::TabulatedNodes, i) = nodes.values[i]
 tabulate(nodes::AugNodes) = TabulatedNodes(nodes.x, map(i -> node_density(nodes, i), eachindex(nodes.x)))
+tabulate(nodes::TabulatedNodes) = nodes
 
 # The weighted sum of the integrand at the nodes, without an array of its values (#74).
 function trapezoid_sum(nodes, weights, centre, option)
@@ -74,7 +91,7 @@ function trapezoid_sum(nodes, weights, centre, option)
         weights[i] * v_value(density_val) * integrand_lrm_base(nodes.x[i], log_dens, option, baseline)
     end
 end
-trapezoid_sum(nodes::AugNodes, weights, centre, smile::FinancialMonteCarlo.AbstractSmile) = (tabulated = tabulate(nodes); map_strikes(strike -> trapezoid_sum(tabulated, weights, centre, strike), smile))
+trapezoid_sum(nodes, weights, centre, smile::FinancialMonteCarlo.AbstractSmile) = (tabulated = tabulate(nodes); map_strikes(strike -> trapezoid_sum(tabulated, weights, centre, strike), smile))
 
 # The inner integrals of the paths S_end: one lrm_interface_aug! per path on the host, a vector (of vectors for a smile).
 aug_paths(law, option, vb_mc, S_end, mcBaseData) = map(St -> lrm_interface_aug!(law, option, vb_mc, St), S_end)
