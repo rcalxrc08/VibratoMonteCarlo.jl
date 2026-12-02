@@ -12,6 +12,7 @@
 
 Formulas are generated, never typed by hand; figures come in a light and a dark variant; the shared CSS stays identical
 across repositories; the original-research attributions stay.
+- `make.jl` sets `canonical = "https://rcalxrc08.github.io/VibratoMonteCarlo.jl/"` in `Documenter.HTML`, so search engines index one copy of each page; change it with the deployment.
 
 ## Outputs
 

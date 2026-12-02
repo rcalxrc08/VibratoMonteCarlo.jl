@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "VibratoMonteCarlo.jl"
+abstract: "Vibrato Monte Carlo in Julia: smooth, differentiable Monte Carlo Greeks of any order for equity options."
+authors:
+  - family-names: Scaramuzzino
+    given-names: Nicola
+version: "0.7.3"
+license: MIT
+repository-code: "https://github.com/rcalxrc08/VibratoMonteCarlo.jl"
+url: "https://rcalxrc08.github.io/VibratoMonteCarlo.jl/"
+keywords:
+  - monte carlo
+  - greeks
+  - vibrato monte carlo
+  - sensitivity analysis
+  - automatic differentiation
+  - quantitative finance
+  - julia

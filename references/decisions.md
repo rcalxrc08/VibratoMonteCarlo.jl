@@ -80,3 +80,9 @@ the reference each entry points to.
   depending on the inlining context. Timings on this laptop scatter by up to ±30% between rounds: changes of a few percent
   (#77) cannot be measured here.
 - **Status:** active
+
+## Search visibility (2026-12-02)
+
+The docs set `canonical` to https://rcalxrc08.github.io/VibratoMonteCarlo.jl/, so the versioned and unversioned copies of a page count as one for search
+engines, and `CITATION.cff` gives GitHub and Zenodo the citation metadata; the GitHub description, homepage and topics
+were set at the same time.
