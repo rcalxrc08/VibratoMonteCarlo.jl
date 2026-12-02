@@ -15,7 +15,7 @@ Spectral Theorem. It is the meeting point of the two halves of this family of pa
 <a href="#Setting"><b>01</b>Setting</a>
 <a href="#The-theorem"><b>02</b>The theorem</a>
 <a href="#The-Fourier-dictionary"><b>03</b>The Fourier dictionary</a>
-<a href="#The-dual-theorem"><b>04</b>The dual theorem</a>
+<a href="#dual-spectral-theorem"><b>04</b>The dual theorem</a>
 <a href="#Where-the-two-theorems-meet"><b>05</b>Where the two theorems meet</a>
 <a href="#The-general-dual-theorem"><b>06</b>The general dual theorem</a>
 <a href="#The-theorem-inside-the-estimators"><b>07</b>The theorem inside the estimators</a>
@@ -25,8 +25,9 @@ Spectral Theorem. It is the meeting point of the two halves of this family of pa
 
 - VibratoMonteCarlo.jl differentiates the **log density** of the price at maturity, through the likelihood ratio
   weights of [Pathwise and likelihood ratio methods](lrm.md), computed by `v_mod`.
-- [FinancialFFT.jl](https://github.com/rcalxrc08/FinancialFFT.jl) differentiates the **log characteristic function**,
-  through automatic differentiation of `exp` of the characteristic exponent in the Lewis formula [lewis2001](@cite).
+- [FinancialFFT.jl](https://rcalxrc08.github.io/FinancialFFT.jl/) differentiates the **log characteristic function**,
+  through automatic differentiation of `exp` of the characteristic exponent in the Lewis formula [lewis2001](@cite):
+  [The Dual Spectral Theorem](https://rcalxrc08.github.io/FinancialFFT.jl/spectral/) in its documentation.
 
 Both are the same Faà di Bruno formula, applied to ``\exp`` of a logarithm, on the two sides of the Fourier transform.
 The Spectral Theorem is its statement in price space. Its **dual**, in frequency space, holds well beyond Black and
@@ -39,7 +40,9 @@ package to the Fourier methods of FinancialFFT.jl.
     its Black and Scholes version was found later, in 2024, by chance.
     Its dual version on the complex plane is what ties the two parts together: this page states it, in the polynomial
     form that reduces to derivatives of the payoff and in general, for every parameter of every model with a
-    characteristic exponent. Its implementation in FinancialFFT.jl is the next step.
+    characteristic exponent. FinancialFFT.jl computes it: `LewisMethod` priced with a `TaylorSeries.Taylor1` parameter
+    gives every order, see [The Dual Spectral Theorem](https://rcalxrc08.github.io/FinancialFFT.jl/spectral/) in its
+    documentation.
 
 ## Setting
 
@@ -154,7 +157,31 @@ with ``h \ge 0`` a function of ``x`` only, ``\eta_1, \dots, \eta_m`` and ``A`` f
 of degree at most ``m``, and the weight of order ``n`` a polynomial of degree at most ``m n``: ``\partial^n_\theta V_0``
 is a combination of ``G_0, \dots, G_{mn}``. Black and Scholes is the case ``m = 2``. The densities of the Lévy models
 (Variance Gamma, Normal Inverse Gaussian, Kou, Merton) are not of this form: their logarithms involve Bessel functions or
-series, so in price space the theorem does not extend to them. It does extend in frequency space, see below.
+series, so in price space the theorem does not extend to them in their own parameters. It does extend in frequency
+space, see below, and in price space along one direction of every Lévy law, the Esscher tilt.
+
+### Esscher directions
+
+Every law can be made an exponential family of degree ``m = 1`` by tilting it. For a Lévy process ``Y`` with
+``\kappa(h) = \log \mathbb{E}(e^{h Y_1})``, the Esscher transform of the law of ``Y_T`` is
+
+```math
+f_h(x) = e^{h x - T \kappa(h)} f_0(x), \qquad \partial_h \log f_h = x - T \kappa'(h), \qquad \partial^i_h \log f_h = -T \kappa^{(i)}(h), \quad i \ge 2
+```
+
+so the weight of order ``n`` in ``h``, ``B_n(x - T \kappa'(h), -T \kappa''(h), \dots, -T \kappa^{(n)}(h))``, is a
+polynomial of degree ``n`` in ``x``, and ``n + 1`` contracts ``G_0, \dots, G_n`` give every derivative up to order ``n``
+along the tilt, for any Lévy law. The tilt is a direction in the space of the parameters of the model:
+
+- in the ``(C, G, M)`` parametrization of CGMY and Variance Gamma, ``(G, M) \to (G + h, M - h)``, since ``e^{h x}``
+  multiplies the Lévy density by ``e^{-h |x|}`` on the negative jumps and by ``e^{h x}`` on the positive ones;
+- in Normal Inverse Gaussian, the direction of the skewness parameter ``\beta`` of ``(\alpha, \beta, \delta)``;
+- in the ``(\sigma, \vartheta, \kappa)`` parametrization of FinancialMonteCarlo.jl, a curve that moves all three.
+
+Under the risk neutral measure the drift of ``X_T`` contains the martingale correction ``T \psi(1)``, which moves with
+the tilt: the density of ``X_T`` is ``f_h`` shifted by a function of ``h``, and its score contains a derivative in
+``x``. The first order is then a combination of ``G_0``, ``G_1`` and ``D_1``; at order ``n`` the contracts are the
+mixed ``\mathbb{E}(\Phi^{(j)}(X_T) X_T^i)``, ``i + j \le n``, after integration by parts.
 
 ### Hermite form and integration by parts
 
@@ -468,7 +495,10 @@ for the first two orders in ``S_0``, [deolivera2014](@cite) up to the third orde
 counterpart is the likelihood ratio method with a density obtained by inversion [glasserman2010](@cite), which is what
 `Vibrato` and `PureLRM` do on Lévy models through the FFT density of FinancialFFT.jl. The form of every order through the
 Bell polynomials of ``L``, the payoff independent multipliers and their duality with the Spectral Theorem are the content
-of this page; an implementation in FinancialFFT.jl, on the grid of `LewisMethod` and for smiles, is the next step.
+of this page. FinancialFFT.jl computes the theorem with `LewisMethod` and a `Taylor1`, and checks the identities of the
+polynomial multipliers on Black and Scholes, Merton and Variance Gamma when its documentation is built:
+[The Dual Spectral Theorem](https://rcalxrc08.github.io/FinancialFFT.jl/spectral/). An explicit multiplier on the grid of
+`LewisMethod`, reused for every strike of a smile, is the next step.
 
 ### Integrability, and the same limit in Monte Carlo
 
@@ -505,3 +535,10 @@ decays slowly.
 - The estimators are unbiased when ``\mathbb{E}|\Phi(X_T) Q(X_T)| < \infty``, with ``Q`` the weight; a finite variance,
   and the usual Monte Carlo error bars, need ``\mathbb{E}(\Phi(X_T)^2 Q(X_T)^2) < \infty``. Both hold for a Gaussian law
   (or a conditional one with ``s_h > 0``) and a payoff of at most exponential growth.
+- Finite is not small. A weight of degree ``2n`` has a variance that grows quickly with the order: the sixth order
+  weight of [Application to a sixth order derivative](@ref) contains ``W_T^6``, and for a standard normal ``Z``,
+  ``\mathbb{E}(Z^{12}) / \mathbb{E}(Z^6)^2 = 10395 / 225 \approx 46``. As a raw Monte Carlo estimator of a high order
+  the theorem is worth less than as an analytic tool or in frequency space, where the same multipliers are integrated
+  by a quadrature. This is why `Vibrato` applies it to the last step only, whose weight is conditional on the path, and
+  why the high orders of [The Dual Spectral Theorem](https://rcalxrc08.github.io/FinancialFFT.jl/spectral/) are
+  computed by FinancialFFT.jl rather than sampled.

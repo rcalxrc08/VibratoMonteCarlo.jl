@@ -44,7 +44,7 @@ in Float32 (#70), ChainRulesCore dropped (#71), FinancialFFT 0.7, American price
 ## Technical debt and enhancements
 
 - #53 GPU: antithetic G_T of VG/NIG drawn on the host; #59 exact Heston last step; #60 Brownian bridge for barriers.
-- #33 generic `ItoProcess` methods; #32 λ and T derivatives for Kou/Merton; #38 docs: dual spectral theorem.
+- #33 generic `ItoProcess` methods; #32 λ and T derivatives for Kou/Merton. #38 done 2026-12-03 (Esscher directions, Monte Carlo caveat, links to FinancialFFT.jl `spectral/`, FinancialFFT.jl#49).
 
 ## Working notes
 

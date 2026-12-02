@@ -22,8 +22,12 @@ _The Documenter site: shared design, pages, formulas, figures._ (Layer 3 referen
   parameter of Merton, Kou, VG and NIG, from `fourier_greeks_method.md`; formulas `hermite_r_weights`, `dual_symbols`,
   `dual_multipliers`, `stein_bridge`, `frequency_scores`, the last one asserting its exponents against
   `FinancialFFT.characteristic_exponent_i`; the identities and the general theorem were checked numerically against
-  Taylor1 through the Fourier price and `LewisMethod`, ≤ 1e-9 up to the third order; implementing the multipliers in
-  FinancialFFT is the next step), `vibrato.md`, `refinements.md`, `american.md`, then `methods.md` (usage, inner
+  Taylor1 through the Fourier price and `LewisMethod`, ≤ 1e-9 up to the third order; the Esscher directions and the
+  Monte Carlo variance caveat (#38); FinancialFFT documents the computation in its page `spectral/` ("The Dual Spectral
+  Theorem", FinancialFFT.jl#49), linked from the History admonition, the opening list, `lrm.md` and the general
+  theorem, and it links back to the anchors here (`#dual-spectral-theorem`, `#The-general-dual-theorem`,
+  `#The-multipliers-of-the-models`, `#Algorithm-and-properties`, `#Integrability,-and-the-same-limit-in-Monte-Carlo`):
+  keep the headings in step; an explicit multiplier on the grid of `LewisMethod` is the next step), `vibrato.md`, `refinements.md`, `american.md`, then `methods.md` (usage, inner
   integrations, limits), `ad.md` (backends, GPU), `api.md` (`@docs`), `references.md`.
 - Derived formulas are never typed by hand: `docs/formulas.jl` generates them with Symbolics at build time from
   `VibratoMonteCarlo.log_density` (`latex_weight`, `generate_faa_di_bruno_exp`), and each is shown by an `@eval` block
