@@ -31,9 +31,8 @@ Mooncake differs from the other backends: it sees `Float64` inputs, not a number
   cut, the other rules would lose the jump of a binary).
 - `carries_derivatives` is overlaid to `true` on floats too, otherwise `κ` and `T` would lose the weight on the law of
   `G_T`.
-- The nodes of `VibratoMonteCarloAnalytic` are collected before the broadcast that builds their weights with the
-  trapezoid `PatternVector`: Mooncake fails on a mixture broadcast with a float range, depending on what was compiled
-  before (PatternVectors#27, PatternVectors 0.1.11, Mooncake 0.5.74; checked 2026-12-06). Remove when #27 is fixed.
+- The weights of `VibratoMonteCarloAnalytic` broadcast its float range with the trapezoid `PatternVector`; Mooncake
+  needs PatternVectors 0.1.12 for it (PatternVectors#27, the range collected inside PatternVectors' Mooncake extension).
 - `sampling = SobolMC()` fails under Mooncake in FinancialMonteCarlo's paths (bitcast in `Sobol.next!`,
   FinancialMonteCarlo#97, open 2026-12-06).
 - `exercise_regions` is zero-derivative (foreigncall) (`set_seed!` has its rule in FinancialMonteCarlo's own Mooncake

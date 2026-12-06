@@ -57,10 +57,7 @@ analytic_grid(x::VibratoMonteCarloAnalytic, paths) = (U = rng_type(paths); range
 # for every path, so computed once per price instead of an exp per node and path (#74).
 function init_lrm_vec(x::VibratoMonteCarloAnalytic, ::Any, paths)
     z = analytic_grid(x, paths)
-    # the nodes collected before the broadcast with the PatternVector: Mooncake fails on a mixture broadcast with a range
-    # (PatternVectors#27, PatternVectors 0.1.11, Mooncake 0.5.74)
-    nodes = collect(z)
-    return nodes, collect(trapezoid_weights(length(z)) .* exp.(log_density_default.(nodes)) .* (step(z) / 2))
+    return collect(z), collect(trapezoid_weights(length(z)) .* exp.(log_density_default.(z)) .* (step(z) / 2))
 end
 
 """
