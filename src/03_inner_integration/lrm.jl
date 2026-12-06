@@ -48,12 +48,39 @@ end
 Base.broadcastable(strike::SmileStrike) = Ref(strike)
 # f of every strike of the smile, in a vector: the only allocation of a smile per path
 map_strikes(f::F, smile::FinancialMonteCarlo.AbstractSmile{O}) where {F, O} = map((K, isCall) -> f(SmileStrike{O, typeof(K)}(K, isCall)), smile.K, smile.isCall)
-payout_f(z, strike::SmileStrike{O}) where {O} = v_value(FinancialMonteCarlo.payout_strike(exp(z), strike.K, strike.isCall, O))
+payout_f(z, strike::SmileStrike{O}) where {O} = payout_s(exp(z), strike)
+# the payoff of a strike at a price s (a value)
+payout_s(s, strike::SmileStrike{O}) where {O} = v_value(FinancialMonteCarlo.payout_strike(s, strike.K, strike.isCall, O))
 # The density integrates to one for any parameter, so the score terms in v_mod have zero mean and a constant baseline
 # (the payoff at the centre of the density, with no derivative) can be subtracted from the payoff and added back:
 # the value is unchanged, the derivatives only see payoff - baseline, which removes the baseline times the integration
 # error of the score terms (the noise or the bias of the inner integration).
 integrand_lrm_base(log_s, log_density_val, eu_opt, baseline) = @muladd (payout_f(log_s, eu_opt) - baseline) * v_mod(log_density_val) + baseline
+
+# A smile on shared nodes (#87): of the integrand, only the payoff and the baseline depend on the strike. At the nodes
+# z_adj of a path the prices exp(z_adj) (values) and the density weights v_mod(log_density) (the derivatives) are computed
+# once for the whole smile, then each strike adds its payoff and one multiply-add per node: integrand_lrm_base term by
+# term, in the same order. Two vectors per path, against one log_density, v_mod and exp per node and strike.
+function smile_node_terms(z_adj, mu, sigma, log_sigma)
+    prices = map(exp, z_adj)
+    weights = map(z -> v_mod(log_density(z, mu, sigma, log_sigma)), z_adj)
+    return prices, weights
+end
+node_points(z, mu, sigma) = (v_mu = v_value(mu); v_sigma = v_value(sigma); map(z_i -> @muladd(v_mu + v_sigma * z_i), z))
+smile_term(price, weight, strike, baseline) = @muladd (payout_s(price, strike) - baseline) * weight + baseline
+# Σ_i w_i integrand_i of every strike from the terms of the nodes, and the mean (the samples of Standard).
+function smile_node_sums(prices, weights, w, mu, smile)
+    return map_strikes(smile) do strike
+        baseline = payout_f(v_value(mu), strike)
+        return sum(i -> w[i] * smile_term(prices[i], weights[i], strike, baseline), eachindex(prices, weights, w))
+    end
+end
+function smile_node_means(prices, weights, mu, smile)
+    return map_strikes(smile) do strike
+        baseline = payout_f(v_value(mu), strike)
+        return mean(i -> smile_term(prices[i], weights[i], strike, baseline), eachindex(prices, weights))
+    end
+end
 
 # The arguments of the integrand of one path, with what depends only on the path computed once, not at every node
 # (#78): log(sigma) of the density and the baseline, the payoff at the centre (values only).
@@ -114,6 +141,23 @@ inner_samples!(Z, mcBaseData::FinancialMonteCarlo.MonteCarloConfiguration{<:Fina
 # A mean of the integrand at the samples, without an array of its values (#74); one per option for a smile.
 inner_mean(integrand::F, Z, mu, sigma, option) where {F} = mean(Base.Fix2(integrand, IntegrandArguments(mu, sigma, option)), Z)
 inner_mean(integrand::F, Z, mu, sigma, smile::FinancialMonteCarlo.AbstractSmile) where {F} = map_strikes(strike -> inner_mean(integrand, Z, mu, sigma, strike), smile)
+# The terms of the samples once for the smile (#87): as integrand_lrm_vec, and as integrand_lrm_vec_anti, with the
+# reflected samples v_mu - v_sigma z and the mean of each pair.
+function inner_mean(::typeof(integrand_lrm_vec), Z, mu, sigma, smile::FinancialMonteCarlo.AbstractSmile)
+    prices, weights = smile_node_terms(node_points(Z, mu, sigma), mu, sigma, log(sigma))
+    return smile_node_means(prices, weights, mu, smile)
+end
+function inner_mean(::typeof(integrand_lrm_vec_anti), Z, mu, sigma, smile::FinancialMonteCarlo.AbstractSmile)
+    v_mu = v_value(mu)
+    v_sigma = v_value(sigma)
+    log_sigma = log(sigma)
+    prices_p, weights_p = smile_node_terms(map(z -> v_mu + v_sigma * z, Z), mu, sigma, log_sigma)
+    prices_m, weights_m = smile_node_terms(map(z -> v_mu - v_sigma * z, Z), mu, sigma, log_sigma)
+    return map_strikes(smile) do strike
+        baseline = payout_f(v_mu, strike)
+        return mean(i -> (smile_term(prices_m[i], weights_m[i], strike, baseline) + smile_term(prices_p[i], weights_p[i], strike, baseline)) / 2, eachindex(prices_p, prices_m))
+    end
+end
 
 # The trapezoid rule on a uniform grid of n nodes: weights 1, 2, ..., 2, 1, to be multiplied by step / 2. A PatternVector:
 # isbits, O(1) memory, on any device and under every AD backend (#69).
@@ -251,4 +295,43 @@ function device_option_paths(mu, sigma, (Z, antithetic), option, ::VibratoMonteC
     args = path_arguments(mu, sigma, option)
     f = antithetic ? (@. integrand_lrm_vec_anti(Z, args)) : (@. integrand_lrm_vec(Z, args))
     return vec(mean(f; dims = 2))
+end
+
+# A smile on shared nodes (#87): the prices and the density weights of the paths × nodes once, then per strike a
+# broadcast of its payoff and a reduction along the nodes, one column per strike. Gauss-Legendre (nodes per strike) keeps
+# one device_option_paths per strike.
+function device_node_terms(z_adj, mu, sigma)
+    log_sigma = log.(sigma)
+    return exp.(z_adj), (@. v_mod(log_density(z_adj, mu, sigma, log_sigma)))
+end
+device_node_points(Z, mu, sigma) = (v_mu = v_value.(mu); v_sigma = v_value.(sigma); @. muladd(v_sigma, Z, v_mu))
+device_baseline(mu, strike) = @. payout_f(v_value(mu), strike)
+function device_smile_sums(mu, (prices, weights), w, smile)
+    return reduce(hcat, map_strikes(smile) do strike
+        baseline = device_baseline(mu, strike)
+        return sum_nodes(@. w * smile_term(prices, weights, strike, baseline))
+    end)
+end
+function device_paths(mu, sigma, (z, w), smile::FinancialMonteCarlo.AbstractSmile, ::VibratoMonteCarloAnalytic)
+    return device_smile_sums(mu, device_node_terms(device_node_points(z, mu, sigma), mu, sigma), w, smile)
+end
+function device_paths(mu, sigma, (x, w), smile::FinancialMonteCarlo.AbstractSmile, ::VibratoMonteCarloGaussHermite)
+    return device_smile_sums(mu, device_node_terms(device_node_points(x, mu, sigma), mu, sigma), w, smile) ./ sqrtπ
+end
+function device_paths(mu, sigma, (Z, antithetic), smile::FinancialMonteCarlo.AbstractSmile, ::VibratoMonteCarloStandard)
+    if !antithetic
+        prices, weights = device_node_terms(device_node_points(Z, mu, sigma), mu, sigma)
+        return reduce(hcat, map_strikes(smile) do strike
+            baseline = device_baseline(mu, strike)
+            return vec(mean(@. smile_term(prices, weights, strike, baseline); dims = 2))
+        end)
+    end
+    v_mu = v_value.(mu)
+    v_sigma = v_value.(sigma)
+    prices_p, weights_p = device_node_terms((@. v_mu + v_sigma * Z), mu, sigma)
+    prices_m, weights_m = device_node_terms((@. v_mu - v_sigma * Z), mu, sigma)
+    return reduce(hcat, map_strikes(smile) do strike
+        baseline = device_baseline(mu, strike)
+        return vec(mean(@. (smile_term(prices_m, weights_m, strike, baseline) + smile_term(prices_p, weights_p, strike, baseline)) / 2; dims = 2))
+    end)
 end

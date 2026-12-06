@@ -38,6 +38,22 @@ cpu(method = FinancialMonteCarlo.StandardMC(); n = 100_000, steps = 10) = MonteC
         end
     end
 
+    # VibratoMonteCarloStandard draws its inner samples with CURAND, so the host is no reference: a smile on the device
+    # (its node terms once, #87) against its strikes priced one at a time on the same draws (seeded alike): equal with
+    # StandardMC, 7e-12 on entries up to 2.5e3 with AntitheticMC (the pairs summed in another order).
+    @testset "inner integration, Standard smile against its strikes" begin
+        mu = CuArray(hyper.(log(100.0) .+ 0.2 .* randn(2_000), 1.0, 1.0, 0.0))
+        sigma = hyper(0.06, 0.0, 0.0, 0.0)
+        vb_mc = VibratoMonteCarloStandard(64)
+        for sampling in (FinancialMonteCarlo.StandardMC(), FinancialMonteCarlo.AntitheticMC())
+            mc = gpu(sampling)
+            draw(opt) = (FinancialMonteCarlo.set_seed!(mc); Array(VMC.lrm_paths(mu, sigma, VMC.LRMInterfaceArguments(VMC.init_lrm_vec(vb_mc, mc, mu), opt), mc, vb_mc)))
+            whole = draw(smile)
+            strikes = reduce(hcat, [draw(EuropeanOption(1.0, K, c)) for (K, c) in zip(smile.K, smile.isCall)])
+            @test all(all(isapprox.(getfield.(whole, f), getfield.(strikes, f); atol = 1e-9)) for f in (:value, :epsilon1, :epsilon12))
+        end
+    end
+
     # The same CURAND draws as FinancialMonteCarlo's GPU Heston, which floors the variance at 0 instead of eps: 1.4e-8 observed.
     @testset "Heston paths" begin
         mc = gpu(; n = 4_000)

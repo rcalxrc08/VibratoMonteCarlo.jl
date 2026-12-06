@@ -9,13 +9,24 @@ end
 Base.broadcastable(x::LRMInterfaceArguments) = Ref(x)
 
 # A smile with an inner rule on fixed nodes: one integral per option, on the same nodes. The integrand of a whole smile
-# builds its options and two vectors at every node (a vector per node and path); Gauss-Legendre also splits each option
-# at its own strike only (#42). Not VibratoMonteCarloStandard, which draws new samples at every call: it draws them once
-# per path and integrates the options of the smile on them in lrm.jl (#74).
-for inner in (:VibratoMonteCarloGaussLegendre, :VibratoMonteCarloAnalytic, :VibratoMonteCarloGaussHermite)
-    @eval function lrm_interface_vec!(mu, sigma, received_args::LRMInterfaceArguments{<:Any, <:FinancialMonteCarlo.AbstractSmile}, mcBaseData, vb_mc::$inner)
-        return map_strikes(strike -> lrm_interface_vec!(mu, sigma, LRMInterfaceArguments(received_args.Z, strike), mcBaseData, vb_mc), received_args.option)
-    end
+# builds its options and two vectors at every node (a vector per node and path). Gauss-Legendre splits each option at its
+# own strike (#42), so its nodes differ per strike: one integration per option. The trapezoid rule and Gauss-Hermite
+# share the nodes: the terms of the nodes once per path, then the payoff of each strike (smile_node_sums, #87). Not
+# VibratoMonteCarloStandard, which draws new samples at every call: it draws them once per path and integrates the options
+# of the smile on them in lrm.jl (#74, #87).
+function lrm_interface_vec!(mu, sigma, received_args::LRMInterfaceArguments{<:Any, <:FinancialMonteCarlo.AbstractSmile}, mcBaseData, vb_mc::VibratoMonteCarloGaussLegendre)
+    return map_strikes(strike -> lrm_interface_vec!(mu, sigma, LRMInterfaceArguments(received_args.Z, strike), mcBaseData, vb_mc), received_args.option)
+end
+function lrm_interface_vec!(mu, sigma, received_args::LRMInterfaceArguments{<:Any, <:FinancialMonteCarlo.AbstractSmile}, mcBaseData, ::VibratoMonteCarloAnalytic)
+    z, w = received_args.Z
+    prices, weights = smile_node_terms(node_points(z, mu, sigma), mu, sigma, log(sigma))
+    return smile_node_sums(prices, weights, w, mu, received_args.option)
+end
+# as the option: Σ integrand(x √2) w / √π
+function lrm_interface_vec!(mu, sigma, received_args::LRMInterfaceArguments{<:Any, <:FinancialMonteCarlo.AbstractSmile}, mcBaseData, ::VibratoMonteCarloGaussHermite)
+    x, w = received_args.Z
+    prices, weights = smile_node_terms(node_points(map(x_j -> x_j * sqrt2, x), mu, sigma), mu, sigma, log(sigma))
+    return smile_node_sums(prices, weights, w, mu, received_args.option) ./ sqrtπ
 end
 
 function pricer(mcProcess::BlackScholesProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::Vibrato, eu_opt_::EuropeanLike)

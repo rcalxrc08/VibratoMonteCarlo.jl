@@ -5,6 +5,10 @@ an agent reads first._ Updated: 2026-12-01
 
 ## Current focus
 
+#87 (2026-12-06, unreleased): smiles on shared nodes compute the strike-independent terms (prices, density weights) once
+per path; 21-strike smile price 5-7x and ForwardDiff 6-10x faster, Mooncake 2.5-4x, single options unchanged. Found on
+the way: PatternVectors#27 (Analytic under Mooncake, worked around), FinancialMonteCarlo#97 (SobolMC under Mooncake).
+
 0.7.3 (2026-12-01), performance pass: per-path invariants once per path (#78, 0.35-0.90 of the time on
 the Gaussian rules), FFT density node by node with AD numbers (#79, 0.51-0.89), smiles on the FFT path inferred (#81),
 `PureLRM` with a scalar point (#84), ForwardDiff `v_mod` in closed form (0.78-0.97 of a gradient, 0.84-0.98 of a
@@ -36,6 +40,7 @@ in Float32 (#70), ChainRulesCore dropped (#71), FinancialFFT 0.7, American price
 
 | Issue | Symptom | Workaround |
 |:--|:--|:--|
+| FinancialMonteCarlo#97 | Mooncake fails with `sampling = SobolMC()` (bitcast in `Sobol.next!`) | StandardMC or AntitheticMC |
 | #67 | VibratoSaltando on VG/NIG prices Float32 models in Float64 (the American part is fixed) | — |
 | — | Heston Vibrato and American methods refuse rate or dividend curves (`ArgumentError`, #68) | constant rates |
 | #54 | FFT density path: binaries converge only O(dx) | finer grid |

@@ -21,6 +21,9 @@ The vibrato step: the payoff integrated against the density of the last step, de
   node (D-008, #78).
 - `LRMInterfaceArguments`/`IntegrandArguments` keep `@.` broadcasting over the paths only.
 - The host loop and the device matrix of a rule must agree (tested to ≤ 4e-11): change both together.
+- On shared nodes the strike-independent terms of the integrand (prices, density weights `v_mod`) are computed once
+  per path for a smile, then each strike adds its payoff (`smile_node_terms`/`smile_node_sums`, `device_node_terms`/
+  `device_smile_sums`, #87): change them with the single-option integrand, term by term.
 - A smile is integrated strike by strike (`map_strikes`, a `SmileStrike` per strike, no vector of options): on shared
   nodes (fixed-node rules), on the samples drawn once per path (`Standard`), on the density of the path (FFT), one
   column per strike on the device. No array of the integrand per path on the host (#74).

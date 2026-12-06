@@ -76,7 +76,21 @@ path and integrates each strike on them (`inner_samples!`, `inner_mean`), the FF
 the path once and sums each strike on it (`trapezoid_sum`). The sums take the integrand at each node without an array of
 its values. Allocations per path, 1000 paths, Float64 and hyper duals alike (#74): a single option 2 → 0, a smile of two
 with `Standard` 227-447 → 4, with the fixed-node rules 6-10 → 4, on the FFT density (VG) 293 → 46; prices unchanged to
-2e-15. Gauss-Legendre sums its pieces with `map` over
+2e-15.
+
+On shared nodes (Analytic, Gauss-Hermite, `Standard` with every sampling) only the payoff and the baseline of the
+integrand depend on the strike (#87): the prices `exp(z_adj)` (values) and the density weights `v_mod(log_density)` (the
+derivatives) are computed once per path for the whole smile (`smile_node_terms`, two vectors per path; on the device
+two paths × nodes matrices, `device_node_terms`), then each strike adds its payoff and one multiply-add per node
+(`smile_term`, `integrand_lrm_base` term by term). Gauss-Legendre splits at each strike, so its nodes differ: one
+integration per strike. Black-Scholes, 2000 paths × 10 steps, smile of 21 strikes, gradient in (σ, S0) (2026-12-06,
+i7-8550U, fresh processes, two rounds): price 90-103 → 14-17 ms, ForwardDiff 215-239 → 22-24 ms, DualNumbers
+700-720 → 52-55 ms, Mooncake 1.3-2.1 → 0.45-0.52 s; antithetic `Standard` price 205 → 28 ms, ForwardDiff 403 → 147 ms,
+Mooncake 2.9 → 1.4 s. Single options and Gauss-Legendre unchanged (ReverseDiff on single options within noise, seven
+samples each). Smiles equal to their strikes priced one by one to 1e-14 (values) and 5e-14 (Jacobians). ReverseDiff on a
+smile of 2000 paths records GBs of tape: measure it on fewer paths.
+
+Gauss-Legendre sums its pieces with `map` over
 `segment_starts`/`segment_ends` (a tuple for an option, a vector for a smile), not a filtered generator, which is not
 inferred: zero-length pieces contribute zero. Every pricer is inferred (`test/quality.jl`, with Aqua), on Julia 1.10
 too: there a generator whose elements build a closure is not inferred (see `references/american.md` for the bridge).
