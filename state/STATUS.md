@@ -5,11 +5,11 @@ an agent reads first._ Updated: 2026-12-07
 
 ## Current focus
 
-Sobol normals (2026-12-07, unreleased): FinancialMonteCarlo 0.10.3's `normal_quantiles!` (AS241, FinancialMonteCarlo#96)
+Sobol normals (0.7.4, 2026-12-07): FinancialMonteCarlo 0.10.3's `normal_quantiles!` (AS241, FinancialMonteCarlo#96)
 in `inner_samples!` and `simulate_with_vol`, which also skips in closed form (`sobol_skip!`, not `Sobol.skip`): Heston
 Sobol paths 2^14 x 50 483-500 -> 71-74 ms, Standard inner integration on Sobol 168-172 -> 135-137 ms; StatsFuns dropped.
 
-#87 (2026-12-06, unreleased): smiles on shared nodes compute the strike-independent terms (prices, density weights) once
+#87 (0.7.4, 2026-12-06): smiles on shared nodes compute the strike-independent terms (prices, density weights) once
 per path; 21-strike smile price 5-7x and ForwardDiff 6-10x faster, Mooncake 2.5-4x, single options unchanged. Found on
 the way: PatternVectors#27 (Analytic under Mooncake, fixed in PatternVectors 0.1.12, workaround removed), FinancialMonteCarlo#97 (SobolMC under Mooncake).
 
