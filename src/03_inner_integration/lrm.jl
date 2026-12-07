@@ -226,20 +226,22 @@ function lrm_interface_vec!(mu, sigma, received_args, mcBaseData, ::VibratoMonte
     return sum(map((za, zb) -> gauss_legendre_segment(za, zb, x, w, args), segment_starts(bounds), segment_ends(bounds)))
 end
 
-using Sobol, StatsFuns
+using Sobol
 # Inner samples from a one dimensional Sobol sequence (cld(Nsim_lrm, 2) uniforms, each point paired with its reflection),
 # randomly shifted modulo 1 for every outer path (Cranley-Patterson rotation): each path gets an unbiased estimate
 # and their errors are independent.
 function init_lrm_vec(x::VibratoMonteCarloStandard, ::FinancialMonteCarlo.SobolConfig, paths)
     seq = SobolSeq(1)
     U = [rng_type(paths)(only(next!(seq))) for _ = 1:cld(x.Nsim_lrm, 2)]
-    return (U, similar(U))
+    return (U, similar(U), similar(U))
 end
 
-function inner_samples!((U, Z), mcBaseData::FinancialMonteCarlo.SobolConfig)
+# The normals from FinancialMonteCarlo's normal_quantiles! (AS241 in two passes, FinancialMonteCarlo#96): it reads the
+# uniforms after writing the normals, so the shifted uniforms go to a buffer of their own.
+function inner_samples!((U, Z, V), mcBaseData::FinancialMonteCarlo.SobolConfig)
     shift = rand(FinancialMonteCarlo.host_rng(mcBaseData))
-    @. Z = norminvcdf(mod(U + shift, 1))
-    return Z, integrand_lrm_vec_anti
+    @. V = mod(U + shift, 1)
+    return FinancialMonteCarlo.normal_quantiles!(Z, V), integrand_lrm_vec_anti
 end
 
 # Inner expectation of every outer path, one lrm_interface_vec! per path.

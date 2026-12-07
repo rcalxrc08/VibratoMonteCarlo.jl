@@ -120,13 +120,15 @@ function simulate_with_vol(mcProcess::HestonProcess, und::FinancialMonteCarlo.Ab
     view(V, :, 1) .= σ₀^2 + isDualZeroVol
     isDualZero_eps = isDualZeroVol + eps_value(isDualZeroVol)
     seq = SobolSeq(2 * Nstep)
-    skip(seq, Nstep * Nsim)
-    z = Array{typeof(FinancialMonteCarlo.get_rng_type(isDualZero))}(undef, 2 * Nstep)
+    # the state after the skipped points in closed form and the normals by AS241, both from FinancialMonteCarlo (#96)
+    FinancialMonteCarlo.sobol_skip!(seq, Nstep * Nsim)
+    u = Array{typeof(FinancialMonteCarlo.get_rng_type(isDualZero))}(undef, 2 * Nstep)
+    z = similar(u)
     ρ_orthogonal = sqrt(1 - ρ^2)
     drift = (r - d) * dt
     for i = 1:Nsim
-        next!(seq, z)
-        @. z = norminvcdf(z)
+        next!(seq, u)
+        FinancialMonteCarlo.normal_quantiles!(z, u)
         for j = 1:Nstep
             v_m = V[i, j]
             X[i, j+1] = FinancialMonteCarlo.heston_log_step(X[i, j], v_m, z[j], drift, dt, sqrt_dt)

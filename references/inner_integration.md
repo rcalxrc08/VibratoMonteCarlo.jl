@@ -41,7 +41,7 @@ All of this sits in `src/03_inner_integration/lrm.jl`:
 - `MonteCarloConfiguration` × `VibratoMonteCarloStandard`: plain MC average.
 - `MonteCarloConfiguration{<:AntitheticMC}` × `Standard`: antithetic average.
 - `SobolConfig` × `Standard`: `cld(Nsim_lrm, 2)` points of a 1-D Sobol sequence, randomly shifted modulo 1 per path
-  (Cranley-Patterson), through `norminvcdf`, each paired with its reflection.
+  (Cranley-Patterson), through FinancialMonteCarlo's `normal_quantiles!` (AS241, FinancialMonteCarlo#96), each paired with its reflection.
 - With `VibratoMonteCarloStandard` the inner samples are drawn again for every outer path from
   `FinancialMonteCarlo.host_rng(mcBaseData)` (the `Z` from `init_lrm_vec` is only a buffer). Sharing them across paths
   turns their error into a bias that does not average out (deltas were 8-15% off).

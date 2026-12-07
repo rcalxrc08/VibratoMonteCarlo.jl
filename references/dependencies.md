@@ -12,7 +12,7 @@ _What each of the author's packages provides, the registry, and what each Financ
 - **FinancialToolbox.jl** (0.8: `d` is a required argument of `blsprice`, `normcdf` uses `erfc`): `blsprice`/`blsbin`,
   used for closed-form checks and `analytic_pricer`.
 - **PatternVectors.jl**: the trapezoid weights of the FFT density path (`lrm_aug.jl`).
-- External: FastGaussQuadrature (`gausshermite`, `gausslegendre`), Distributions, Sobol, StatsFuns, MuladdMacro,
+- External: FastGaussQuadrature (`gausshermite`, `gausslegendre`), Distributions, Sobol, MuladdMacro,
   IrrationalConstants. Interpolations, FFTW and ChainRulesCore (nothing used it, #71) are no longer dependencies; ForwardDiff is a weak one
   (`references/autodiff.md`).
 

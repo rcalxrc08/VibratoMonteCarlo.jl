@@ -1,4 +1,4 @@
-using FinancialMonteCarlo, Random, Distributions, Sobol, StatsFuns;
+using FinancialMonteCarlo, Random, Distributions, Sobol;
 
 # The last jump of each path of Kou and Merton, for VibratoSaltando and ConditionalSaltando. The diffusion is simulated by
 # FinancialMonteCarlo where the paths live (CURAND on the GPU), the jumps are drawn by FinancialMonteCarlo into a JumpList
