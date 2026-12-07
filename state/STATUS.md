@@ -45,6 +45,7 @@ in Float32 (#70), ChainRulesCore dropped (#71), FinancialFFT 0.7, American price
 | Issue | Symptom | Workaround |
 |:--|:--|:--|
 | FinancialMonteCarlo#97 | Mooncake fails with `sampling = SobolMC()` (bitcast in `Sobol.next!`) | StandardMC or AntitheticMC |
+| #88 | Mooncake in `CudaMode` fails: device broadcasts take the model as a struct (`Ref(mcProcess)` in `simulate_subordinator`), Mooncake threads only arrays and float scalars; the draws pass since FinancialMonteCarlo#68 (master, 2026-12-07) | ForwardDiff on the GPU |
 | #67 | VibratoSaltando on VG/NIG prices Float32 models in Float64 (the American part is fixed) | — |
 | — | Heston Vibrato and American methods refuse rate or dividend curves (`ArgumentError`, #68) | constant rates |
 | #54 | FFT density path: binaries converge only O(dx) | finer grid |
