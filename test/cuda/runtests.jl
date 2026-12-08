@@ -291,4 +291,11 @@ cpu(method = FinancialMonteCarlo.StandardMC(); n = 100_000, steps = 10) = MonteC
         @test hess[1, 1] ≈ heston_lrm([hyper_of(100.0), 0.2]).epsilon12 rtol = 1e-9
         @test hess[2, 2] ≈ heston_lrm([100.0, hyper_of(0.2)]).epsilon12 rtol = 1e-9
     end
+    # A Float32 VG or NIG draws its subordinator in Float32 on the device too (#89): Float32 out, the Float64 price within the
+    # Monte Carlo error (other draws)
+    @testset "Float32 VibratoSaltando on the device, $(nameof(typeof(model64)))" for (model32, model64) in ((VarianceGammaProcess(0.2f0, -0.15f0, 0.2f0), VarianceGammaProcess(0.2, -0.15, 0.2)), (NormalInverseGaussianProcess(0.2f0, -0.1f0, 0.2f0), NormalInverseGaussianProcess(0.2, -0.1, 0.2))), sampling in (FinancialMonteCarlo.StandardMC(), FinancialMonteCarlo.AntitheticMC())
+        p32 = pricer(model32, Underlying(100.0f0, 0.0f0), ZeroRate(0.02f0), VibratoSaltando(gpu(sampling), gl), EuropeanOption(1.0f0, 100.0f0))
+        @test p32 isa Float32
+        @test p32 ≈ pricer(model64, Underlying(100.0, 0.0), rf, VibratoSaltando(gpu(sampling), gl), eu) rtol = 1e-2
+    end
 end

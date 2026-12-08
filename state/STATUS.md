@@ -5,10 +5,11 @@ an agent reads first._ Updated: 2026-12-08
 
 ## Current focus
 
-FinancialMonteCarlo#67 (2026-12-08, on its master, unreleased): plain Monte Carlo draws a Kou or Merton jump size as one
-uniform sized by `jump_quantile`, so the random stream of `StandardMC` jumps changes. The suite passes against it (558/558)
-after widening the Kou gamma tolerance with analytic integration to 2e-2 (a seed study: Monte Carlo noise, the old
-stream also exceeds 1e-2 once in 8 seeds).
+#89 (2026-12-08): VibratoSaltando on VG and NIG draws G_T in `FinancialMonteCarlo.subordinator_type(law)`
+(FinancialMonteCarlo 0.11, compat now 0.11): a Float32 model prices in Float32, host and device; antithetic and Sobol
+quantiles from Float64 uniforms, converted. GPU, VG/NIG 400 000 paths x 10 steps: Float32 175-208 -> 56-64 ms, Float64
+unchanged (~180 ms). Suite 564/564, GPU 149/149. FinancialMonteCarlo#67 (0.11.0) changed the StandardMC jump stream:
+the Kou gamma tolerance with analytic integration is 2e-2 (a seed study: Monte Carlo noise).
 
 Sobol normals (0.7.4, 2026-12-07): FinancialMonteCarlo 0.10.3's `normal_quantiles!` (AS241, FinancialMonteCarlo#96)
 in `inner_samples!` and `simulate_with_vol`, which also skips in closed form (`sobol_skip!`, not `Sobol.skip`): Heston
@@ -21,7 +22,7 @@ the way: PatternVectors#27 (Analytic under Mooncake, fixed in PatternVectors 0.1
 0.7.3 (2026-12-01), performance pass: per-path invariants once per path (#78, 0.35-0.90 of the time on
 the Gaussian rules), FFT density node by node with AD numbers (#79, 0.51-0.89), smiles on the FFT path inferred (#81),
 `PureLRM` with a scalar point (#84), ForwardDiff `v_mod` in closed form (0.78-0.97 of a gradient, 0.84-0.98 of a
-hessian). Inlining with AD numbers to check (#85). Not merged: #77 (below the noise of this laptop), #89 (continues #67; changes Float32 results,
+hessian). Inlining with AD numbers to check (#85). Not merged: #77 (below the noise of this laptop), #89 done (continues #67; changes Float32 results,
 needs approval). Found: #80 (ReverseDiff Kou saltando fails), #82 (ReverseDiff not inferred), #83 (validation).
 
 Separate the device-only code from the host code: files, names, contracts (#75), now that #74 (Standard inner

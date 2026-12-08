@@ -34,12 +34,17 @@ function simulate_subordinator(mcProcess, mcBaseData, T)
 end
 
 # Plain MC: FinancialMonteCarlo's draw of the subordinator, rand from the host generator, or on the GPU for a CuArray
-# (CudaMode: a kernel draws the Gamma of VG and the inverse Gaussian of NIG, seeded from the host generator).
+# (CudaMode: a kernel draws the Gamma of VG and the inverse Gaussian of NIG, seeded from the host generator). The draws
+# are in the type of the law (FinancialMonteCarlo.subordinator_type), as FinancialMonteCarlo's own subordinated paths:
+# a Float32 model draws, and prices, in Float32 (#89); the kernel draws in the element type of the buffer.
 function draw_subordinator(law, mcBaseData)
-    G_T = FinancialMonteCarlo.draw_buffer(mcBaseData, Float64, mcBaseData.Nsim)
+    G_T = FinancialMonteCarlo.draw_buffer(mcBaseData, FinancialMonteCarlo.subordinator_type(law), mcBaseData.Nsim)
     FinancialMonteCarlo.draw_subordinator!(G_T, law, mcBaseData)
     return G_T
 end
+# The quantiles of the antithetic and Sobol draws are computed from Float64 uniforms (a Float32 uniform is 0 with
+# probability 2^-24, where cquantile is infinite) and then converted to the type of the law (#89).
+in_law_type(law, G) = convert(AbstractVector{FinancialMonteCarlo.subordinator_type(law)}, G)
 # G_T is one dimensional, so its antithetic pairs are the quantiles at U and 1 - U (cquantile at U), with the halves
 # ordered as the paths of FinancialMonteCarlo (path_sides): the path i + Nsim / 2 pairs the path i. Nsim is even for
 # AntitheticMC. FinancialMonteCarlo's own antithetic subordinated paths share the subordinator between the two halves and
@@ -48,14 +53,14 @@ end
 # which cannot be paired.
 function draw_subordinator(law, mcBaseData::FinancialMonteCarlo.MonteCarloConfiguration{<:FinancialMonteCarlo.AntitheticMC})
     U = rand(FinancialMonteCarlo.host_rng(mcBaseData), div(mcBaseData.Nsim, 2))
-    return on_device(mcBaseData, law, vcat(quantile.(law, U), cquantile.(law, U)))
+    return on_device(mcBaseData, law, in_law_type(law, vcat(quantile.(law, U), cquantile.(law, U))))
 end
 # G_T is one dimensional: its quantile at the points of a one dimensional Sobol sequence, skipped as in FinancialMonteCarlo.
 # The sequence is sequential: on the host, then uploaded.
 function draw_subordinator(law, mcBaseData::FinancialMonteCarlo.SobolConfig)
     seq = SobolSeq(1)
     skip(seq, mcBaseData.Nsim)
-    return on_device(mcBaseData, law, [quantile(law, only(next!(seq))) for _ = 1:mcBaseData.Nsim])
+    return on_device(mcBaseData, law, in_law_type(law, [quantile(law, only(next!(seq))) for _ = 1:mcBaseData.Nsim]))
 end
 
 # Mean over the paths with the weight of simulate_subordinator. As in integrand_lrm_base the score terms have zero mean,

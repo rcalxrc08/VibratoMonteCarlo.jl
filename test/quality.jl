@@ -59,6 +59,10 @@ end
     @testset "$name" for (name, model, method) in cases
         @test pricer(model, und, rf32, method, opt32) isa Float32
     end
+    # VibratoSaltando on VG and NIG: G_T drawn in the type of the law, with every sampling (#89)
+    @testset "$(nameof(typeof(model))), VibratoSaltando, $(nameof(typeof(cfg.sampling)))" for model in (VarianceGammaProcess(0.2f0, -0.1f0, 0.2f0), NormalInverseGaussianProcess(0.2f0, -0.1f0, 0.2f0)), cfg in (mc, anti, sobol)
+        @test pricer(model, und, rf32, VibratoSaltando(cfg, VibratoMonteCarloGaussLegendre()), opt32) isa Float32
+    end
     # American options: the bridge bounds and nodes in the type of the paths (#67)
     @testset "American, $name" for (name, model, method) in (("Black Scholes", bs, Vibrato(mc, VibratoMonteCarloGaussLegendre())), ("VG, FFT density", VarianceGammaProcess(0.2f0, -0.1f0, 0.2f0), Vibrato(mc, VibratoMonteCarloAnalytic())))
         @test pricer(model, und, rf32, method, AmericanOption(1.0f0, 105.0f0, false)) isa Float32
