@@ -31,7 +31,9 @@
             is_analytic = vb_mc isa VibratoMonteCarloAnalytic
             # With MC inner integration (fresh inner samples per path, payoff baseline) values and deltas are within 2e-3,
             # gammas within 4.1e-2 (BS, serial).
-            rtol_second = is_analytic ? 1e-2 : 1e-1
+            # Kou gamma with analytic integration, over 16 seeds of two random streams (FinancialMonteCarlo#67): mean
+            # relative error 4.9e-3, max 1.24e-2, above 1e-2 once in 8 seeds for each stream: Monte Carlo noise.
+            rtol_second = is_analytic ? 2e-2 : 1e-1
             rel_err_at(i, res, ref) = rel_err(value_and_derivatives(res)[i], value_and_derivatives(ref)[i])
 
             @testset "Kou, vibrato saltando" begin

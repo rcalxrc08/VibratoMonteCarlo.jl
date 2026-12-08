@@ -15,7 +15,7 @@ Files of `src/02_simulation/`: custom simulators that return extra state the pri
   the simulator returns the grid point *before* the step containing the last jump (plus that step's jumps). This keeps
   the conditional step exact and at least one `dt` long; rounding up instead gives `T - T_jump = 0` and NaN derivatives.
 - The jumps are FinancialMonteCarlo's (#51): `draw_jumps!` fills a `JumpList` (path, first grid point, size) with its
-  `add_jumps!` (plain MC: exponential spacings and `compute_jump_size` from the rng; `AntitheticMC`: the count at a
+  `add_jumps!` (plain MC: exponential spacings and a size uniform per jump from the rng, sized by `jump_quantile` (FinancialMonteCarlo#67); `AntitheticMC`: the count at a
   uniform `u` and at `1 - u`, then a time `t` and a size uniform `v` per jump, reflected on the path `i + Nsim / 2` as
   the normals are; the sizes by inversion, `jump_quantile`: normal for Merton, double exponential for Kou, continuous at
   `u = 1 - p`), and for `SobolMC` with its `JumpUniforms`, `jump_uniforms` and `add_jumps_from_uniforms!` on the Sobol

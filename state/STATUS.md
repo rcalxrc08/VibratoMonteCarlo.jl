@@ -1,9 +1,14 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth, this file is the index
-an agent reads first._ Updated: 2026-12-07
+an agent reads first._ Updated: 2026-12-08
 
 ## Current focus
+
+FinancialMonteCarlo#67 (2026-12-08, on its master, unreleased): plain Monte Carlo draws a Kou or Merton jump size as one
+uniform sized by `jump_quantile`, so the random stream of `StandardMC` jumps changes. The suite passes against it (558/558)
+after widening the Kou gamma tolerance with analytic integration to 2e-2 (a seed study: Monte Carlo noise, the old
+stream also exceeds 1e-2 once in 8 seeds).
 
 Sobol normals (0.7.4, 2026-12-07): FinancialMonteCarlo 0.10.3's `normal_quantiles!` (AS241, FinancialMonteCarlo#96)
 in `inner_samples!` and `simulate_with_vol`, which also skips in closed form (`sobol_skip!`, not `Sobol.skip`): Heston
