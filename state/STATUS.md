@@ -21,7 +21,7 @@ the way: PatternVectors#27 (Analytic under Mooncake, fixed in PatternVectors 0.1
 0.7.3 (2026-12-01), performance pass: per-path invariants once per path (#78, 0.35-0.90 of the time on
 the Gaussian rules), FFT density node by node with AD numbers (#79, 0.51-0.89), smiles on the FFT path inferred (#81),
 `PureLRM` with a scalar point (#84), ForwardDiff `v_mod` in closed form (0.78-0.97 of a gradient, 0.84-0.98 of a
-hessian). Inlining with AD numbers to check (#85). Not merged: #77 (below the noise of this laptop), #67 (changes Float32 results,
+hessian). Inlining with AD numbers to check (#85). Not merged: #77 (below the noise of this laptop), #89 (continues #67; changes Float32 results,
 needs approval). Found: #80 (ReverseDiff Kou saltando fails), #82 (ReverseDiff not inferred), #83 (validation).
 
 Separate the device-only code from the host code: files, names, contracts (#75), now that #74 (Standard inner
@@ -51,7 +51,7 @@ in Float32 (#70), ChainRulesCore dropped (#71), FinancialFFT 0.7, American price
 |:--|:--|:--|
 | FinancialMonteCarlo#97 | Mooncake fails with `sampling = SobolMC()` (bitcast in `Sobol.next!`) | StandardMC or AntitheticMC |
 | #88 | Mooncake in `CudaMode` fails: device broadcasts take the model as a struct (`Ref(mcProcess)` in `simulate_subordinator`), Mooncake threads only arrays and float scalars; the draws pass since FinancialMonteCarlo#68 (master, 2026-12-07) | ForwardDiff on the GPU |
-| #67 | VibratoSaltando on VG/NIG prices Float32 models in Float64 (the American part is fixed) | — |
+| #89 (continues #67) | VibratoSaltando on VG/NIG prices Float32 models in Float64 (the American part is fixed) | — |
 | — | Heston Vibrato and American methods refuse rate or dividend curves (`ArgumentError`, #68) | constant rates |
 | #54 | FFT density path: binaries converge only O(dx) | finer grid |
 | #28 | FFT vibrato cannot differentiate κ of VG and NIG | — |
