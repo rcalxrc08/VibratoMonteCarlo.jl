@@ -5,6 +5,9 @@ an agent reads first._ Updated: 2026-12-08
 
 ## Current focus
 
+0.8.0 (2026-12-08, LocalRegistry): #89 (Float32 VG/NIG subordinator) and FinancialMonteCarlo 0.11 (compat floor;
+its #67 changes the StandardMC jump stream of Kou and Merton).
+
 #89 (2026-12-08): VibratoSaltando on VG and NIG draws G_T in `FinancialMonteCarlo.subordinator_type(law)`
 (FinancialMonteCarlo 0.11, compat now 0.11): a Float32 model prices in Float32, host and device; antithetic and Sobol
 quantiles from Float64 uniforms, converted. GPU, VG/NIG 400 000 paths x 10 steps: Float32 175-208 -> 56-64 ms, Float64

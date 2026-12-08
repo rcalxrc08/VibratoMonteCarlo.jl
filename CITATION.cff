@@ -5,7 +5,7 @@ abstract: "Vibrato Monte Carlo in Julia: smooth, differentiable Monte Carlo Gree
 authors:
   - family-names: Scaramuzzino
     given-names: Nicola
-version: "0.7.4"
+version: "0.8.0"
 license: MIT
 repository-code: "https://github.com/rcalxrc08/VibratoMonteCarlo.jl"
 url: "https://rcalxrc08.github.io/VibratoMonteCarlo.jl/"
