@@ -1,7 +1,7 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth, this file is the index
-an agent reads first._ Updated: 2026-12-08
+an agent reads first._ Updated: 2026-12-10
 
 ## Current focus
 
@@ -25,7 +25,7 @@ the way: PatternVectors#27 (Analytic under Mooncake, fixed in PatternVectors 0.1
 0.7.3 (2026-12-01), performance pass: per-path invariants once per path (#78, 0.35-0.90 of the time on
 the Gaussian rules), FFT density node by node with AD numbers (#79, 0.51-0.89), smiles on the FFT path inferred (#81),
 `PureLRM` with a scalar point (#84), ForwardDiff `v_mod` in closed form (0.78-0.97 of a gradient, 0.84-0.98 of a
-hessian). Inlining with AD numbers to check (#85). Not merged: #77 (below the noise of this laptop), #89 done (continues #67; changes Float32 results,
+hessian). #85 closed 2026-12-10 without a change: `@inline` on the per-node integrand measured, not taken (D-009). Not merged: #77 (below the noise of this laptop), #89 done (continues #67; changes Float32 results,
 needs approval). Found: #80 (ReverseDiff Kou saltando fails), #82 (ReverseDiff not inferred), #83 (validation).
 
 Separate the device-only code from the host code: files, names, contracts (#75), now that #74 (Standard inner

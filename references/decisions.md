@@ -86,3 +86,17 @@ the reference each entry points to.
 The docs set `canonical` to https://rcalxrc08.github.io/VibratoMonteCarlo.jl/, so the versioned and unversioned copies of a page count as one for search
 engines, and `CITATION.cff` gives GitHub and Zenodo the citation metadata; the GitHub description, homepage and topics
 were set at the same time.
+
+## D-009 (2026-12-10, #85) No `@inline` on the per-node integrand
+
+- **Decision:** the per-node functions (`integrand_lrm_base`, `integrand_lrm_vec`, `integrand_lrm_vec_anti`,
+  `bridge_integrand`, the closures of the node sums) are left to Julia's inliner, without `@inline`.
+- **Why:** with AD numbers, and in a few `Float64` paths (Gauss-Legendre, antithetic Standard, FFT, the American
+  bridge), one call per node is left (`code_typed`, Julia 1.13.5). `@inline` on all of them removes it: Analytic,
+  Gauss-Hermite and Gauss-Legendre with AD numbers 0.75-0.94 of the time, the bridge 0.83-0.96. But plain Standard is
+  slower (hyper duals 1.00-1.02, ForwardDiff hessian 1.02-1.08): its per-node call only moves into the `Base.Fix2` that
+  `mean` calls, and drawing the samples dominates. The Analytic hessian moves by up to 6 ulp, and `@inline` on the FFT
+  node closure is slower (1.04-1.13). The rule of #85 (faster in every case and bit-identical) is not met. A/B in fresh
+  processes, best of 5 × 4 rounds, 10000 × 10; the tables are on the issue.
+- **Consequences:** a new `@inline` on the pricing path needs the same A/B on every rule and number type.
+- **Status:** active
