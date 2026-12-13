@@ -23,7 +23,8 @@ about 4 min on an MX150.
   `ForwardDiff.hessian` through the FFT density (Kou) against hyper duals.
 - `regressions.jl`: one case per fixed bug (Heston antithetic correlation sign, Sobol ignored on Heston and on `G_T`,
   antithetic ignored on `G_T` (#29), Sobol and antithetic ignored on the Kou and Merton jumps (#30), `PureLRM` default
-  Analytic grid, Kou last-jump-time alignment, shared inner samples, ±5σ default Analytic bounds). The antithetic Kou
+  Analytic grid, Kou last-jump-time alignment, shared inner samples, ±5σ default Analytic bounds, ReverseDiff over `S0`, `σ`, `r`, `d` of
+  `VibratoSaltando` and `ConditionalSaltando` on Kou and Merton against ForwardDiff (#80)). The antithetic Kou
   test (std of the delta, antithetic against plain) runs 256 seeds with a threshold of 1.2: the true ratio is about 1.45
   (1.13: 1.51 on 384 seeds; 1.10, whose MersenneTwister seeding differs: 1.28 and 1.37 on two blocks of 128, 1.44 before
   FinancialMonteCarlo#54), ±0.13 on 128 seeds; on seeds 1:32 it went from 1.78 to 1.37 with FinancialMonteCarlo 0.9.

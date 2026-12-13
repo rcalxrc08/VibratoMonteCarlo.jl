@@ -1,7 +1,7 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth, this file is the index
-an agent reads first._ Updated: 2026-12-10
+an agent reads first._ Updated: 2026-12-13
 
 ## Current focus
 
@@ -27,6 +27,12 @@ the Gaussian rules), FFT density node by node with AD numbers (#79, 0.51-0.89), 
 `PureLRM` with a scalar point (#84), ForwardDiff `v_mod` in closed form (0.78-0.97 of a gradient, 0.84-0.98 of a
 hessian). #85 closed 2026-12-10 without a change: `@inline` on the per-node integrand measured, not taken (D-009). Not merged: #77 (below the noise of this laptop), #89 done (continues #67; changes Float32 results,
 needs approval). Found: #80 (ReverseDiff Kou saltando fails), #82 (ReverseDiff not inferred), #83 (validation).
+
+#80 (2026-12-13, branch `claude/elegant-dirac-6gwciv`, not merged): ReverseDiff over `σ`, `r` or `d` of `VibratoSaltando`
+and `ConditionalSaltando` on Kou and Merton failed in `last_jumps`, not in `drifted_brownian!`: ReverseDiff's
+`fill(::TrackedReal, n)` is a `TrackedArray`, and the jump sums were written into it. Now a `Vector` of the type of the
+zero, `fill!`ed; the gradients match ForwardDiff to 3e-15 relative on 48 cases (4 inner rules, call and binary, plain,
+antithetic and Sobol); regression test in `test/regressions.jl`.
 
 Separate the device-only code from the host code: files, names, contracts (#75), now that #74 (Standard inner
 integration allocations) is closed with the weights fix 698ddbd.

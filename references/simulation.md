@@ -7,7 +7,9 @@ Files of `src/02_simulation/`: custom simulators that return extra state the pri
 `simulate_with_last_vol` keeps its last column), or the subordinator `G_T` with its weight (`subordinator.jl`:
 `simulate_subordinator`). They allocate matrices with an element type derived from a "zero" built out of all parameters
 (e.g. `isDualZero`), so AD numbers propagate. Follow this pattern in new simulators. Use `eps_value(x)`, not
-`eps(typeof(x))`: TaylorSeries does not define `eps`.
+`eps(typeof(x))`: TaylorSeries does not define `eps`. A buffer written in place is a `Vector{T}(undef, n)` filled with
+`fill!`, not `fill(zero, n)`: ReverseDiff's `fill` of a `TrackedReal` is a `TrackedArray`, which refuses `setindex!`
+(#80, `last_jumps`).
 
 ## Last jumps of Kou and Merton (`simulate_with_jump_times.jl`)
 

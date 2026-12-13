@@ -1,5 +1,5 @@
 @isdefined(TEST_UTILS_LOADED) || include("utils.jl")
-using Statistics
+using Statistics, ReverseDiff
 
 # Each case failed before the corresponding fix, with the error quoted in the comment.
 @testset "regressions" begin
@@ -119,5 +119,16 @@ using Statistics
         plain(seed) = MonteCarloConfiguration(10_000, 10; seed = seed)
         kou_delta(mc) = pricer(kou_30(S0)..., rfCurve, VibratoSaltando(mc, VibratoMonteCarloGaussLegendre()), eu_opt).epsilon1
         @test std([kou_delta(anti(seed)) for seed = 1:256]) < std([kou_delta(plain(seed)) for seed = 1:256]) / 1.2
+    end
+
+    # ReverseDiff over σ, r or d of Kou and Merton: `fill` of a TrackedReal is a TrackedArray, and the sum of the jumps of
+    # each path was accumulated in it (ArgumentError: `TrackedArray`s do not support `setindex!`). S0 alone did not fail.
+    @testset "ReverseDiff of the jump-time pricers (#80)" begin
+        x = [100.0, 0.2, 0.02, 0.01]
+        mc = MonteCarloConfiguration(200, 4)
+        for model in (kou, merton), method in (VibratoSaltando(mc, VibratoMonteCarloGaussLegendre()), VibratoMonteCarlo.ConditionalSaltando(mc))
+            price(y) = pricer(model(y[2], y[1], y[4])..., ZeroRate(y[3]), method, eu_opt)
+            @test ReverseDiff.gradient(price, x) ≈ ForwardDiff.gradient(price, x) rtol = 1e-12
+        end
     end
 end

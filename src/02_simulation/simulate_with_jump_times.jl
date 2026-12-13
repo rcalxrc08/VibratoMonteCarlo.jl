@@ -32,10 +32,11 @@ function draw_jumps!(jumps, mcProcess, mcBaseData::FinancialMonteCarlo.SobolConf
 end
 
 # The grid point where the last jump of each path is applied (2 without jumps: the start of the path) and the sum of its
-# jumps, in one pass over the list (not over the paths).
+# jumps, in one pass over the list (not over the paths). The sums are written in place, so their buffer is a Vector of the
+# type of zero_drift, filled: ReverseDiff's fill of a TrackedReal is a TrackedArray, which refuses setindex! (#80).
 function last_jumps(jumps::FinancialMonteCarlo.JumpList, Nsim, zero_drift)
     last_step = fill(Int32(2), Nsim)
-    jump_sum = fill(zero_drift, Nsim)
+    jump_sum = fill!(Vector{typeof(zero_drift)}(undef, Nsim), zero_drift)
     @inbounds for k in eachindex(jumps.path)
         i = jumps.path[k]
         last_step[i] = max(last_step[i], jumps.step[k])
