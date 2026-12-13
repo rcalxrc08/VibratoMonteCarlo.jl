@@ -67,4 +67,6 @@ package keeps its own). Same prices as the hand-written step (same seed, to the 
   score noise.
 - `log_gamma` is elementary because DualNumbers, HyperDualNumbers and TaylorSeries have no `loggamma`; the same for
   `subordinator_log_density` (`Distributions.logpdf` is not generic in the number type).
-- `draw_subordinator` fills a Float64 buffer: `VibratoSaltando` on VG/NIG returns Float64 prices for Float32 models.
+- `draw_subordinator` draws `G_T` in the type of the law (`FinancialMonteCarlo.subordinator_type`, #89): a Float32 model
+  prices in Float32, on the host and on the device. The antithetic and Sobol quantiles come from Float64 uniforms (a
+  Float32 uniform is 0 with probability 2^-24, where `cquantile` is infinite), converted to the type of the law.

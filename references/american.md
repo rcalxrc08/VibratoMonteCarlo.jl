@@ -37,5 +37,5 @@ smooths a set of paths at once). One AD cash flow per path at its exercise date.
 
 The gamma of the frozen method misses the exercise boundary term; the BS bridge gamma is unbiased but its variance grows
 with `Nstep`: numbers in `references/method_limits.md`. Never add a smoothing of the decisions to fix it. American
-pricers return Float64 for Float32 models. GPU split (regressions on the host, the rest on the device):
-`references/gpu.md`.
+pricers return Float32 for Float32 models (#67, `test/quality.jl`). GPU split (regressions on the host, the rest on the
+device): `references/gpu.md`.
