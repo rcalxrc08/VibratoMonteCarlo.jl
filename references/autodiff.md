@@ -51,8 +51,8 @@ Mooncake differs from the other backends: it sees `Float64` inputs, not a number
   (FinancialMonteCarlo's `get_rng_type` of the element type: Float32 for Float32 paths, Float64 for AD numbers), as do
   `node_row` and the CURAND samples on the GPU, and the Gauss-Legendre bounds take the type of `sigma`; Float64 models
   draw exactly the same numbers as before.
-- A Float32 model gives a Float32 price (`test/quality.jl`), except `VibratoSaltando` on VG/NIG (`draw_subordinator`
-  fills a Float64 buffer) and American options.
+- A Float32 model gives a Float32 price with every method (`test/quality.jl`): `VibratoSaltando` on VG/NIG draws `G_T`
+  in the type of the law (#89), the American bridge bounds and nodes take the type of the paths (#67).
 - Payoffs and smiles broadcast as scalars through FinancialMonteCarlo's `Base.broadcastable`: no `Ref(option)`.
 - Simulators derive their element type from a zero built out of all the parameters (`references/simulation.md`).
 

@@ -7,7 +7,9 @@ Files of `src/02_simulation/`: custom simulators that return extra state the pri
 `simulate_with_last_vol` keeps its last column), or the subordinator `G_T` with its weight (`subordinator.jl`:
 `simulate_subordinator`). They allocate matrices with an element type derived from a "zero" built out of all parameters
 (e.g. `isDualZero`), so AD numbers propagate. Follow this pattern in new simulators. Use `eps_value(x)`, not
-`eps(typeof(x))`: TaylorSeries does not define `eps`.
+`eps(typeof(x))`: TaylorSeries does not define `eps`. A buffer written in place is a `Vector{T}(undef, n)` filled with
+`fill!`, not `fill(zero, n)`: ReverseDiff's `fill` of a `TrackedReal` is a `TrackedArray`, which refuses `setindex!`
+(#80, `last_jumps`).
 
 ## Last jumps of Kou and Merton (`simulate_with_jump_times.jl`)
 
@@ -65,4 +67,6 @@ package keeps its own). Same prices as the hand-written step (same seed, to the 
   score noise.
 - `log_gamma` is elementary because DualNumbers, HyperDualNumbers and TaylorSeries have no `loggamma`; the same for
   `subordinator_log_density` (`Distributions.logpdf` is not generic in the number type).
-- `draw_subordinator` fills a Float64 buffer: `VibratoSaltando` on VG/NIG returns Float64 prices for Float32 models.
+- `draw_subordinator` draws `G_T` in the type of the law (`FinancialMonteCarlo.subordinator_type`, #89): a Float32 model
+  prices in Float32, on the host and on the device. The antithetic and Sobol quantiles come from Float64 uniforms (a
+  Float32 uniform is 0 with probability 2^-24, where `cquantile` is infinite), converted to the type of the law.
