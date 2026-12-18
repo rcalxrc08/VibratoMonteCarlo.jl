@@ -6,11 +6,11 @@ the reference each entry points to.
 
 ## D-001 (by 2026-10-28, 86b4fc6) Sample from values, differentiate through the density weight
 
-- **Decision:** sample points and payoffs see only `v_value` (every derivative level stripped); every derivative flows
+- **Decision:** sample points and payoffs see only `innermost_value` (every derivative level stripped); every derivative flows
   through the density weight `v_mod`.
 - **Why:** the estimator must stay smooth in the inputs: derivatives of the sampled points would bring back the
   discontinuities of the payoff.
-- **Consequences:** a new AD backend is an extension adding `v_value`/`v_mod` methods (`autodiff.md`); rule in
+- **Consequences:** a new AD backend is an extension adding `innermost_value`/`v_mod` methods (`autodiff.md`); rule in
   `CLAUDE.md`.
 - **Status:** active
 

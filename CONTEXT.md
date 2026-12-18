@@ -6,7 +6,7 @@ Find the task, open the contract it points to, and load only the inputs listed t
 |:--|:--|
 | A method type, an inner integration (nodes, bounds), input validation, execution modes | `src/01_methods/CONTEXT.md` |
 | Paths with extra state: last jumps of Kou/Merton, Heston variance, the subordinator of VG/NIG | `src/02_simulation/CONTEXT.md` |
-| The vibrato step: `v_value`/`v_mod`, the integrand and baseline, a rule per configuration, the FFT density of the last step | `src/03_inner_integration/CONTEXT.md` |
+| The vibrato step: `innermost_value`/`v_mod`, the integrand and baseline, a rule per configuration, the FFT density of the last step | `src/03_inner_integration/CONTEXT.md` |
 | A European pricer: `Vibrato`, `VibratoSaltando`, `PureLRM`, `Conditional*`, smiles | `src/04_european/CONTEXT.md` |
 | American options: Longstaff–Schwartz, bridge vibrato, frozen decisions | `src/05_american/CONTEXT.md` |
 | A new AD number type, Mooncake rules | `ext/CONTEXT.md` |

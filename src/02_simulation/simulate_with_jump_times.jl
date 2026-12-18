@@ -18,7 +18,7 @@ draw_jumps!(jumps, mcProcess, mcBaseData, T) = FinancialMonteCarlo.add_jumps!(ju
 # first Nstep coordinates are the ones FinancialMonteCarlo used for its diffusion (same dimensions, same skip): each path
 # is one point of a Sobol sequence of dimension Nstep + 1 + 2M, as in FinancialMonteCarlo's Sobol Kou and Merton.
 function draw_jumps!(jumps, mcProcess, mcBaseData::FinancialMonteCarlo.SobolConfig, T)
-    J = FinancialMonteCarlo.JumpUniforms(v_value(mcProcess.λ * T), Float64)
+    J = FinancialMonteCarlo.JumpUniforms(innermost_value(mcProcess.λ * T), Float64)
     Nstep = mcBaseData.Nstep
     dimension = Nstep + FinancialMonteCarlo.jump_uniforms(J)
     seq = FinancialMonteCarlo.sobol_skip!(SobolSeq(dimension), Nstep * mcBaseData.Nsim)
@@ -58,7 +58,7 @@ function simulate_log_with_jump_times(mcProcess::finiteActivityProcess, und::Fin
     X = FinancialMonteCarlo.get_matrix_type(mcBaseData, mcProcess, typeof(zero_drift))
     drifted_brownian!(X, σ, drift_rn, mcBaseData, T)
     # room for the expected number of jumps and 4 standard deviations, as FinancialMonteCarlo
-    expected = Nsim * v_value(λ * T)
+    expected = Nsim * innermost_value(λ * T)
     jumps = FinancialMonteCarlo.JumpList{typeof(zero_drift)}(ceil(Int, expected + 4 * sqrt(expected)))
     draw_jumps!(jumps, mcProcess, mcBaseData, T)
     last_step, jump_sum = last_jumps(jumps, Nsim, zero_drift)

@@ -36,7 +36,7 @@ take the configuration (CPU rng). A smile is a matrix with one column per option
   `max(::Hyper, ::Float64)` returns either argument unconverted (`Hyper` is not `<: Real`), which is not inferred and
   fails a GPU broadcast (#52).
 - American `Vibrato`: the Longstaff–Schwartz regressions and the exercise regions run on the host, on values (the
-  `v_value`s of the paths, copied once); the rest on the device: the smoothed payoffs of the frozen method
+  `innermost_value`s of the paths, copied once); the rest on the device: the smoothed payoffs of the frozen method
   (`step_payoffs` of `FrozenFFT` / `FrozenHeston`, for a set of paths each at its column, gathered by linear index with
   `gather_at`), values only for the regressions and with derivatives for the cash flows, and the bridge vibrato of
   Black–Scholes (`bridge_step`, one exercise date for all the paths: each interval of the region, the same for every

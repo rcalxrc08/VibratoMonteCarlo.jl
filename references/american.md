@@ -4,7 +4,7 @@ _Stage 05 reference._ (Layer 3 reference: stable facts, loaded only when a stage
 
 `src/05_american/vibrato_am.jl`, `pricer(process, rfCurve, Vibrato(mc, vb_mc), am_opt::AmericanPayoff)`: exercise at the
 `Nstep` grid dates, policy from Longstaff–Schwartz (regression on `1, S, S²` of the in-the-money paths, `S` scaled by
-`S0`, `v_value`s only). Two methods.
+`S0`, `innermost_value`s only). Two methods.
 
 ## Black–Scholes: vibrato over every exercise date
 

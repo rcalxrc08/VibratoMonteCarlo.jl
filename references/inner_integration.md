@@ -1,14 +1,14 @@
 # The vibrato step and the inner integrations
 
-_Stage 01 and 03 reference: the core idea, `v_value`/`v_mod`, the rules of the inner integration._ (Layer 3 reference: stable facts, loaded only when a stage CONTEXT.md lists it.)
+_Stage 01 and 03 reference: the core idea, `innermost_value`/`v_mod`, the rules of the inner integration._ (Layer 3 reference: stable facts, loaded only when a stage CONTEXT.md lists it.)
 
 ## Core idea
 
 1. Simulate the path with ordinary Monte Carlo up to `T - dt` (or up to the last jump time).
 2. Price the last step by integrating the payoff against the known transition density, using the **likelihood ratio
-   method (LRM)**. Sample points are built from `v_value(mu) + v_value(sigma) * z`, so the payoff argument carries no
+   method (LRM)**. Sample points are built from `innermost_value(mu) + innermost_value(sigma) * z`, so the payoff argument carries no
    derivative. All parameter dependence flows through the density weight.
-3. The density weight is `v_mod(log_density)`, where `v_mod(x) = exp(x - v_value(x))`. It has value 1, and its
+3. The density weight is `v_mod(log_density)`, where `v_mod(x) = exp(x - innermost_value(x))`. It has value 1, and its
    derivatives are the score terms at every order (an automatic Faà di Bruno).
 4. The integrand is `(payoff - baseline) * v_mod(log_density) + baseline`, with `baseline` the payoff at the centre of
    the density (no derivative). The value is unchanged; the score terms have zero mean, so the derivatives lose the
@@ -16,8 +16,8 @@ _Stage 01 and 03 reference: the core idea, `v_value`/`v_mod`, the rules of the i
 
 All of this sits in `src/03_inner_integration/lrm.jl`:
 
-- **`v_value(x)`** strips the derivative part off an AD number. Each AD backend extension **must** implement it,
-  recursively (`v_value(value(x))`), so that nested numbers (`ForwardDiff.hessian`) lose every level: stripping only the
+- **`innermost_value(x)`** strips the derivative part off an AD number. Each AD backend extension **must** implement it,
+  recursively (`innermost_value(value(x))`), so that nested numbers (`ForwardDiff.hessian`) lose every level: stripping only the
   outer one leaks the inner derivatives into the payoff argument and gives wrong second derivatives. The base cases are
   `AbstractFloat` and `Integer` (an `EuropeanOption(1, 100)` keeps an `Int` maturity).
 - **`v_mod(x)`** has a generic `exp`-based fallback. Backends may specialize it for speed or exactness (Dual, Hyper, only
