@@ -3,6 +3,8 @@ module VibratoMonteCarlo
 # methods and inner integrations, outer simulation, inner integration of the last step, European pricers, American pricers.
 using FinancialMonteCarlo, Statistics, MuladdMacro, IrrationalConstants, PatternVectors
 using FastGaussQuadrature: gausshermite, gausslegendre
+# the value of a number without its derivatives, every AD number type, zero derivative in reverse mode (FinancialToolbox#81)
+using FinancialToolbox.PrimalValues: innermost_value
 include("01_methods/utils.jl")
 include("01_methods/methods.jl")
 include("02_simulation/simulate_with_jump_times.jl")

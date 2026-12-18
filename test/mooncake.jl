@@ -8,7 +8,7 @@ using Mooncake
     forward_config = Mooncake.Config(enable_nfwd = false)
 
     @testset "reverse, Gaussian last step" begin
-        # A binary has no pathwise derivative: all of it comes from the score terms, which need the v_value and v_mod rules.
+        # A binary has no pathwise derivative: all of it comes from the score terms, which need the innermost_value and v_mod rules.
         f(x) = pricer(BlackScholesProcess(x[2]), Underlying(x[1], x[4]), ZeroRate(x[3]), Vibrato(MonteCarloConfiguration(200, 5), VibratoMonteCarloGaussLegendre()), BinaryEuropeanOption(1.0, 105.0))
         @test gradient(f, Mooncake.prepare_gradient_cache(f, x0)) ≈ ForwardDiff.gradient(f, x0) rtol = 1e-12
     end

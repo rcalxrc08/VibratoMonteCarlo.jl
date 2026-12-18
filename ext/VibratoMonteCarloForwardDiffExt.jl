@@ -1,14 +1,12 @@
 module VibratoMonteCarloForwardDiffExt
 using VibratoMonteCarlo, ForwardDiff
-import VibratoMonteCarlo: v_value, v_mod
+import VibratoMonteCarlo: v_mod
 
-# First order: the value itself, and exp(x - v_value(x)) in closed form, exp(0 + ε p) = 1 + ε p: the same bits as the exp
+# First order: the value itself, and exp(x - innermost_value(x)) in closed form, exp(0 + ε p) = 1 + ε p: the same bits as the exp
 # (exp(0) = 1, p * 1 = p) without computing it at every node (0.78-0.97 of the time of a gradient).
-v_value(x::ForwardDiff.Dual{Tg, V}) where {Tg, V <: AbstractFloat} = ForwardDiff.value(x)
 v_mod(x::ForwardDiff.Dual{Tg, V}) where {Tg, V <: AbstractFloat} = ForwardDiff.Dual{Tg}(one(V), ForwardDiff.partials(x))
 # Nested (e.g. ForwardDiff.hessian): every derivative level stripped; v_mod is the closed form w of the inner level, then
 # ForwardDiff's exp rule for the outer one (value w, partials w * partials): the same bits as the exp, no exp at any level.
-v_value(x::ForwardDiff.Dual) = v_value(ForwardDiff.value(x))
 function v_mod(x::ForwardDiff.Dual{Tg}) where {Tg}
     w = v_mod(ForwardDiff.value(x))
     return ForwardDiff.Dual{Tg}(w, w * ForwardDiff.partials(x))

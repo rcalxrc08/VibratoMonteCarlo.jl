@@ -1,6 +1,6 @@
 # Automatic differentiation: number types, extensions, Mooncake
 
-_Read before touching `v_value`, `v_mod`, an extension, or the element types of a simulation._ (Layer 3 reference: stable facts, loaded only when a stage CONTEXT.md lists it.)
+_Read before touching `innermost_value`, `v_mod`, an extension, or the element types of a simulation._ (Layer 3 reference: stable facts, loaded only when a stage CONTEXT.md lists it.)
 
 ## Extensions (`ext/`)
 
@@ -8,11 +8,11 @@ _Read before touching `v_value`, `v_mod`, an extension, or the element types of 
   ForwardDiff, ReverseDiff, TaylorSeries, Mooncake. The backends are declared under `[weakdeps]`/`[extensions]` in
   `Project.toml`, which requires Julia ≥ 1.9 (the package needs 1.10).
 - To support a new number type:
-  1. Add `ext/VibratoMonteCarlo<Pkg>Ext.jl` that does `import VibratoMonteCarlo: v_value, v_mod` and adds methods
-     (`v_value` recursive, `references/inner_integration.md`).
+  1. Add `ext/VibratoMonteCarlo<Pkg>Ext.jl` that does `import VibratoMonteCarlo: v_mod` and adds methods
+     (`innermost_value` is `FinancialToolbox.PrimalValues.innermost_value`: a new number type gets its `primal_value` method in FinancialToolbox, `references/inner_integration.md`).
   2. Register the package in `[weakdeps]`, `[extensions]` and `[compat]`.
   3. Add it to `test/Project.toml`.
-- `v_mod(x) = exp(x - v_value(x))` has a closed form where the type allows it, with the same bits as the `exp`: DualNumbers
+- `v_mod(x) = exp(x - innermost_value(x))` has a closed form where the type allows it, with the same bits as the `exp`: DualNumbers
   `dual(1, ε)`, hyper duals `hyper(1, ε₁, ε₂, ε₁₂ + ε₁ε₂)`, ForwardDiff `Dual(1, partials)` and, nested, the inner closed
   form `w` with outer partials `w * partials` (ForwardDiff's own `exp` rule). Measured 2026-12-01: ForwardDiff gradients
   0.78-0.97 of the time. TaylorSeries keeps the generic `exp` (no closed form beyond its own recurrence).
@@ -24,9 +24,9 @@ _Read before touching `v_value`, `v_mod`, an extension, or the element types of 
 ## Mooncake
 
 Mooncake differs from the other backends: it sees `Float64` inputs, not a number type, so
-`VibratoMonteCarloMooncakeExt` adds rules instead of `v_value`/`v_mod` methods.
+`VibratoMonteCarloMooncakeExt` adds rules instead of `innermost_value`/`v_mod` methods.
 
-- `v_value` is a zero-derivative primitive and `v_mod` is overlaid with its `exp` form, because
+- `innermost_value` is a zero-derivative primitive and `v_mod` is overlaid with its `exp` form, because
   `v_mod(::AbstractFloat) = 1` would drop every score term (split Gauss-Legendre would still be exact through its moving
   cut, the other rules would lose the jump of a binary).
 - `carries_derivatives` is overlaid to `true` on floats too, otherwise `κ` and `T` would lose the weight on the law of

@@ -29,7 +29,7 @@ tests); `docs/` the Documenter site; `bench/` a benchmark script run by hand; `e
 
 Rules for every change (details in `references/conventions.md` and `references/autodiff.md`):
 
-- Sample points and payoffs from values only (`v_value`); every derivative flows through the density weight `v_mod`.
+- Sample points and payoffs from values only (`innermost_value`); every derivative flows through the density weight `v_mod`.
 - Generic number types: arrays built from the type of the inputs, no Float64 constants on the pricing path; Float32 in,
   Float32 out (#45, #70).
 - Rates and dividends are numbers or curves: drifts and discounts through `interval_integral`/`add_drift`/

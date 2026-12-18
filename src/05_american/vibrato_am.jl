@@ -18,19 +18,19 @@ function pricer(mcProcess::FinancialMonteCarlo.BaseProcess, und::FinancialMonteC
     Nstep = mcBaseData.Nstep
     dt = T / Nstep
     S, laws = frozen_laws(mcProcess, und, rfCurve, mcBaseData, T)
-    S_value = v_value.(S)
+    S_value = innermost_value.(S)
     S_value_host = to_host(S_value)
     Nsim = size(S, 1)
     args = LRMInterfaceArguments(init_lrm_vec(vb_mc, mcBaseData, S), am_opt)
     # the smoothed values of the paths `paths` at the column k, on the host
     smoothed_values(paths, k) = to_host(step_payoffs(laws, Val(true), S_value, paths, k, args, mcBaseData, vb_mc))
-    df = exp(-v_value(r) * dt)
-    scale = v_value(und.S0)
+    df = exp(-innermost_value(r) * dt)
+    scale = innermost_value(und.S0)
     # Column k of S is t_{k-1}. Each path is exercised at t_{exercise_idx}, with cash flow (at that date) cash_flow.
     exercise_idx = fill(Nstep, Nsim)
     cash_flow = smoothed_values(1:Nsim, Nstep)
     for k = (Nstep-1):-1:1
-        itm = findall(i -> v_value(FinancialMonteCarlo.payout(S_value_host[i, k], am_opt)) > 0, 1:Nsim)
+        itm = findall(i -> innermost_value(FinancialMonteCarlo.payout(S_value_host[i, k], am_opt)) > 0, 1:Nsim)
         isempty(itm) && continue
         exercise_value = df .* smoothed_values(itm, k)
         continuation = @. cash_flow[itm] * df^(exercise_idx[itm] - k + 1)
@@ -71,7 +71,7 @@ struct FrozenHeston{R, M, N, D}
     dt::D
 end
 step_variances(laws::FrozenHeston, ::Val{false}) = (laws.rd, laws.V)
-step_variances(laws::FrozenHeston, ::Val{true}) = (v_value(laws.rd), laws.V_value)
+step_variances(laws::FrozenHeston, ::Val{true}) = (innermost_value(laws.rd), laws.V_value)
 function step_payoffs(laws::FrozenHeston, values, S, paths, cols, args, mcBaseData, vb_mc)
     rd, V = step_variances(laws, values)
     S_prev = gather_at(S, paths, cols, mcBaseData)
@@ -92,7 +92,7 @@ function frozen_laws(mcProcess::FinancialMonteCarlo.HestonProcess, und::Financia
     dt = T / mcBaseData.Nstep
     rd = rfCurve.r - FinancialMonteCarlo.dividend(und)
     (V, S) = simulate_with_vol(mcProcess, und, rfCurve, mcBaseData, T)
-    return S, FrozenHeston(rd, V, v_value.(V), dt)
+    return S, FrozenHeston(rd, V, innermost_value.(V), dt)
 end
 frozen_laws(::FinancialMonteCarlo.ItoProcess, und, rfCurve, mcBaseData, T) = throw(ArgumentError("Vibrato on American options supports BlackScholesProcess, HestonProcess and Lévy processes."))
 
@@ -108,10 +108,10 @@ function pricer(mcProcess::BlackScholesProcess, und::FinancialMonteCarlo.Abstrac
     d = constant_rate(FinancialMonteCarlo.dividend(und), "Vibrato on American options")
     S0 = und.S0
     # Pass 1: the exercise regions, from Longstaff-Schwartz on independent paths with values only.
-    value_process = BlackScholesProcess(v_value(σ))
+    value_process = BlackScholesProcess(innermost_value(σ))
     # The regressions index single paths: they run on the host, on values (with CudaMode the paths come to the host).
-    S_policy = to_host(FinancialMonteCarlo.simulate(value_process, FinancialMonteCarlo.Underlying(v_value(S0), v_value(d)), ZeroRate(v_value(r)), mcBaseData, T))
-    regions = exercise_regions(S_policy, am_opt, exp(-v_value(r) * dt), v_value(S0), v_value(σ) * sqrt(T))
+    S_policy = to_host(FinancialMonteCarlo.simulate(value_process, FinancialMonteCarlo.Underlying(innermost_value(S0), innermost_value(d)), ZeroRate(innermost_value(r)), mcBaseData, T))
+    regions = exercise_regions(S_policy, am_opt, exp(-innermost_value(r) * dt), innermost_value(S0), innermost_value(σ) * sqrt(T))
     # Pass 2: paths on the half steps. Column 2k is s_k = (k - 1/2) dt, the exercise date t_k = k dt is the midpoint
     # of [s_k, s_{k+1}] and given its ends log S_{t_k} is Gaussian (Brownian bridge).
     # same sampling, mode and random state (the default constructor, with every field), twice the steps
@@ -134,7 +134,7 @@ end
 # {payoff > 0, payoff > continuation value} as a list of intervals in log price.
 function exercise_regions(S, am_opt, df, scale, width)
     Nstep = size(S, 2) - 1
-    payoff(s) = v_value(FinancialMonteCarlo.payout(s, am_opt))
+    payoff(s) = innermost_value(FinancialMonteCarlo.payout(s, am_opt))
     cash_flow = payoff.(S[:, end])
     exercise_idx = fill(Nstep, size(S, 1))
     regions = Vector{Vector{Tuple{eltype(S), eltype(S)}}}(undef, Nstep - 1)
@@ -184,7 +184,7 @@ end
 const BRIDGE_NODES, BRIDGE_WEIGHTS = gausslegendre(48)
 const BRIDGE_Z = GAUSS_LEGENDRE_Z
 
-# ∫_{za}^{zb} h(x) q(x; m, s) dx for the Gaussian density q, with x = v_value(m) + v_value(s) z: the points carry no
+# ∫_{za}^{zb} h(x) q(x; m, s) dx for the Gaussian density q, with x = innermost_value(m) + innermost_value(s) z: the points carry no
 # derivative, all the derivatives are in the density weight, as in lrm_interface_vec!.
 function lrm_segment(za, zb, m, s, h)
     c = (za + zb) / 2
@@ -196,7 +196,7 @@ function lrm_segment(za, zb, m, s, h)
     return sum(oftype(hw, BRIDGE_WEIGHTS[j]) * hw * bridge_integrand(@muladd(c + hw * oftype(hw, BRIDGE_NODES[j])), m, s, log_s, h) for j in eachindex(BRIDGE_NODES))
 end
 function bridge_integrand(z, m, s, log_s, h)
-    x = @muladd v_value(m) + v_value(s) * z
+    x = @muladd innermost_value(m) + innermost_value(s) * z
     return exp(log_density_default(z)) * h(x) * v_mod(log_density(x, m, s, log_s))
 end
 
@@ -213,8 +213,8 @@ struct UnitPayoff end
 segments_integral(segments, m, s, h) = sum(segment -> lrm_segment(segment[1], segment[2], m, s, h), segments)
 
 function bridge_vibrato(W, m, s, region, am_opt, discount)
-    mv = v_value(m)
-    sv = v_value(s)
+    mv = innermost_value(m)
+    sv = innermost_value(s)
     Z = convert(typeof(mv), BRIDGE_Z)
     exercise = Tuple{typeof(mv), typeof(mv)}[]
     for (lo, hi) in region
@@ -245,8 +245,8 @@ function bridge_step(W, m, s, region, am_opt, discount, mcBaseData::CudaConfig)
     isempty(region) && return W
     x_row = node_row(m, BRIDGE_NODES)
     w_row = node_row(m, BRIDGE_WEIGHTS)
-    mv = v_value.(m)
-    sv = v_value(s)
+    mv = innermost_value.(m)
+    sv = innermost_value(s)
     Z = convert(eltype(mv), BRIDGE_Z)
     cut(y) = @. clamp((y - mv) / sv, -Z, Z)
     starts = [cut(lo) for (lo, _) in region]

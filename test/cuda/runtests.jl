@@ -250,10 +250,10 @@ cpu(method = FinancialMonteCarlo.StandardMC(); n = 100_000, steps = 10) = MonteC
         host_f = FinancialFFT.adapt(Array, f)
         host_laws = VMC.FrozenFFT(VMC.fft_step_law(host_f), VMC.value_law(host_f))
         V = hyper.(0.04 .+ 0.01 .* rand(2_000, 5), 0.0, 0.0, 0.0)
-        heston_laws(V) = VMC.FrozenHeston(hyper(0.02, 0.0, 0.0, 0.0), V, VMC.v_value.(V), 0.1)
+        heston_laws(V) = VMC.FrozenHeston(hyper(0.02, 0.0, 0.0, 0.0), V, VMC.innermost_value.(V), 0.1)
         for (host_laws, device_laws, vb_mc) in ((host_laws, device_laws, VibratoMonteCarloAnalytic()), (heston_laws(V), heston_laws(CuArray(V)), gl)), values in (Val(true), Val(false))
             args = VMC.LRMInterfaceArguments(VMC.init_lrm_vec(vb_mc, cpu(), S), put)
-            host_S = values isa Val{true} ? VMC.v_value.(S) : S
+            host_S = values isa Val{true} ? VMC.innermost_value.(S) : S
             host = VMC.step_payoffs(host_laws, values, host_S, paths, cols, args, cpu(), vb_mc)
             device = Array(VMC.step_payoffs(device_laws, values, CuArray(host_S), paths, cols, args, gpu(), vb_mc))
             @test all(all(isapprox.(parts(x), parts(y); rtol = 1e-12, atol = 1e-11)) for (x, y) in zip(device, host))

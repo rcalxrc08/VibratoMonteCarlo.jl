@@ -8,16 +8,9 @@ function log_density(x_in, mu, sigma, log_sigma)
     x = (x_in - mu) / sigma
     return log_density_default(x) - log_sigma
 end
-"""
-    v_value(x::AbstractFloat)
-
-Returns the value of a generic Number, must be implemented for different backends.
-"""
-v_value(x::AbstractFloat) = x
-v_value(x::Integer) = x
 
 # eps of the float behind x: TaylorSeries does not define eps on its types.
-eps_value(x) = eps(typeof(v_value(x)))
+eps_value(x) = eps(typeof(innermost_value(x)))
 
 # Whether derivatives can flow through x. Mooncake differentiates floats, its extension overlays the method below.
 carries_derivatives(::Any) = true
@@ -29,11 +22,11 @@ carries_derivatives(::Union{AbstractFloat, Integer}) = false
 Returns the modified values of derivatives in order to automatically implement faa di bruno formula.
 """
 function v_mod(x)
-    return exp(x - v_value(x))
+    return exp(x - innermost_value(x))
 end
 v_mod(::AbstractFloat) = 1
 
-payout_f_base_v_value(s, eu_opt) = v_value(FinancialMonteCarlo.payout(s, eu_opt))
+payout_f_base_v_value(s, eu_opt) = innermost_value(FinancialMonteCarlo.payout(s, eu_opt))
 
 payout_f(z, eu_opt) = payout_f_base_v_value(exp(z), eu_opt)
 
@@ -50,7 +43,7 @@ Base.broadcastable(strike::SmileStrike) = Ref(strike)
 map_strikes(f::F, smile::FinancialMonteCarlo.AbstractSmile{O}) where {F, O} = map((K, isCall) -> f(SmileStrike{O, typeof(K)}(K, isCall)), smile.K, smile.isCall)
 payout_f(z, strike::SmileStrike{O}) where {O} = payout_s(exp(z), strike)
 # the payoff of a strike at a price s (a value)
-payout_s(s, strike::SmileStrike{O}) where {O} = v_value(FinancialMonteCarlo.payout_strike(s, strike.K, strike.isCall, O))
+payout_s(s, strike::SmileStrike{O}) where {O} = innermost_value(FinancialMonteCarlo.payout_strike(s, strike.K, strike.isCall, O))
 # The density integrates to one for any parameter, so the score terms in v_mod have zero mean and a constant baseline
 # (the payoff at the centre of the density, with no derivative) can be subtracted from the payoff and added back:
 # the value is unchanged, the derivatives only see payoff - baseline, which removes the baseline times the integration
@@ -66,18 +59,18 @@ function smile_node_terms(z_adj, mu, sigma, log_sigma)
     weights = map(z -> v_mod(log_density(z, mu, sigma, log_sigma)), z_adj)
     return prices, weights
 end
-node_points(z, mu, sigma) = (v_mu = v_value(mu); v_sigma = v_value(sigma); map(z_i -> @muladd(v_mu + v_sigma * z_i), z))
+node_points(z, mu, sigma) = (v_mu = innermost_value(mu); v_sigma = innermost_value(sigma); map(z_i -> @muladd(v_mu + v_sigma * z_i), z))
 smile_term(price, weight, strike, baseline) = @muladd (payout_s(price, strike) - baseline) * weight + baseline
 # Σ_i w_i integrand_i of every strike from the terms of the nodes, and the mean (the samples of Standard).
 function smile_node_sums(prices, weights, w, mu, smile)
     return map_strikes(smile) do strike
-        baseline = payout_f(v_value(mu), strike)
+        baseline = payout_f(innermost_value(mu), strike)
         return sum(i -> w[i] * smile_term(prices[i], weights[i], strike, baseline), eachindex(prices, weights, w))
     end
 end
 function smile_node_means(prices, weights, mu, smile)
     return map_strikes(smile) do strike
-        baseline = payout_f(v_value(mu), strike)
+        baseline = payout_f(innermost_value(mu), strike)
         return mean(i -> smile_term(prices[i], weights[i], strike, baseline), eachindex(prices, weights))
     end
 end
@@ -92,7 +85,7 @@ struct IntegrandArguments{num_1, num_2, num_3, num_4, num_5}
     baseline::num_5
     function IntegrandArguments(a::num_1, b::num_2, c::num_3) where {num_1, num_2, num_3}
         log_sigma = log(b)
-        baseline = payout_f(v_value(a), c)
+        baseline = payout_f(innermost_value(a), c)
         return new{num_1, num_2, num_3, typeof(log_sigma), typeof(baseline)}(a, b, c, log_sigma, baseline)
     end
 end
@@ -103,7 +96,7 @@ function integrand_lrm_vec(z, args)
     mu = args.mu
     sigma = args.sigma
     eu_opt = args.option
-    z_adj = @muladd v_value(mu) + v_value(sigma) * z
+    z_adj = @muladd innermost_value(mu) + innermost_value(sigma) * z
     return integrand_lrm_base(z_adj, log_density(z_adj, mu, sigma, args.log_sigma), eu_opt, args.baseline)
 end
 
@@ -111,8 +104,8 @@ function integrand_lrm_vec_anti(z, args)
     mu = args.mu
     sigma = args.sigma
     eu_opt = args.option
-    v_value_mu = v_value(mu)
-    v_value_sigma = v_value(sigma)
+    v_value_mu = innermost_value(mu)
+    v_value_sigma = innermost_value(sigma)
     baseline = args.baseline
     log_sigma = args.log_sigma
     z_scaled = v_value_sigma * z
@@ -148,8 +141,8 @@ function inner_mean(::typeof(integrand_lrm_vec), Z, mu, sigma, smile::FinancialM
     return smile_node_means(prices, weights, mu, smile)
 end
 function inner_mean(::typeof(integrand_lrm_vec_anti), Z, mu, sigma, smile::FinancialMonteCarlo.AbstractSmile)
-    v_mu = v_value(mu)
-    v_sigma = v_value(sigma)
+    v_mu = innermost_value(mu)
+    v_sigma = innermost_value(sigma)
     log_sigma = log(sigma)
     prices_p, weights_p = smile_node_terms(map(z -> v_mu + v_sigma * z, Z), mu, sigma, log_sigma)
     prices_m, weights_m = smile_node_terms(map(z -> v_mu - v_sigma * z, Z), mu, sigma, log_sigma)
@@ -185,8 +178,8 @@ end
 Log-prices where the payoff of `option` is not smooth (the kink of a call or a put, the jump of a binary), sorted.
 VibratoMonteCarloGaussLegendre splits the integral there. Payoffs without a method are integrated as smooth.
 """
-singular_points(opt::Union{EuropeanOption, BinaryEuropeanOption, FinancialMonteCarlo.AmericanOption, FinancialMonteCarlo.BinaryAmericanOption}) = (v_value(log(opt.K)),)
-singular_points(strike::SmileStrike) = (v_value(log(strike.K)),)
+singular_points(opt::Union{EuropeanOption, BinaryEuropeanOption, FinancialMonteCarlo.AmericanOption, FinancialMonteCarlo.BinaryAmericanOption}) = (innermost_value(log(opt.K)),)
+singular_points(strike::SmileStrike) = (innermost_value(log(strike.K)),)
 singular_points(::Any) = ()
 
 # ∫_{za}^{zb} of the integrand against the standard normal density, with the Gauss-Legendre nodes x and weights w of [-1, 1].
@@ -210,8 +203,8 @@ function lrm_interface_vec!(mu, sigma, received_args, mcBaseData, ::VibratoMonte
     x, w = received_args.Z
     eu_opt = received_args.option
     args = IntegrandArguments(mu, sigma, eu_opt)
-    v_value_mu = v_value(mu)
-    v_value_sigma = v_value(sigma)
+    v_value_mu = innermost_value(mu)
+    v_value_sigma = innermost_value(sigma)
     # A payoff linear in S grows like exp(sigma * z), and exp(sigma * z) * φ(z) = exp(sigma^2 / 2) * φ(z - sigma):
     # its mass is centred at sigma, so the upper bound is moved by sigma (with ±GAUSS_LEGENDRE_Z volga was 4e-9 off at sigma = 0.45).
     # in the type of sigma, so that Float32 paths stay Float32 (#45)
@@ -280,8 +273,8 @@ sum_nodes(f) = vec(sum(f; dims = 2))
 
 function device_option_paths(mu, sigma, (x, w), option, ::VibratoMonteCarloGaussLegendre)
     # The same pieces as lrm_interface_vec!: an empty piece has zero width, so it adds zero instead of being skipped.
-    v_mu = v_value.(mu)
-    v_sigma = v_value.(sigma)
+    v_mu = innermost_value.(mu)
+    v_sigma = innermost_value.(sigma)
     z_min = -convert(eltype(v_sigma), GAUSS_LEGENDRE_Z)
     z_max = @. v_sigma - z_min
     cuts = map(p -> (@. clamp((p - v_mu) / v_sigma, z_min, z_max)), singular_points(option))
@@ -306,8 +299,8 @@ function device_node_terms(z_adj, mu, sigma)
     log_sigma = log.(sigma)
     return exp.(z_adj), (@. v_mod(log_density(z_adj, mu, sigma, log_sigma)))
 end
-device_node_points(Z, mu, sigma) = (v_mu = v_value.(mu); v_sigma = v_value.(sigma); @. muladd(v_sigma, Z, v_mu))
-device_baseline(mu, strike) = @. payout_f(v_value(mu), strike)
+device_node_points(Z, mu, sigma) = (v_mu = innermost_value.(mu); v_sigma = innermost_value.(sigma); @. muladd(v_sigma, Z, v_mu))
+device_baseline(mu, strike) = @. payout_f(innermost_value(mu), strike)
 function device_smile_sums(mu, (prices, weights), w, smile)
     return reduce(hcat, map_strikes(smile) do strike
         baseline = device_baseline(mu, strike)
@@ -328,8 +321,8 @@ function device_paths(mu, sigma, (Z, antithetic), smile::FinancialMonteCarlo.Abs
             return vec(mean(@. smile_term(prices, weights, strike, baseline); dims = 2))
         end)
     end
-    v_mu = v_value.(mu)
-    v_sigma = v_value.(sigma)
+    v_mu = innermost_value.(mu)
+    v_sigma = innermost_value.(sigma)
     prices_p, weights_p = device_node_terms((@. v_mu + v_sigma * Z), mu, sigma)
     prices_m, weights_m = device_node_terms((@. v_mu - v_sigma * Z), mu, sigma)
     return reduce(hcat, map_strikes(smile) do strike

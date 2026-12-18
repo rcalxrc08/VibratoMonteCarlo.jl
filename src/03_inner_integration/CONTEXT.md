@@ -6,16 +6,16 @@ The vibrato step: the payoff integrated against the density of the last step, de
 
 | Load | Why |
 |:--|:--|
-| `lrm.jl` | `log_density`, `v_value`, `v_mod`, `eps_value`, `carries_derivatives`, `SmileStrike`/`map_strikes`, the integrand with its baseline, `lrm_interface_vec!` per config × inner integration (`inner_samples!`, `inner_mean` for `Standard`), `trapezoid_weights`, `singular_points`, `lrm_paths` and the device matrices |
+| `lrm.jl` | `log_density`, `innermost_value`, `v_mod`, `eps_value`, `carries_derivatives`, `SmileStrike`/`map_strikes`, the integrand with its baseline, `lrm_interface_vec!` per config × inner integration (`inner_samples!`, `inner_mean` for `Standard`), `trapezoid_weights`, `singular_points`, `lrm_paths` and the device matrices |
 | `lrm_aug.jl` | the FFT density of the last step: `FFTStepLaw`, `fft_step_law`, `value_law`, `lrm_interface_aug!` (node by node with AD numbers, `AugNodes`; vectorized with floats), `aug_paths`/`aug_point` (blocks of `AUG_BLOCK_NODES` on the device), `floor_density` |
 | `references/inner_integration.md` | the core idea, the rules, smiles, inference |
-| `references/autodiff.md` | `v_value` must strip every level; Mooncake overlays `v_mod` and `carries_derivatives` |
+| `references/autodiff.md` | `innermost_value` must strip every level; Mooncake overlays `v_mod` and `carries_derivatives` |
 | `references/gpu.md` | the paths × nodes matrices |
 | `references/method_limits.md` | bounds and node counts known to fail |
 
 ## Process
 
-- Sample points from values only (`v_value(mu) + v_value(sigma) * z`); every derivative flows through `v_mod`.
+- Sample points from values only (`innermost_value(mu) + innermost_value(sigma) * z`); every derivative flows through `v_mod`.
 - Keep the baseline: the value is unchanged, the derivative noise is cut 10-80×.
 - What depends only on the path (`log(sigma)`, the baseline) is computed once per path in `IntegrandArguments`, never per
   node (D-008, #78).

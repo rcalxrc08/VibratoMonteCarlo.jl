@@ -6,8 +6,8 @@ using FinancialMonteCarlo, Random, Distributions;
 # DualNumbers, HyperDualNumbers and TaylorSeries do not define loggamma. The constants are in the floating point type of
 # x (rationals and `log2π` converted to it, #70): a Float32 argument stays Float32.
 @muladd function log_gamma(x)
-    T = float(typeof(v_value(x)))
-    shift = max(0, ceil(Int, 16 - v_value(x)))
+    T = float(typeof(innermost_value(x)))
+    shift = max(0, ceil(Int, 16 - innermost_value(x)))
     x_s = x + shift
     inv_x2 = inv(x_s^2)
     series = evalpoly(inv_x2, T.((1 // 12, -1 // 360, 1 // 1260, -1 // 1680, 1 // 1188, -691 // 360360, 1 // 156))) / x_s
@@ -32,7 +32,7 @@ subordinator_log_normalizer(::NormalInverseGaussianProcess, t, κ) = log(t) - (l
 # G_T and the weight are on the device of the configuration: the weight is one broadcast there (the process is isbits).
 function simulate_subordinator(mcProcess, mcBaseData, T)
     κ = mcProcess.κ
-    G_T = draw_subordinator(FinancialMonteCarlo.compute_subordinator_law(mcProcess, v_value(κ), v_value(T)), mcBaseData)
+    G_T = draw_subordinator(FinancialMonteCarlo.compute_subordinator_law(mcProcess, innermost_value(κ), innermost_value(T)), mcBaseData)
     carries_derivatives(κ) || carries_derivatives(T) || return (G_T, true)
     c = subordinator_log_normalizer(mcProcess, T, κ)
     weight = @. v_mod(subordinator_log_kernel($(Ref(mcProcess)), G_T, T, κ, c))
@@ -74,16 +74,16 @@ end
 # x has to be discounted already: a discount outside the baseline would multiply its derivative in T by the score noise.
 subordinator_mean(x, ::Bool) = mean(x)
 function subordinator_mean(x::AbstractVector{<:Number}, weight::AbstractVector)
-    baseline = v_value(mean(x))
+    baseline = innermost_value(mean(x))
     return mean(map((x_i, w) -> muladd(x_i - baseline, w, baseline), x, weight))
 end
 # On the GPU a smile is a matrix of paths × options.
 subordinator_mean(x::AbstractMatrix, ::Bool) = path_mean(x)
 function subordinator_mean(x::AbstractMatrix, weight::AbstractVector)
-    baseline = v_value.(mean(x; dims = 1))
+    baseline = innermost_value.(mean(x; dims = 1))
     return path_mean(@. muladd(x - baseline, weight, baseline))
 end
 function subordinator_mean(x::AbstractVector{<:AbstractVector}, weight::AbstractVector)
-    baseline = v_value.(mean(x))
+    baseline = innermost_value.(mean(x))
     return mean(map((x_i, w) -> @.(muladd(x_i - baseline, w, baseline)), x, weight))
 end

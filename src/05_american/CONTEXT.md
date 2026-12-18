@@ -13,7 +13,7 @@
 
 ## Process
 
-- Regressions on values only (`v_value`s); derivatives only through the vibrato of the cash flows.
+- Regressions on values only (`innermost_value`s); derivatives only through the vibrato of the cash flows.
 - Never smooth the exercise decisions.
 - Sums over segments with callable structs, not closures in generators (inference on Julia 1.10).
 
