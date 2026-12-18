@@ -15,12 +15,16 @@ using FinancialMonteCarlo, Random, Distributions;
 end
 
 # Log density of FinancialMonteCarlo.compute_subordinator_law(mcProcess, κ, t) at g. Distributions.logpdf would need
-# loggamma (VG) and is not generic in the number type.
-@muladd function subordinator_log_density(::VarianceGammaProcess, g, t, κ)
+# loggamma (VG) and is not generic in the number type. Split into the part that does not depend on g, computed once per
+# pricing (for VG a Stirling series and up to 16 logs), and the part of each path.
+subordinator_log_density(p, g, t, κ) = subordinator_log_kernel(p, g, t, κ, subordinator_log_normalizer(p, t, κ))
+function subordinator_log_normalizer(::VarianceGammaProcess, t, κ)
     shape = t / κ
-    return (shape - 1) * log(g) - g / κ - log_gamma(shape) - shape * log(κ)
+    return -log_gamma(shape) - shape * log(κ)
 end
-@muladd subordinator_log_density(::NormalInverseGaussianProcess, g, t, κ) = log(t) - (log(κ) + log2π + 3 * log(g) + (g - t)^2 / (κ * g)) / 2
+@muladd subordinator_log_kernel(::VarianceGammaProcess, g, t, κ, c) = (t / κ - 1) * log(g) - g / κ + c
+subordinator_log_normalizer(::NormalInverseGaussianProcess, t, κ) = log(t) - (log(κ) + log2π) / 2
+@muladd subordinator_log_kernel(::NormalInverseGaussianProcess, g, t, κ, c) = c - (3 * log(g) + (g - t)^2 / (κ * g)) / 2
 
 # Draws G_T and its weight. The law depends on κ and T, and a draw is not a smooth function of them (rejection samplers),
 # so G_T comes from their values and the dependence goes through the density, in the same v_mod weight of the LRM step.
@@ -29,7 +33,9 @@ end
 function simulate_subordinator(mcProcess, mcBaseData, T)
     κ = mcProcess.κ
     G_T = draw_subordinator(FinancialMonteCarlo.compute_subordinator_law(mcProcess, v_value(κ), v_value(T)), mcBaseData)
-    weight = (carries_derivatives(κ) || carries_derivatives(T)) ? (@. v_mod(subordinator_log_density($(Ref(mcProcess)), G_T, T, κ))) : true
+    carries_derivatives(κ) || carries_derivatives(T) || return (G_T, true)
+    c = subordinator_log_normalizer(mcProcess, T, κ)
+    weight = @. v_mod(subordinator_log_kernel($(Ref(mcProcess)), G_T, T, κ, c))
     return (G_T, weight)
 end
 
