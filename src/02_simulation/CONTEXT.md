@@ -8,7 +8,7 @@ The paths up to the last step, with the extra state a pricer conditions on.
 |:--|:--|
 | `simulate_with_jump_times.jl` | Kou and Merton: `draw_jumps!` into FinancialMonteCarlo's `JumpList`, `last_jumps`, `simulate_log_with_jump_times` |
 | `simulate_with_last_vol.jl` | Heston with the variance path: `simulate_with_vol` (plain, antithetic, Sobol: `sobol_skip!`, `normal_quantiles!`) on FinancialMonteCarlo's Euler kernels (`heston_columns!`, #61), `simulate_with_last_vol` |
-| `subordinator.jl` | VG and NIG: `simulate_subordinator` (`G_T` and its weight on `κ`, `T`), `log_gamma`, `subordinator_log_density`, `subordinator_mean` |
+| `subordinator.jl` | VG and NIG: `simulate_subordinator` (`G_T` and its weight on `κ`, `T`), `log_gamma`, `subordinator_log_density` (= `subordinator_log_kernel` of each path + `subordinator_log_normalizer`, computed once per pricing), `subordinator_mean` |
 | `references/simulation.md` | the conditioning of each simulator, the schemes per sampling, why `G_T` and not the last step |
 | `references/gpu.md` | what is drawn on the host and what stays on the device |
 | `references/autodiff.md` | element types from a zero of all the parameters |
