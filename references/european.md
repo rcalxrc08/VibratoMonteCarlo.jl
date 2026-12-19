@@ -9,7 +9,8 @@ Lewis: `references/method_limits.md`.
 
 ## `src/04_european/vibrato.jl`: `pricer(process, rfCurve, Vibrato(mc, vb_mc), option)`
 
-- `BlackScholesProcess` / `ItoProcess`: Gaussian last step.
+- `BlackScholesProcess`: Gaussian last step. Other `ItoProcess`es (Bachelier, the log-normal mixtures) throw an
+  `ArgumentError`: neither a Gaussian last step in log S nor a FinancialFFT exponent (#99).
 - `HestonProcess`: uses `simulate_with_last_vol` to get the last-step variance (stage 02).
 - any other process: the FFT density of the last step, `FinancialFFT.density(process, rfCurve, FFTDensityInverter(),
   dt)` wrapped by `fft_step_law`, then `aug_paths` (`src/03_inner_integration/lrm_aug.jl`): `lrm_interface_aug!` path by
@@ -34,8 +35,8 @@ Lewis: `references/method_limits.md`.
 
 ## `src/04_european/pure_lrm.jl`: `pricer(process, rfCurve, PureLRM(mc, vb_mc), option)`
 
-No path simulation. Pure LRM over the full-maturity density: Gaussian for `ItoProcess` (it needs `σ` and the Lévy drift
-correction, so Black-Scholes), the FFT density otherwise and for Heston, whose marginal density at `T` FinancialFFT
+No path simulation. Pure LRM over the full-maturity density: Gaussian for Black-Scholes (other `ItoProcess`es throw an
+`ArgumentError`, #99), the FFT density otherwise and for Heston, whose marginal density at `T` FinancialFFT
 computes (`pure_lrm_fft`). The log-normal mixtures have no characteristic exponent in FinancialFFT (FinancialFFT.jl#82),
 so `PureLRM`, `Vibrato` and Lewis throw on them. On the device `PureLRM` passes `S0` (FFT) or `mu` (Ito) as a one element
 device vector.

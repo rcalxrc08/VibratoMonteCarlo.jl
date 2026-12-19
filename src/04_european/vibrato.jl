@@ -69,27 +69,11 @@ function pricer(mcProcess::BlackScholesProcess, und::FinancialMonteCarlo.Abstrac
     return result
 end
 
-function pricer(mcProcess::FinancialMonteCarlo.ItoProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::Vibrato, eu_opt_::EuropeanLike)
-    # the single options of a smile are built on the host, in every mode: its strikes come to the host first
-    eu_opt = FinancialMonteCarlo.to_mode(eu_opt_, FinancialMonteCarlo.SerialMode())
-    mcBaseData, vb_mc = method.mc, method.vb_mc
-    FinancialMonteCarlo.set_seed!(mcBaseData)
-    r = rfCurve.r
-    d = FinancialMonteCarlo.dividend(und)
-    σ = mcProcess.σ
-    T = get_unique_maturity(eu_opt)
-    dt = T / mcBaseData.Nstep
-    step_vibrato = dt
-    S = FinancialMonteCarlo.simulate(mcProcess, und, rfCurve, mcBaseData, T - step_vibrato)
-    drift_rn = r - d - drift_correction(mcProcess)
-    mu_jump = @views @. add_drift(log(S[:, end]), $(Ref(drift_rn)), T - step_vibrato, T)
-    sigma_jump = σ * sqrt(step_vibrato)
-    Z = init_lrm_vec(vb_mc, mcBaseData, mu_jump)
-    #We pack the arguments that could be vectors, but that we don't want to broadcast into a utility struct.
-    args = LRMInterfaceArguments(Z, eu_opt)
-    result = path_mean(lrm_paths(mu_jump, sigma_jump, args, mcBaseData, vb_mc)) * discount_factor(r, T)
-    return result
-end
+# The other Itô processes (BachelierProcess, LogNormalMixture): their last step is not Gaussian in log S, and FinancialFFT
+# has no characteristic exponent for them. The generic method this replaces read σ and the Lévy drift correction, so it
+# failed on them with a FieldError or a MethodError (#99): a clear error instead.
+pricer(mcProcess::FinancialMonteCarlo.ItoProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::Vibrato, eu_opt_::EuropeanLike) = throw(unsupported_ito(mcProcess, method))
+unsupported_ito(mcProcess, method) = ArgumentError("$(nameof(typeof(method))) supports, among the Itô processes, BlackScholesProcess and HestonProcess: $(nameof(typeof(mcProcess))) has neither a Gaussian last step in log S nor a characteristic exponent in FinancialFFT.")
 
 function pricer(mcProcess::FinancialMonteCarlo.HestonProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::Vibrato, eu_opt_::EuropeanLike)
     # the single options of a smile are built on the host, in every mode: its strikes come to the host first

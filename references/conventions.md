@@ -12,7 +12,8 @@ _Rules for every change._ (Layer 3 reference: stable facts, loaded only when a s
 - Drifts come from FinancialFFT: `drift_correction(process) = FinancialFFT.characteristic_exponent_i(1, process)`, i.e.
   `log E[e^{X_1}]` of the driftless log price, and the risk neutral drift of `log S` is `r - d - drift_correction`.
   Never write `σ² / 2` or `λ * compute_drift` by hand. A process without the two-argument `characteristic_exponent_i`
-  (Heston, the log-normal mixtures) throws in the generic `ItoProcess` methods.
+  (Bachelier, the log-normal mixtures) gets an `ArgumentError` from the generic `ItoProcess` methods (`unsupported_ito`,
+  #99); Heston has methods of its own.
 - Write `a * b + c` under `@muladd` (or `muladd`) in new code.
 - The code uses `@muladd` (MuladdMacro), `@views`, and broadcast-heavy `@.` style. Constants come from
   IrrationalConstants (`log2π`, `sqrt2`, `sqrtπ`).
