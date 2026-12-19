@@ -15,7 +15,12 @@
     mc = MonteCarloConfiguration(500, 4)
     bs = BlackScholesProcess(σ)
 
-    cases = (("vibrato, Black-Scholes", opt -> pricer(bs, und, rfCurve, Vibrato(mc, gl), opt)), ("vibrato, FFT density", opt -> pricer(variance_gamma(σ, S0, d)..., rfCurve, Vibrato(MonteCarloConfiguration(200, 2), analytic), opt)), ("VibratoSaltando, finite activity", opt -> pricer(kou(σ, S0, d)..., rfCurve, VibratoSaltando(mc, gl), opt)), ("VibratoSaltando, infinite activity", opt -> pricer(variance_gamma(σ, S0, d)..., rfCurve, VibratoSaltando(mc, gl), opt)), ("PureLRM, Black-Scholes", opt -> pricer(bs, und, rfCurve, PureLRM(mc, gl), opt)), ("PureLRM, FFT density", opt -> pricer(variance_gamma(σ, S0, d)..., rfCurve, PureLRM(mc, analytic), opt)))
+    cases = (("vibrato, Black-Scholes", opt -> pricer(bs, und, rfCurve, Vibrato(mc, gl), opt)), ("vibrato, FFT density", opt -> pricer(variance_gamma(σ, S0, d)..., rfCurve, Vibrato(MonteCarloConfiguration(200, 2), analytic), opt)), ("VibratoSaltando, finite activity", opt -> pricer(kou(σ, S0, d)..., rfCurve, VibratoSaltando(mc, gl), opt)), ("VibratoSaltando, infinite activity", opt -> pricer(variance_gamma(σ, S0, d)..., rfCurve, VibratoSaltando(mc, gl), opt)), ("PureLRM, Black-Scholes", opt -> pricer(bs, und, rfCurve, PureLRM(mc, gl), opt)), ("PureLRM, FFT density", opt -> pricer(variance_gamma(σ, S0, d)..., rfCurve, PureLRM(mc, analytic), opt)),
+        # the inner integrations on shared nodes of a Gaussian step (#87): analytic, Gauss-Hermite, MC (and antithetic) samples
+        ("vibrato, Black-Scholes, analytic", opt -> pricer(bs, und, rfCurve, Vibrato(mc, analytic), opt)),
+        ("vibrato, Black-Scholes, Gauss-Hermite", opt -> pricer(bs, und, rfCurve, Vibrato(mc, VibratoMonteCarlo.VibratoMonteCarloGaussHermite(64)), opt)),
+        ("vibrato, Black-Scholes, MC inner", opt -> pricer(bs, und, rfCurve, Vibrato(mc, VibratoMonteCarloStandard(32)), opt)),
+        ("vibrato, Black-Scholes, antithetic MC inner", opt -> pricer(bs, und, rfCurve, Vibrato(MonteCarloConfiguration(500, 4; sampling = FinancialMonteCarlo.AntitheticMC()), VibratoMonteCarloStandard(32)), opt)))
     @testset "$name" for (name, price) in cases
         for (smile, opts) in ((eu_smile, eu_opts), (bin_smile, bin_opts))
             @test price(smile) ≈ price.(opts) rtol = 1e-8

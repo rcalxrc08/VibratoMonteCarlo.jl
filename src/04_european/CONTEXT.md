@@ -6,7 +6,7 @@
 
 | Load | Why |
 |:--|:--|
-| `vibrato.jl` | `Vibrato` on Black–Scholes, `ItoProcess`, Heston, other processes (FFT density); `Conditional`; `LRMInterfaceArguments` |
+| `vibrato.jl` | `Vibrato` on Black–Scholes, Heston, other processes (FFT density), an `ArgumentError` for the other `ItoProcess`es (#99); `Conditional`; `LRMInterfaceArguments` |
 | `pure_lrm.jl` | `PureLRM`: Gaussian density at maturity, or the FFT one (`pure_lrm_fft`, Heston and Lévy) |
 | `vibrato_saltando.jl` | `VibratoSaltando` and `ConditionalSaltando`: after the last jump (Kou, Merton), given `G_T` (VG, NIG) |
 | `references/european.md` | what each method conditions on, supported derivatives |

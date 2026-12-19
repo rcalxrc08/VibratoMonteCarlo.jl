@@ -1,4 +1,4 @@
-function pricer(mcProcess::FinancialMonteCarlo.ItoProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::PureLRM, eu_opt_::EuropeanLike)
+function pricer(mcProcess::BlackScholesProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::PureLRM, eu_opt_::EuropeanLike)
     # the single options of a smile are built on the host, in every mode: its strikes come to the host first
     eu_opt = FinancialMonteCarlo.to_mode(eu_opt_, FinancialMonteCarlo.SerialMode())
     mcBaseData, vb_mc = method.mc, method.vb_mc
@@ -16,6 +16,9 @@ function pricer(mcProcess::FinancialMonteCarlo.ItoProcess, und::FinancialMonteCa
     result = point_value(mu, sigma_jump, args, mcBaseData, vb_mc) * discount_factor(r, T)
     return result
 end
+
+# The other Itô processes: a clear error (vibrato.jl), not the FieldError of σ (#99).
+pricer(mcProcess::FinancialMonteCarlo.ItoProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::PureLRM, eu_opt_::EuropeanLike) = throw(unsupported_ito(mcProcess, method))
 
 # The FFT density of log(S_T / S0): Lévy processes, and Heston, whose marginal density at T is not Gaussian (FinancialFFT
 # computes it from its characteristic function; the Gaussian method above needs σ and the drift correction of a Lévy
