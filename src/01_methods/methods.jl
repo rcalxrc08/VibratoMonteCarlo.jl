@@ -31,6 +31,7 @@ struct Vibrato{M <: FinancialMonteCarlo.AbstractMonteCarloConfiguration, V <: Ab
     vb_mc::V
     function Vibrato(mc::M, vb_mc::V) where {M <: FinancialMonteCarlo.AbstractMonteCarloConfiguration, V <: AbstractVibrato}
         check_mode(mc)
+        check_inner(mc, vb_mc)
         return new{M, V}(mc, vb_mc)
     end
 end
@@ -48,6 +49,7 @@ struct VibratoSaltando{M <: FinancialMonteCarlo.AbstractMonteCarloConfiguration,
     vb_mc::V
     function VibratoSaltando(mc::M, vb_mc::V) where {M <: FinancialMonteCarlo.AbstractMonteCarloConfiguration, V <: AbstractVibrato}
         check_mode(mc)
+        check_inner(mc, vb_mc)
         return new{M, V}(mc, vb_mc)
     end
 end
@@ -64,6 +66,7 @@ struct PureLRM{M <: FinancialMonteCarlo.AbstractMonteCarloConfiguration, V <: Ab
     vb_mc::V
     function PureLRM(mc::M, vb_mc::V) where {M <: FinancialMonteCarlo.AbstractMonteCarloConfiguration, V <: AbstractVibrato}
         check_mode(mc)
+        check_inner(mc, vb_mc)
         return new{M, V}(mc, vb_mc)
     end
 end

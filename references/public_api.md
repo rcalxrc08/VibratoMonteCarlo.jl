@@ -6,7 +6,7 @@ _The types a user builds and the `pricer` methods they reach._ (Layer 3 referenc
 
 `src/VibratoMonteCarlo.jl` exports the method types `Vibrato`, `VibratoSaltando`, `PureLRM`, the inner integrations
 `VibratoMonteCarloAnalytic`, `VibratoMonteCarloStandard`, `VibratoMonteCarloGaussLegendre`, and re-exports
-FinancialMonteCarlo's `pricer`. Not exported: `VibratoMonteCarloGaussHermite`, `VibratoMonteCarlo.Conditional(mc)` (an
+FinancialMonteCarlo's `pricer`. Not exported: `VibratoMonteCarloGaussHermite`, `VibratoMonteCarloStratified` (experimental, #103), `VibratoMonteCarlo.Conditional(mc)` (an
 analytic-pricer baseline, Black–Scholes only) and `VibratoMonteCarlo.ConditionalSaltando(mc)` (a test oracle, stage 04).
 
 ## Methods

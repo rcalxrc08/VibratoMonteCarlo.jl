@@ -40,9 +40,14 @@ about 4 min on an MX150.
 - `gauss_legendre.jl`: `VibratoMonteCarloGaussLegendre` through `PureLRM` on BS against `blsprice`/`blsbin` to 1e-9
   (calls, puts, binaries, short and long maturities, strikes outside the bounds), with ForwardDiff Hessians, ReverseDiff,
   DualNumbers, `Taylor1` and a smile.
+- `stratified.jl` (#103): `VibratoMonteCarloStratified`: the strata have equal mass under the design density (a fine
+  trapezoid), the mean over seeds against Gauss-Legendre and `blsbin` within 5 standard errors (value, delta, gamma, vega,
+  volga; a call, a binary and a digital window without `singular_points`; three `alpha`), the same on six models and three
+  samplings on the same outer paths, a gamma variance below 0.4 of Sobol's (measured 0.06-0.12), the AD backends on the same
+  seed, smiles against their options, seeds, validation, `CudaMode` refused.
 - `smiles.jl`: European and binary smiles through `Vibrato`, `VibratoSaltando` and `PureLRM`: every entry against the
   option priced alone on the same seed, a binary smile against `blsbin`.
-- `mooncake.jl`: reverse gradients of a BS binary and of `VibratoSaltando` on VG (with `κ` and `T`) against ForwardDiff,
+- `mooncake.jl`: reverse gradients of a BS binary (Gauss-Legendre and stratified samples) and of `VibratoSaltando` on VG (with `κ` and `T`) against ForwardDiff,
   forward gradient of the FFT `Vibrato` on VG against hyper duals (ForwardDiff against them too). Compiling the rules
   takes minutes, so it has few paths and few cases.
 - `check/accuracy.jl`: checks against Lewis. **Opt-in** (`VIBRATO_TEST_ACCURACY=true`): `1e-3` for the deterministic

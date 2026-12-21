@@ -6,7 +6,7 @@ The vibrato step: the payoff integrated against the density of the last step, de
 
 | Load | Why |
 |:--|:--|
-| `lrm.jl` | `log_density`, `innermost_value`, `v_mod`, `eps_value`, `carries_derivatives`, `SmileStrike`/`map_strikes`, the integrand with its baseline, `lrm_interface_vec!` per config × inner integration (`inner_samples!`, `inner_mean` for `Standard`), `trapezoid_weights`, `singular_points`, `lrm_paths` and the device matrices |
+| `lrm.jl` | `log_density`, `innermost_value`, `v_mod`, `eps_value`, `carries_derivatives`, `SmileStrike`/`map_strikes`, the integrand with its baseline, `lrm_interface_vec!` per config × inner integration (`inner_samples!`, `inner_mean` for `Standard`; `stratified_samples!` for `Stratified`, host only), `trapezoid_weights`, `singular_points`, `lrm_paths` and the device matrices |
 | `lrm_aug.jl` | the FFT density of the last step: `FFTStepLaw`, `fft_step_law`, `value_law`, `lrm_interface_aug!` (node by node with AD numbers, `AugNodes`; vectorized with floats), `aug_paths`/`aug_point` (blocks of `AUG_BLOCK_NODES` on the device), `floor_density` |
 | `references/inner_integration.md` | the core idea, the rules, smiles, inference |
 | `references/autodiff.md` | `innermost_value` must strip every level; Mooncake overlays `v_mod` and `carries_derivatives` |
@@ -32,7 +32,7 @@ The vibrato step: the payoff integrated against the density of the last step, de
 ## Outputs
 
 `lrm_paths(mu, sigma, args, mcBaseData, vb_mc)` and `aug_paths(law, option, vb_mc, S_end, mcBaseData)`: one undiscounted
-value per path (a matrix for a smile). Checked by `test/gauss_legendre.jl`, `test/taylor.jl`, `test/regressions.jl`,
+value per path (a matrix for a smile). Checked by `test/gauss_legendre.jl`, `test/stratified.jl`, `test/taylor.jl`, `test/regressions.jl`,
 `test/quality.jl` (inference), `test/cuda/runtests.jl`.
 
 ## Verify (Kaimon)

@@ -31,6 +31,7 @@ VibratoMonteCarloGaussLegendre
 VibratoMonteCarloAnalytic
 VibratoMonteCarloStandard
 VibratoMonteCarlo.VibratoMonteCarloGaussHermite
+VibratoMonteCarlo.VibratoMonteCarloStratified
 ```
 
 ## Index

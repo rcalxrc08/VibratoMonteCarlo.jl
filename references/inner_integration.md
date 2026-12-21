@@ -63,7 +63,26 @@ All of this sits in `src/03_inner_integration/lrm.jl`:
   0.45), where Gauss–Hermite converges slowly across the kink or jump at the strike (13% of a binary's value per path
   with 200 nodes). It covers every `lrm_interface_vec!` caller, not the FFT density path (`lrm_interface_aug!`).
 - `VibratoMonteCarloGaussHermite`: Gauss–Hermite. It is not exported.
+- any host config × `VibratoMonteCarloStratified` (#103, experimental, not exported, `Nsim_lrm = 32`, `alpha = 0.5`,
+  `profile = (1, 1, 1, 1)`): `cld(Nsim_lrm, 2)` strata of `|Z|`, one new sample in each per path, paired with its
+  reflection and weighted by the probability of the stratum: unbiased for any payoff. Details below.
 - Both Gauss rules take their nodes from FastGaussQuadrature (`gausshermite`, `gausslegendre`), a regular dependency.
+
+## Score-adapted strata (`src/01_methods/stratification.jl`, #103)
+
+- The bounds `b_j` cut the half line in pieces of equal mass under `q(t) = 2φ(t) ((1 - α) + α g(t) / E[g(|Z|)])`, with
+  `g(t) = Σ_k λ_k |He_k(t)| / √(k!)`. `q` places the bounds only: the samples follow the normal law given their stratum,
+  so a bound off by rounding moves the variance, never the expectation. No derivative, payoff or AD backend enters.
+- `∫_t^∞ φ |He_k|` is in closed form between the roots of `He_k` (`d(φ He_{k-1})/dt = -φ He_k`), summed from the tail
+  (5e-16 relative against quadrature up to `k = 6`); the bounds are roots of the tail of `q`, by a bracketed Newton.
+- The design is a field of the method, `survival`: `P(|Z| > b_j)` in Float64, computed once in the constructor (20 µs
+  at 32 evaluations, 0.4 ms at 512), so there is no global cache; `init_lrm_vec` converts it to `rng_type(paths)`.
+- A sample is uniform on the image of its stratum in the lower tail `Φ(-|z|)`, where floats are dense, then
+  `normal_quantiles!`. The uniform is `1 - rand`, in `(0, 1]`, so the last stratum never gives an infinite normal.
+- The rule takes the same uniforms with every sampling of the configuration (always in pairs). `CudaMode` is refused in the
+  constructor of the method (`check_inner`). Under Mooncake `strata_survival` has a zero derivative.
+
+Measurements against the other rules at fixed global RMSE: `bench/stratified.jl` (#103).
 
 ## Smiles and inference
 

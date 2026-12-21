@@ -65,6 +65,7 @@ standardized variable of the last step. The integration is the second argument o
 | [`VibratoMonteCarloGaussLegendre`](@ref) | `VibratoMonteCarloGaussLegendre(Npoints = 48)` | Gauss-Legendre on ``[-8.5, 8.5 + σ]`` standard deviations, split at the strikes, `Npoints` per piece | Gaussian |
 | [`VibratoMonteCarloAnalytic`](@ref) | `VibratoMonteCarloAnalytic(Npoints = 200, x_min = -7.0, x_max = 7.0)` | uniform grid on ``[x_{min}, x_{max}]`` standard deviations | Gaussian and FFT density |
 | [`VibratoMonteCarloStandard`](@ref) | `VibratoMonteCarloStandard(Nsim_lrm = 200)` | Monte Carlo samples, new for every path: plain, antithetic or Sobol, as the `MonteCarloConfiguration` | Gaussian |
+| [`VibratoMonteCarlo.VibratoMonteCarloStratified`](@ref) (experimental) | `VibratoMonteCarlo.VibratoMonteCarloStratified(Nsim_lrm = 32, alpha = 0.5)` | one antithetic pair per stratum of the normal, new for every path, strata placed by the size of the scores | Gaussian, CPU |
 
 The payoff has a kink (a call) or a jump (a binary) at the strike. Split at the strike, every piece of the Gauss-Legendre
 rule has a smooth integrand and converges exponentially; across the jump, Gauss-Hermite, a uniform grid and Monte Carlo
