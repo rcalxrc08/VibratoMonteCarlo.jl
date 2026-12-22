@@ -120,7 +120,9 @@ were set at the same time.
   on `PureLRM` only; the methods with paths call `seed_paths!`, whose rule throws an `ArgumentError`.
 - **Why:** Enzyme and Zygote dropped every score term without an error. Rules on `v_mod` and `carries_derivatives` do not
   reach Enzyme (constants, folded first), and a rule on an identity is lost once it is inlined: wrong gradients with Enzyme
-  on Julia 1.10 and 1.11, wrong Hessians with Mooncake (VG, `κ` and `T`: off by 18% of the largest entry), both silent.
+  on Julia 1.10 and 1.11, wrong Hessians with Mooncake through DifferentiationInterface (VG, `κ` and `T`: off by 18% of the largest entry), both
+  silent. Mooncake's own Hessians (`prepare_hessian_cache`) were right without it: first blamed on Mooncake, corrected
+  2026-12-22 (#96).
 - **Consequences:** `references/autodiff.md`; prices do not change; Julia 1.10 stays supported; a rule that must stop a
   derivative is tested at second order too (`test/hessians.jl`).
 - **Status:** active

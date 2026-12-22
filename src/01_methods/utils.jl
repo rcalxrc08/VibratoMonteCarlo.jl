@@ -7,8 +7,8 @@ differentiates_floats(::Any) = false
 
 # The value of a number without its derivatives, every AD number type, zero derivative in reverse mode: the function of
 # FinancialToolbox (FinancialToolbox#81), except on the floats that Enzyme and Mooncake differentiate. Its identity on
-# floats is optimized away before their rule is looked for, by Enzyme on Julia 1.10 and 1.11 (#97) and by Mooncake at
-# second order (#96), and the derivative goes through, without an error.
+# floats is optimized away before their rule is looked for, by Enzyme on Julia 1.10 and 1.11 (#97) and by Mooncake when its
+# gradient is differentiated by hand, as DifferentiationInterface does (#96), and the derivative goes through, without an error.
 innermost_value(x) = PrimalValues.innermost_value(x)
 innermost_value(x::Base.IEEEFloat) = differentiates_floats(nothing) ? detached_value(x) : PrimalValues.innermost_value(x)
 # x itself, through an xor with a zero that the compiler cannot know: the call stays, with its rule in the extensions.
@@ -179,6 +179,6 @@ end
 
 # The seeding of every pricer, first. seed_paths! is the one of the methods that simulate paths: a function of its own,
 # so that Zygote, which does not support the mutation of the paths, stops there with a clear error (chain_rules.jl, #97).
-# This function, init_lrm_vec and draw_subordinator are never inlined, so that Mooncake finds their rules at second order.
+# This function, init_lrm_vec and draw_subordinator are never inlined, so that their Mooncake rules hold when its gradient is differentiated (#96).
 @noinline set_seed!(mc) = FinancialMonteCarlo.set_seed!(mc)
 seed_paths!(mc) = set_seed!(mc)

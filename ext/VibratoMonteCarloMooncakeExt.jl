@@ -6,16 +6,17 @@ using Mooncake: @is_primitive, @mooncake_overlay, @zero_derivative, CoDual, Dual
 # Mooncake differentiates the floats themselves: v_mod needs the exp form, since the constant 1 of a float has no
 # derivative and drops every score term, and carries_derivatives is true. The exp keeps every order right.
 @mooncake_overlay VibratoMonteCarlo.differentiates_floats(::Nothing) = true
-# innermost_value of a float. Not the rule of FinancialToolbox: forward over reverse differentiates the reverse rule, where
-# the identity is already inlined, and the derivative went through: exp(x - innermost_value(x)) had a zero second
-# derivative, without an error (#96). A call that is never inlined keeps its rule at every order.
+# innermost_value of a float. Not the rule of FinancialToolbox: Mooncake's own Hessians are right with it, but
+# DifferentiationInterface differentiates the gradient itself, where the identity is already inlined, and the derivative
+# went through: exp(x - innermost_value(x)) had a zero second derivative, without an error (#96). A call that is never
+# inlined keeps its rule there too.
 @zero_derivative MinimalCtx Tuple{typeof(detached_value), Base.IEEEFloat}
 
 # The pivoted QR of the regressions of the exercise policy ends in a foreigncall, and it only sees values.
 @zero_derivative MinimalCtx Tuple{typeof(exercise_regions), Vararg}
 
-# The seeding, and the nodes and draws made from values: Mooncake has no forward rule for the foreigncalls of the generator,
-# and fails on the code of FastGaussQuadrature, when it differentiates its reverse rules (Hessians, #96). The rules of the
+# The seeding, and the nodes and draws made from values, for the same nested derivative: it reaches the foreigncalls of the
+# generator and the code of FastGaussQuadrature, which have no forward rule (#96). The rules of the
 # functions that return vectors are written by hand: zero_derivative fails there on a tuple of vectors.
 @zero_derivative MinimalCtx Tuple{typeof(set_seed!), Any}
 zero_tangents(z::Tuple) = map(zero_tangents, z)
