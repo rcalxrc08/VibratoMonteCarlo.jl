@@ -2,7 +2,7 @@ function pricer(mcProcess::FinancialMonteCarlo.FiniteActivityProcess, und::Finan
     # the single options of a smile are built on the host, in every mode: its strikes come to the host first
     eu_opt = FinancialMonteCarlo.to_mode(eu_opt_, FinancialMonteCarlo.SerialMode())
     mcBaseData, vb_mc = method.mc, method.vb_mc
-    FinancialMonteCarlo.set_seed!(mcBaseData)
+    seed_paths!(mcBaseData)
     r = rfCurve.r
     d = FinancialMonteCarlo.dividend(und)
     σ = mcProcess.σ
@@ -29,7 +29,7 @@ function pricer(mcProcess::FinancialMonteCarlo.InfiniteActivityProcess, und::Fin
     # Conditioning on the last step only is exact as well, but for VG its increment of G is Gamma with shape dt / κ:
     # it is often so small that σ * sqrt(ΔG) is lost to rounding against log(S) and the LRM weights blow up.
     mcBaseData, vb_mc = method.mc, method.vb_mc
-    FinancialMonteCarlo.set_seed!(mcBaseData)
+    seed_paths!(mcBaseData)
     r = rfCurve.r
     d = FinancialMonteCarlo.dividend(und)
     σ = mcProcess.σ
@@ -49,7 +49,7 @@ end
 
 function pricer(mcProcess::FinancialMonteCarlo.FiniteActivityProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::ConditionalSaltando, eu_opt::Union{EuropeanOption, BinaryEuropeanOption})
     mcBaseData = method.mc
-    FinancialMonteCarlo.set_seed!(mcBaseData)
+    seed_paths!(mcBaseData)
     r = rfCurve.r
     d = FinancialMonteCarlo.dividend(und)
     σ = mcProcess.σ
@@ -69,7 +69,7 @@ function pricer(mcProcess::FinancialMonteCarlo.InfiniteActivityProcess, und::Fin
     # Given G_T the price is Black-Scholes with total variance σ² * G_T and mean of log(S_T) as in VibratoSaltando,
     # on the same subordinator draws: σ * sqrt(G_T / T) is the volatility over T, the rest of the drift is a dividend yield.
     mcBaseData = method.mc
-    FinancialMonteCarlo.set_seed!(mcBaseData)
+    seed_paths!(mcBaseData)
     r = rfCurve.r
     d = FinancialMonteCarlo.dividend(und)
     σ = mcProcess.σ

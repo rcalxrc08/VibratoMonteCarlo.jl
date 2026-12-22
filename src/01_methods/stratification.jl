@@ -93,7 +93,7 @@ end
 
 # The buffers of the normals and uniforms of a path, and of every stratum the lower bound and the width of its image in
 # the lower tail, Φ(-|z|) = P(|Z| > |z|) / 2, in the floating point type of the paths (#45).
-function init_lrm_vec(x::VibratoMonteCarloStratified, ::Any, paths)
+@noinline function init_lrm_vec(x::VibratoMonteCarloStratified, ::Any, paths)
     U = rng_type(paths)
     survival = x.survival
     lower = U.(@view(survival[2:end]) ./ 2)

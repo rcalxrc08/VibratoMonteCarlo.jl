@@ -30,7 +30,8 @@ subordinator_log_normalizer(::NormalInverseGaussianProcess, t, κ) = log(t) - (l
 # so G_T comes from their values and the dependence goes through the density, in the same v_mod weight of the LRM step.
 # Without derivatives on κ and T the weight is true, which leaves the integrand unchanged without computing the density.
 # G_T and the weight are on the device of the configuration: the weight is one broadcast there (the process is isbits).
-function simulate_subordinator(mcProcess, mcBaseData, T)
+# inlined: Enzyme then needs no runtime activity for the pair of vectors it returns (#97)
+@inline function simulate_subordinator(mcProcess, mcBaseData, T)
     κ = mcProcess.κ
     G_T = draw_subordinator(FinancialMonteCarlo.compute_subordinator_law(mcProcess, innermost_value(κ), innermost_value(T)), mcBaseData)
     carries_derivatives(κ) || carries_derivatives(T) || return (G_T, true)
@@ -43,7 +44,7 @@ end
 # (CudaMode: a kernel draws the Gamma of VG and the inverse Gaussian of NIG, seeded from the host generator). The draws
 # are in the type of the law (FinancialMonteCarlo.subordinator_type), as FinancialMonteCarlo's own subordinated paths:
 # a Float32 model draws, and prices, in Float32 (#89); the kernel draws in the element type of the buffer.
-function draw_subordinator(law, mcBaseData)
+@noinline function draw_subordinator(law, mcBaseData)
     G_T = FinancialMonteCarlo.draw_buffer(mcBaseData, FinancialMonteCarlo.subordinator_type(law), mcBaseData.Nsim)
     FinancialMonteCarlo.draw_subordinator!(G_T, law, mcBaseData)
     return G_T
@@ -57,13 +58,13 @@ in_law_type(law, G) = convert(AbstractVector{FinancialMonteCarlo.subordinator_ty
 # reflect the normals; here the normals are integrated out given G_T, so sharing it would give two equal halves (#29).
 # The quantiles are computed on the host and uploaded: the GPU sampler of FinancialMonteCarlo is a rejection sampler,
 # which cannot be paired.
-function draw_subordinator(law, mcBaseData::FinancialMonteCarlo.MonteCarloConfiguration{<:FinancialMonteCarlo.AntitheticMC})
+@noinline function draw_subordinator(law, mcBaseData::FinancialMonteCarlo.MonteCarloConfiguration{<:FinancialMonteCarlo.AntitheticMC})
     U = rand(FinancialMonteCarlo.host_rng(mcBaseData), div(mcBaseData.Nsim, 2))
     return on_device(mcBaseData, law, in_law_type(law, vcat(quantile.(law, U), cquantile.(law, U))))
 end
 # G_T is one dimensional: its quantile at the points of a one dimensional Sobol sequence, skipped as in FinancialMonteCarlo.
 # The sequence is sequential: on the host, then uploaded.
-function draw_subordinator(law, mcBaseData::FinancialMonteCarlo.SobolConfig)
+@noinline function draw_subordinator(law, mcBaseData::FinancialMonteCarlo.SobolConfig)
     seq = SobolSeq(1)
     skip(seq, mcBaseData.Nsim)
     return on_device(mcBaseData, law, in_law_type(law, [quantile(law, only(next!(seq))) for _ = 1:mcBaseData.Nsim]))

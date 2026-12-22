@@ -2,8 +2,8 @@
 
 VibratoMonteCarlo.jl computes option prices **and sensitivities of any order** with Monte Carlo methods that stay smooth
 (C^∞) under automatic differentiation: AD numbers (DualNumbers, HyperDualNumbers, ForwardDiff, ReverseDiff,
-TaylorSeries) go in as model or market inputs and the derivatives come out of the price; Mooncake differentiates the
-plain `Float64` call. The methods plug into FinancialMonteCarlo's `pricer(model, underlying, zero_rate, method, payoff)`, as
+TaylorSeries) go in as model or market inputs and the derivatives come out of the price; Mooncake, Enzyme and, on
+`PureLRM`, Zygote differentiate the plain `Float64` call. The methods plug into FinancialMonteCarlo's `pricer(model, underlying, zero_rate, method, payoff)`, as
 FinancialFFT's `LewisMethod` does; paths come from FinancialMonteCarlo, densities from FinancialFFT, closed forms from
 FinancialToolbox (`references/dependencies.md`, with the private registry to add before `Pkg.instantiate()`). Goals, success criteria
 and non-goals: `references/mission.md`; why things are the way they are: `references/decisions.md`.
@@ -34,7 +34,7 @@ Rules for every change (details in `references/conventions.md` and `references/a
   Float32 out (#45, #70).
 - Rates and dividends are numbers or curves: drifts and discounts through `interval_integral`/`add_drift`/
   `discount_factor` (`src/01_methods/utils.jl`, #68), never `r * T` on a rate.
-- Every pricer calls `set_seed!` first and stays inferred; validation by `ArgumentError`/`DomainError`, never `@assert`.
+- Every pricer calls `set_seed!` first (`seed_paths!` when it simulates paths, #97) and stays inferred; validation by `ArgumentError`/`DomainError`, never `@assert`.
 - Reuse the author's packages (FinancialMonteCarlo for payoffs, paths and laws; FinancialFFT for densities and drifts;
   FinancialToolbox's `blsprice`/`blsbin`; PatternVectors for quadrature weights) and established libraries;
   `@muladd` for every `a * b + c`.

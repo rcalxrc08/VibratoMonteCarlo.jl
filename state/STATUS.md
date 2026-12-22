@@ -7,7 +7,12 @@ an agent reads first._ Updated: 2026-12-22
 
 #103 (2026-12-22): `VibratoMonteCarloStratified`, score-adapted strata for the Gaussian inner integration, experimental and
 not exported (D-010). Open: a rule for its best inner count, which goes from 2 to 512; the GPU; the default node count of
-Gauss-Legendre (48, where 8-16 are enough at Monte Carlo accuracy).
+Gauss-Legendre (48, where 24 are enough at Monte Carlo accuracy, #106).
+
+#97 and #96 (2026-12-22): Enzyme (every method, forward and reverse, Hessians) and Zygote (`PureLRM`, a clear error on the
+rest) no longer drop the score terms; Hessians of ReverseDiff and Mooncake tested, which found Mooncake's wrong without an
+error, now exact (D-011). Open upstream: no Mooncake Hessian through its `randn!` rule (memmove). To do in FinancialToolbox:
+its `innermost_value` has the same hole for Enzyme on Julia 1.10 and 1.11 and for Mooncake Hessians.
 
 0.8.0 (2026-12-08, LocalRegistry): #89 (Float32 VG/NIG subordinator) and FinancialMonteCarlo 0.11 (compat floor;
 its #67 changes the StandardMC jump stream of Kou and Merton).
@@ -64,6 +69,7 @@ in Float32 (#70), ChainRulesCore dropped (#71), FinancialFFT 0.7, American price
 |:--|:--|:--|
 | FinancialMonteCarlo#97 | Mooncake fails with `sampling = SobolMC()` (bitcast in `Sobol.next!`) | StandardMC or AntitheticMC |
 | #88 | Mooncake in `CudaMode` fails: device broadcasts take the model as a struct (`Ref(mcProcess)` in `simulate_subordinator`), Mooncake threads only arrays and float scalars; the draws pass since FinancialMonteCarlo#68 (master, 2026-12-07) | ForwardDiff on the GPU |
+| #96 | Mooncake Hessians of the methods that simulate Brownian paths: error in Mooncake's `randn!` rule | ForwardDiff, ReverseDiff or Enzyme |
 | — | Heston Vibrato and American methods refuse rate or dividend curves (`ArgumentError`, #68) | constant rates |
 | #54 | FFT density path: binaries converge only O(dx) | finer grid |
 | #28 | FFT vibrato cannot differentiate κ of VG and NIG | — |

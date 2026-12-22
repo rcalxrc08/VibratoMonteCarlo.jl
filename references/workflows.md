@@ -53,7 +53,6 @@ release, widen its compat here and in `docs/`, `test/` and `test/cuda/`.
 
 ## Untracked and experimental files: not package code
 
-`src/VibratoMonteCarlo.jl` does not include `src/deps/zygote_dependencies.jl` (untracked, marked `#wrong`), nor the
-Zygote reverse-mode experiments with hand-written `rrule`s (`vibrato_zygote*.jl`, `simulate_zygote*.jl`,
-`vibrato_path.jl`, untracked when present). `examples/plot_implied_vol.jl`, `fourier_greeks_method.md` and `pluto/` are
+`src/VibratoMonteCarlo.jl` does not include the untracked experiments of `src/deps/` and `vibrato_path.jl` (when
+present). `examples/plot_implied_vol.jl`, `fourier_greeks_method.md` and `pluto/` are
 untracked notes. Don't wire them into the module, and don't delete them, unless asked.

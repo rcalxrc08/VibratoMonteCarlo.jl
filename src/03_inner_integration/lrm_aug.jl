@@ -11,11 +11,16 @@ end
 
 function fft_step_law(f::FinancialFFT.FFTDensity)
     # The grid of FinancialFFT is a constant for differentiation (Chernoff range), so a and dx carry no derivative.
-    x = range(f.a, step = f.dx, length = length(f.values))
-    w = innermost_value.(f.values) .* f.dx
+    m, s = grid_moments(innermost_value.(f.values), innermost_value(f.a), innermost_value(f.dx))
+    return FFTStepLaw(f, m, s)
+end
+# the mean and the standard deviation of a density on a grid, values only
+function grid_moments(values, a, dx)
+    x = range(a, step = dx, length = length(values))
+    w = values .* dx
     m = sum(x .* w)
     s = sqrt(sum(@. (x - m)^2 * w))
-    return FFTStepLaw(f, m, s)
+    return m, s
 end
 # The density is computed in the mode of the configuration: on the GPU in CudaMode, where it stays.
 fft_step_law(mcProcess, und, rfCurve, T, mode = FinancialMonteCarlo.SerialMode()) = fft_step_law(FinancialFFT.density(mcProcess, und, rfCurve, FinancialMonteCarlo.with_mode(FFTDensityInverter(), mode), T))
@@ -60,14 +65,18 @@ end
 trapezoid_sum(x, density_val, log_dens, weights, centre, smile::FinancialMonteCarlo.AbstractSmile) = map_strikes(strike -> trapezoid_sum(x, density_val, log_dens, weights, centre, strike), smile)
 
 function lrm_interface_aug_nodes!(law::FFTStepLaw, eu_opt, mc::VibratoMonteCarloAnalytic, St)
-    z = analytic_grid(mc, St)
     centre = innermost_value(log(St)) + law.mean
     # The nodes are values only (centre and std carry no derivative), a range indexed node by node: never shifted by an AD
     # number as a whole (a range of AD numbers, which TaylorSeries cannot index).
-    x = centre .+ law.std .* z
+    x, half_step = aug_grid(mc, St, centre, law.std)
     nodes = AugNodes(law.density, x, log(St), eps_value(innermost_value(log(St)) + innermost_value(first(law.density.values))))
     # trapezoid: weights 1, 2, ..., 2, 1 times dx / 2
-    return law.std * step(z) * trapezoid_sum(nodes, trapezoid_weights(mc.Npoints), centre, eu_opt) / 2
+    return half_step * trapezoid_sum(nodes, trapezoid_weights(mc.Npoints), centre, eu_opt)
+end
+# The nodes and half their step: constants for the back-ends that differentiate floats, which fail on a range (#97).
+function aug_grid(mc, St, centre, std)
+    z = analytic_grid(mc, St)
+    return centre .+ std .* z, std * step(z) / 2
 end
 
 # The density of one path at its nodes, evaluated node by node with the scalar method of FinancialFFT (f(y), the same
@@ -104,8 +113,11 @@ end
 trapezoid_sum(nodes, weights, centre, smile::FinancialMonteCarlo.AbstractSmile) = (tabulated = tabulate(nodes); map_strikes(strike -> trapezoid_sum(tabulated, weights, centre, strike), smile))
 
 # The inner integrals of the paths S_end: one lrm_interface_aug! per path on the host, a vector (of vectors for a smile).
-# A broadcast, not map: map over the paths of a smile (a vector per path) is inferred as an abstract Vector (#81).
-aug_paths(law, option, vb_mc, S_end, mcBaseData) = lrm_interface_aug!.(Ref(law), Ref(option), Ref(vb_mc), S_end)
+# map for an option: Julia 1.10 gives up on the inference of a broadcast around the broadcasts of a path, unless they were
+# inferred before (#97). A broadcast for a smile: map over its paths (a vector per path) is inferred as an abstract Vector (#81).
+aug_paths(law, option, vb_mc, S_end, mcBaseData) = aug_host_paths(law, option, vb_mc, S_end)
+aug_host_paths(law, option, vb_mc, S_end) = map(St -> lrm_interface_aug!(law, option, vb_mc, St), S_end)
+aug_host_paths(law, option::FinancialMonteCarlo.AbstractSmile, vb_mc, S_end) = lrm_interface_aug!.(Ref(law), Ref(option), Ref(vb_mc), S_end)
 
 # On the GPU the density and the paths are on the device: the same trapezoid on a matrix of paths × nodes, evaluated with
 # FinancialFFT.density_values (broadcasts and gathers) and reduced along the nodes, as lrm_paths does for the Gaussian
