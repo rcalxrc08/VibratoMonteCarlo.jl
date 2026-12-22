@@ -3,7 +3,9 @@ module VibratoMonteCarlo
 # methods and inner integrations, outer simulation, inner integration of the last step, European pricers, American pricers.
 using FinancialMonteCarlo, Statistics, MuladdMacro, IrrationalConstants, PatternVectors
 using FastGaussQuadrature: gausshermite, gausslegendre
-using FinancialToolbox.PrimalValues: PrimalValues
+# the value of a number without its derivatives, every AD number type and the floats that Enzyme and Mooncake differentiate,
+# with a zero derivative (FinancialToolbox#81, #120)
+using FinancialToolbox.PrimalValues: innermost_value
 include("01_methods/utils.jl")
 include("01_methods/stratification.jl")
 include("01_methods/methods.jl")

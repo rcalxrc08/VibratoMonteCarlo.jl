@@ -1,6 +1,6 @@
 name = "VibratoMonteCarlo"
 uuid = "e6fc01e8-e6d3-4c93-80cb-ea8d1c9bc714"
-version = "0.8.3"
+version = "0.9.0"
 authors = ["Nicola <nicola.scaramuzzino@yandex.com> and contributors"]
 
 [deps]
@@ -40,7 +40,7 @@ EnzymeCore = "0.8"
 FastGaussQuadrature = "0.4, 0.5, 1"
 FinancialFFT = "0.8, 0.9, 0.10, 0.11"
 FinancialMonteCarlo = "0.11, 0.12"
-FinancialToolbox = "0.8.8"
+FinancialToolbox = "0.8.10"
 ForwardDiff = "0.10, 1"
 HyperDualNumbers = "4.2"
 IrrationalConstants = "0.2"

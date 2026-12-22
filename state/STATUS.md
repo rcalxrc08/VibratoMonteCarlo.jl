@@ -5,6 +5,8 @@ an agent reads first._ Updated: 2026-12-22
 
 ## Current focus
 
+0.9.0 (2026-12-22, LocalRegistry): #103, #97, #96, #106 below, HyperDualNumbers 4.2, FinancialToolbox 0.8.10. GPU suite 149/149.
+
 #103 (2026-12-22): `VibratoMonteCarloStratified`, score-adapted strata for the Gaussian inner integration, experimental and
 not exported (D-010). Open: a rule for its best inner count, which goes from 2 to 512; the GPU.
 
@@ -13,8 +15,8 @@ second ones at 1e-4.
 
 #97 and #96 (2026-12-22): Enzyme (every method, forward and reverse, Hessians) and Zygote (`PureLRM`, a clear error on the
 rest) no longer drop the score terms; Hessians of ReverseDiff and Mooncake tested, which found Mooncake's wrong without an
-error, now exact (D-011). Open upstream: no Mooncake Hessian through its `randn!` rule (memmove). To do in FinancialToolbox:
-its `innermost_value` has the same hole for Enzyme on Julia 1.10 and 1.11 and for Mooncake Hessians.
+error, now exact (D-011). Open upstream: no Mooncake Hessian through its `randn!` rule (memmove). The value that stops the
+derivatives of floats is FinancialToolbox's from 0.8.10 (FinancialToolbox#120): the copy of this package is gone.
 
 0.8.0 (2026-12-08, LocalRegistry): #89 (Float32 VG/NIG subordinator) and FinancialMonteCarlo 0.11 (compat floor;
 its #67 changes the StandardMC jump stream of Kou and Merton).
