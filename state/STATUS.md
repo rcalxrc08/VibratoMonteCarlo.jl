@@ -7,7 +7,7 @@ an agent reads first._ Updated: 2026-12-22
 
 #103 (2026-12-22): `VibratoMonteCarloStratified`, score-adapted strata for the Gaussian inner integration, experimental and
 not exported (D-010). Open: a rule for its best inner count, which goes from 2 to 512; the GPU; the default node count of
-Gauss-Legendre (48; 24 are not enough for calls from the second order on, 32 are: the table is on #106).
+Gauss-Legendre (48, where 24 are enough at Monte Carlo accuracy, #106).
 
 #97 and #96 (2026-12-22): Enzyme (every method, forward and reverse, Hessians) and Zygote (`PureLRM`, a clear error on the
 rest) no longer drop the score terms (D-011). Mooncake's own Hessians are exact, `DifferentiationInterface.hessian` with
