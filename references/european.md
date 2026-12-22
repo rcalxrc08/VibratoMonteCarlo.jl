@@ -7,6 +7,13 @@ Every pricer calls `FinancialMonteCarlo.set_seed!(mcBaseData)` first, takes a sm
 with `discount_factor(r, T)` at the end. Drifts come from `drift_correction` (`references/conventions.md`). Limits measured against
 Lewis: `references/method_limits.md`.
 
+The methods that simulate paths define `reduce_paths(reduction, …)`, which ends with `reduction` of the value of each path, its weight (`true`, or the score weight of
+`G_T` on VG and NIG) and its discount, unless applied already. `pricer` is the reduction `path_price`, bit for bit what it was before
+(#76); a returned tuple of them broke Enzyme's Hessians. `variance` and `confinter` (`error_estimates.jl`) take the same values through FinancialMonteCarlo's
+`path_moments`, `per_path_variance` and `student_intervals`: internals of it, in 0.11 and 0.12. They refuse `PureLRM` (no
+paths), American options and inputs with derivatives: the variance of a weighted sample is not differentiated right by its
+weight, so a derivative of the variance would be wrong without an error.
+
 ## `src/04_european/vibrato.jl`: `pricer(process, rfCurve, Vibrato(mc, vb_mc), option)`
 
 - `BlackScholesProcess`: Gaussian last step. Other `ItoProcess`es (Bachelier, the log-normal mixtures) throw an
