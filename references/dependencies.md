@@ -13,8 +13,8 @@ _What each of the author's packages provides, the registry, and what each Financ
   used for closed-form checks and `analytic_pricer`.
 - **PatternVectors.jl**: the trapezoid weights of the FFT density path (`lrm_aug.jl`).
 - External: FastGaussQuadrature (`gausshermite`, `gausslegendre`), Distributions, Sobol, MuladdMacro,
-  IrrationalConstants. Interpolations, FFTW and ChainRulesCore (nothing used it, #71) are no longer dependencies; ForwardDiff is a weak one
-  (`references/autodiff.md`).
+  IrrationalConstants. ChainRulesCore for the Zygote rules (dropped in #71, back in #97). Interpolations and FFTW are no longer
+  dependencies; ForwardDiff and EnzymeCore are weak ones (`references/autodiff.md`).
 
 Some dependencies come from a private registry. Add it before `Pkg.instantiate()`:
 

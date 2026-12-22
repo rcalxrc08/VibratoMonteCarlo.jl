@@ -100,3 +100,16 @@ were set at the same time.
   processes, best of 5 × 4 rounds, 10000 × 10; the tables are on the issue.
 - **Consequences:** a new `@inline` on the pricing path needs the same A/B on every rule and number type.
 - **Status:** active
+
+## D-011 (2026-12-22, #97, #96) The back-ends that differentiate floats stop at a function that is never inlined
+
+- **Decision:** Enzyme and Mooncake share one hook, `differentiates_floats(nothing)`, true only in the code they compile:
+  `v_mod` of a float takes its `exp` form, `carries_derivatives` is true, and `innermost_value` of a float is
+  `detached_value`, opaque to the compiler, with a zero-derivative rule in each extension. Zygote takes ChainRules rules,
+  on `PureLRM` only; the methods with paths call `seed_paths!`, whose rule throws an `ArgumentError`.
+- **Why:** Enzyme and Zygote dropped every score term without an error. Rules on `v_mod` and `carries_derivatives` do not
+  reach Enzyme (constants, folded first), and a rule on an identity is lost once it is inlined: wrong gradients with Enzyme
+  on Julia 1.10 and 1.11, wrong Hessians with Mooncake (VG, `κ` and `T`: off by 18% of the largest entry), both silent.
+- **Consequences:** `references/autodiff.md`; prices do not change; Julia 1.10 stays supported; a rule that must stop a
+  derivative is tested at second order too (`test/hessians.jl`).
+- **Status:** active

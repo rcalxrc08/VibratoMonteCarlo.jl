@@ -40,6 +40,8 @@ It currently contains the following capabilities:
 	- [ReverseDiff.jl](https://github.com/JuliaDiff/ReverseDiff.jl)
 	- [TaylorSeries.jl](https://github.com/JuliaDiff/TaylorSeries.jl)
 	- [Mooncake.jl](https://github.com/chalk-lab/Mooncake.jl) (on the plain `Float64` call)
+	- [Enzyme.jl](https://github.com/EnzymeAD/Enzyme.jl) (on the plain `Float64` call)
+	- [Zygote.jl](https://github.com/FluxML/Zygote.jl) (`PureLRM` only)
 - GPU support with `CudaMode` of FinancialMonteCarlo (`using CUDA`), for hyper duals and ForwardDiff.
 
 To be noticed that the methods are $C^{\infty}$, not as standard montecarlo methods.

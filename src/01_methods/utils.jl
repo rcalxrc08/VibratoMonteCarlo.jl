@@ -1,5 +1,19 @@
 abstract type AbstractVibrato end
 using FinancialToolbox
+
+# Whether the code is being differentiated by a back-end that sees plain floats, a constant for the compiler, false here:
+# the extensions of Enzyme and Mooncake make it true in the code that they compile, and only there (#97).
+differentiates_floats(::Any) = false
+
+# The value of a number without its derivatives, every AD number type, zero derivative in reverse mode: the function of
+# FinancialToolbox (FinancialToolbox#81), except on the floats that Enzyme and Mooncake differentiate. Its identity on
+# floats is optimized away before their rule is looked for, by Enzyme on Julia 1.10 and 1.11 (#97) and by Mooncake at
+# second order (#96), and the derivative goes through, without an error.
+innermost_value(x) = PrimalValues.innermost_value(x)
+innermost_value(x::Base.IEEEFloat) = differentiates_floats(nothing) ? detached_value(x) : PrimalValues.innermost_value(x)
+# x itself, through an xor with a zero that the compiler cannot know: the call stays, with its rule in the extensions.
+const ZERO_BITS = Ref(0x0000000000000000)
+@noinline detached_value(x::T) where {T <: Base.IEEEFloat} = reinterpret(T, reinterpret(Unsigned, x) ⊻ (ZERO_BITS[] % Base.uinttype(T)))
 # Validation of the inputs (#58): explicit exceptions, never @assert, which throws a generic AssertionError (not to be told
 # apart from a bug) and may be disabled. DomainError for a value out of its domain (FinancialCalibrator turns it into an
 # infinite loss), ArgumentError for a misconfigured method, checked in its constructor so it fails before any pricing.
@@ -25,7 +39,7 @@ end
 # (get_rng_type: Float32 for Float32 paths, Float64 for AD numbers), so that a Float32 model is not promoted to Float64.
 rng_type(paths) = typeof(FinancialMonteCarlo.get_rng_type(zero(eltype(paths))))
 
-function init_lrm_vec(x::VibratoMonteCarloStandard, mcBaseData, paths)
+@noinline function init_lrm_vec(x::VibratoMonteCarloStandard, mcBaseData, paths)
     Z = Array{rng_type(paths)}(undef, x.Nsim_lrm)
     randn!(FinancialMonteCarlo.host_rng(mcBaseData), Z)
     return Z
@@ -55,7 +69,7 @@ analytic_grid(x::VibratoMonteCarloAnalytic, paths) = (U = rng_type(paths); range
 
 # The nodes and their weights against the standard normal density, trapezoid weights × φ(z) × step / 2 (#69): the same
 # for every path, so computed once per price instead of an exp per node and path (#74).
-function init_lrm_vec(x::VibratoMonteCarloAnalytic, ::Any, paths)
+@noinline function init_lrm_vec(x::VibratoMonteCarloAnalytic, ::Any, paths)
     z = analytic_grid(x, paths)
     return collect(z), collect(trapezoid_weights(length(z)) .* exp.(log_density_default.(z)) .* (step(z) / 2))
 end
@@ -74,7 +88,7 @@ struct VibratoMonteCarloGaussHermite <: AbstractVibrato
     end
 end
 
-init_lrm_vec(x::VibratoMonteCarloGaussHermite, ::Any, paths) = map(v -> convert(Vector{rng_type(paths)}, v), gausshermite(x.Npoints))
+@noinline init_lrm_vec(x::VibratoMonteCarloGaussHermite, ::Any, paths) = map(v -> convert(Vector{rng_type(paths)}, v), gausshermite(x.Npoints))
 
 # Gauss-Legendre in the standardized variable, on [-GAUSS_LEGENDRE_Z, GAUSS_LEGENDRE_Z + sigma] split at the payoff singular points
 # (singular_points), with Npoints nodes per piece. Every piece has a smooth integrand, so the rule converges exponentially:
@@ -98,7 +112,7 @@ end
 const GAUSS_LEGENDRE_Z = 8.5
 
 # Nodes and weights on [-1, 1].
-init_lrm_vec(x::VibratoMonteCarloGaussLegendre, ::Any, paths) = map(v -> convert(Vector{rng_type(paths)}, v), gausslegendre(x.Npoints))
+@noinline init_lrm_vec(x::VibratoMonteCarloGaussLegendre, ::Any, paths) = map(v -> convert(Vector{rng_type(paths)}, v), gausslegendre(x.Npoints))
 
 get_unique_maturity(euopt) = euopt.T
 
@@ -162,3 +176,9 @@ end
 function analytic_pricer(S_jump, eu_opt::BinaryEuropeanOption, r, T, T_jump, σ, d, drift_rn)
     blsbin(S_jump, eu_opt.K, r, T - T_jump, σ, d + drift_rn)
 end
+
+# The seeding of every pricer, first. seed_paths! is the one of the methods that simulate paths: a function of its own,
+# so that Zygote, which does not support the mutation of the paths, stops there with a clear error (chain_rules.jl, #97).
+# This function, init_lrm_vec and draw_subordinator are never inlined, so that Mooncake finds their rules at second order.
+@noinline set_seed!(mc) = FinancialMonteCarlo.set_seed!(mc)
+seed_paths!(mc) = set_seed!(mc)

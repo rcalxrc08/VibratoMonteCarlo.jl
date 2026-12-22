@@ -11,11 +11,16 @@ end
 
 function fft_step_law(f::FinancialFFT.FFTDensity)
     # The grid of FinancialFFT is a constant for differentiation (Chernoff range), so a and dx carry no derivative.
-    x = range(f.a, step = f.dx, length = length(f.values))
-    w = innermost_value.(f.values) .* f.dx
+    m, s = grid_moments(innermost_value.(f.values), innermost_value(f.a), innermost_value(f.dx))
+    return FFTStepLaw(f, m, s)
+end
+# the mean and the standard deviation of a density on a grid, values only
+function grid_moments(values, a, dx)
+    x = range(a, step = dx, length = length(values))
+    w = values .* dx
     m = sum(x .* w)
     s = sqrt(sum(@. (x - m)^2 * w))
-    return FFTStepLaw(f, m, s)
+    return m, s
 end
 # The density is computed in the mode of the configuration: on the GPU in CudaMode, where it stays.
 fft_step_law(mcProcess, und, rfCurve, T, mode = FinancialMonteCarlo.SerialMode()) = fft_step_law(FinancialFFT.density(mcProcess, und, rfCurve, FinancialMonteCarlo.with_mode(FFTDensityInverter(), mode), T))
@@ -60,14 +65,18 @@ end
 trapezoid_sum(x, density_val, log_dens, weights, centre, smile::FinancialMonteCarlo.AbstractSmile) = map_strikes(strike -> trapezoid_sum(x, density_val, log_dens, weights, centre, strike), smile)
 
 function lrm_interface_aug_nodes!(law::FFTStepLaw, eu_opt, mc::VibratoMonteCarloAnalytic, St)
-    z = analytic_grid(mc, St)
     centre = innermost_value(log(St)) + law.mean
     # The nodes are values only (centre and std carry no derivative), a range indexed node by node: never shifted by an AD
     # number as a whole (a range of AD numbers, which TaylorSeries cannot index).
-    x = centre .+ law.std .* z
+    x, half_step = aug_grid(mc, St, centre, law.std)
     nodes = AugNodes(law.density, x, log(St), eps_value(innermost_value(log(St)) + innermost_value(first(law.density.values))))
     # trapezoid: weights 1, 2, ..., 2, 1 times dx / 2
-    return law.std * step(z) * trapezoid_sum(nodes, trapezoid_weights(mc.Npoints), centre, eu_opt) / 2
+    return half_step * trapezoid_sum(nodes, trapezoid_weights(mc.Npoints), centre, eu_opt)
+end
+# The nodes and half their step: constants for the back-ends that differentiate floats, which fail on a range (#97).
+function aug_grid(mc, St, centre, std)
+    z = analytic_grid(mc, St)
+    return centre .+ std .* z, std * step(z) / 2
 end
 
 # The density of one path at its nodes, evaluated node by node with the scalar method of FinancialFFT (f(y), the same

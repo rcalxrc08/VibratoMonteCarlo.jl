@@ -47,7 +47,7 @@
 <article class="fc-card"><div class="fc-icon"><svg viewBox="0 0 32 32"><circle cx="16" cy="6" r="2.5"/><circle cx="8" cy="18" r="2.5"/><circle cx="24" cy="18" r="2.5"/><path d="M16 8.5 8 15.5M16 8.5l8 7M8 20.5v6M24 20.5v6"/></svg></div>
 <h3>American options</h3><p><code>Vibrato</code> over every exercise date, with Longstaff–Schwartz.</p><p class="fc-why">Greeks of early-exercise options without freezing the exercise.</p></article>
 <article class="fc-card"><div class="fc-icon"><svg viewBox="0 0 32 32"><path d="M4 26 16 6l12 20z"/><path d="M10 26 16 16l6 10"/></svg></div>
-<h3>Any AD backend</h3><p>DualNumbers, HyperDualNumbers, ForwardDiff (nested), ReverseDiff, TaylorSeries, Mooncake.</p><p class="fc-why">Delta, gamma and higher orders from the same price call.</p></article>
+<h3>Any AD backend</h3><p>DualNumbers, HyperDualNumbers, ForwardDiff (nested), ReverseDiff, TaylorSeries, Mooncake, Enzyme, Zygote (<code>PureLRM</code>).</p><p class="fc-why">Delta, gamma and higher orders from the same price call.</p></article>
 <article class="fc-card"><div class="fc-icon"><svg viewBox="0 0 32 32"><rect x="7" y="7" width="18" height="18" rx="3"/><rect x="12" y="12" width="8" height="8" rx="1"/><path d="M11 3v4M16 3v4M21 3v4M11 25v4M16 25v4M21 25v4M3 11h4M3 16h4M3 21h4M25 11h4M25 16h4M25 21h4"/></svg></div>
 <h3>GPU</h3><p>The estimators run on CUDA.jl.</p><p class="fc-why">The outer simulation on the device.</p></article>
 </div>

@@ -12,9 +12,11 @@ end
 # eps of the float behind x: TaylorSeries does not define eps on its types.
 eps_value(x) = eps(typeof(innermost_value(x)))
 
-# Whether derivatives can flow through x. Mooncake differentiates floats, its extension overlays the method below.
+# Whether derivatives can flow through x. Mooncake and Enzyme differentiate floats (differentiates_floats, 01_methods), and
+# so does Zygote, by its rules of this function and of v_mod (chain_rules.jl).
 carries_derivatives(::Any) = true
-carries_derivatives(::Union{AbstractFloat, Integer}) = false
+carries_derivatives(::Integer) = false
+carries_derivatives(::AbstractFloat) = differentiates_floats(nothing)
 
 """
     v_mod(x)
@@ -24,7 +26,7 @@ Returns the modified values of derivatives in order to automatically implement f
 function v_mod(x)
     return exp(x - innermost_value(x))
 end
-v_mod(::AbstractFloat) = 1
+v_mod(x::AbstractFloat) = differentiates_floats(nothing) ? exp(x - innermost_value(x)) : one(x)
 
 payout_f_base_v_value(s, eu_opt) = innermost_value(FinancialMonteCarlo.payout(s, eu_opt))
 
@@ -223,7 +225,7 @@ using Sobol
 # Inner samples from a one dimensional Sobol sequence (cld(Nsim_lrm, 2) uniforms, each point paired with its reflection),
 # randomly shifted modulo 1 for every outer path (Cranley-Patterson rotation): each path gets an unbiased estimate
 # and their errors are independent.
-function init_lrm_vec(x::VibratoMonteCarloStandard, ::FinancialMonteCarlo.SobolConfig, paths)
+@noinline function init_lrm_vec(x::VibratoMonteCarloStandard, ::FinancialMonteCarlo.SobolConfig, paths)
     seq = SobolSeq(1)
     U = [rng_type(paths)(only(next!(seq))) for _ = 1:cld(x.Nsim_lrm, 2)]
     return (U, similar(U), similar(U))

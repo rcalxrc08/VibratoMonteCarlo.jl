@@ -10,7 +10,7 @@ automatic differentiation number gives the derivatives of the price, of any orde
 package:
 
 ```@raw html
-<div class="fc-meta"><span>HyperDualNumbers</span><span>ForwardDiff</span><span>Mooncake</span><span>GPU</span></div>
+<div class="fc-meta"><span>HyperDualNumbers</span><span>ForwardDiff</span><span>Mooncake</span><span>Enzyme</span><span>Zygote</span><span>GPU</span></div>
 <nav class="fc-toc">
 <a href="#How-it-works"><b>01</b>How it works</a>
 <a href="#GPU"><b>02</b>GPU</a>
@@ -18,13 +18,13 @@ package:
 </div>
 ```
 
-| Method | DualNumbers | HyperDualNumbers | TaylorSeries | ForwardDiff | ReverseDiff | Mooncake |
-|:--|:--|:--|:--|:--|:--|:--|
-| `Vibrato`, Gaussian last step | yes | yes | yes | yes | yes | reverse |
-| `Vibrato`, FFT density | yes | yes | yes | yes | yes | forward |
-| `VibratoSaltando` | yes | yes | yes | yes | yes | reverse |
-| `PureLRM` | yes | yes | yes | yes | yes | not tested |
-| American options | yes | yes | yes | yes | yes | forward on Lévy processes |
+| Method | DualNumbers | HyperDualNumbers | TaylorSeries | ForwardDiff | ReverseDiff | Mooncake | Enzyme | Zygote |
+|:--|:--|:--|:--|:--|:--|:--|:--|:--|
+| `Vibrato`, Gaussian last step | yes | yes | yes | yes | yes | reverse | yes | error |
+| `Vibrato`, FFT density | yes | yes | yes | yes | yes | forward | not on VG and NIG | error |
+| `VibratoSaltando` | yes | yes | yes | yes | yes | reverse | yes | error |
+| `PureLRM` | yes | yes | yes | yes | yes | reverse | yes | yes |
+| American options | yes | yes | yes | yes | yes | forward on Lévy processes | yes, not on VG and NIG; on Heston forward only | error |
 
 "Reverse" and "forward" are the modes the tests check for Mooncake; the other entries are tested against references or
 against each other.
@@ -60,7 +60,19 @@ ratio weights of every order. An extension implements the value ``\mathrm{v}`` f
 Mooncake differentiates the plain `Float64` call instead: its extension makes ``\mathrm{v}`` a constant for
 differentiation and gives ``m`` its exponential form. Reverse mode works on the Gaussian methods and on `VibratoSaltando`
 (with ``\kappa`` and ``T``); the FFT `Vibrato` works in forward mode, with `Mooncake.Config(enable_nfwd = false)`. The
-first call compiles for minutes, so for few inputs ForwardDiff is the better choice.
+first call compiles for minutes, so for few inputs ForwardDiff is the better choice. Hessians, forward over reverse, work on
+`PureLRM` and on `VibratoSaltando` on VG; on the methods that simulate Brownian paths Mooncake throws an error.
+
+Enzyme differentiates the `Float64` call too, in forward and in reverse mode, Hessians (forward over reverse) included. Its
+error about runtime activity, frequent on Julia 1.10 and 1.11, goes away with `Enzyme.set_runtime_activity`:
+
+```julia
+using Enzyme
+Enzyme.gradient(Enzyme.set_runtime_activity(Enzyme.Reverse), Enzyme.Const(price), [100.0, 0.2])
+```
+
+Zygote does not support the mutation of arrays, which simulating paths needs: it differentiates `PureLRM`, and the other
+methods throw an error that says so.
 
 ## GPU
 

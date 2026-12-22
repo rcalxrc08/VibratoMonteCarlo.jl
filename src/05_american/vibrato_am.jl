@@ -1,7 +1,7 @@
 using LinearAlgebra
 
 # Continuation value regressed on 1, x, x^2 (Longstaff-Schwartz), values only.
-continuation_coefficients(x, y) = hcat(one.(x), x, x .^ 2) \ y
+continuation_coefficients(x, y) = (x .^ (0:2)') \ y
 continuation_value(α, x) = evalpoly(x, (α[1], α[2], α[3]))
 
 # American options: see the docstring of Vibrato.
@@ -10,7 +10,7 @@ continuation_value(α, x) = evalpoly(x, (α[1], α[2], α[3]))
 # set of paths at a time by step_payoffs, on the device of the paths in CudaMode.
 function pricer(mcProcess::FinancialMonteCarlo.BaseProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::Vibrato, am_opt::FinancialMonteCarlo.AmericanPayoff)
     mcBaseData, vb_mc = method.mc, method.vb_mc
-    FinancialMonteCarlo.set_seed!(mcBaseData)
+    seed_paths!(mcBaseData)
     # one frozen law and one discount per step serve every step: constant rates only (#68)
     r = constant_rate(rfCurve.r, "Vibrato on American options")
     constant_rate(FinancialMonteCarlo.dividend(und), "Vibrato on American options")
@@ -98,7 +98,7 @@ frozen_laws(::FinancialMonteCarlo.ItoProcess, und, rfCurve, mcBaseData, T) = thr
 
 function pricer(mcProcess::BlackScholesProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::Vibrato, am_opt::FinancialMonteCarlo.AmericanPayoff)
     mcBaseData, vb_mc = method.mc, method.vb_mc
-    FinancialMonteCarlo.set_seed!(mcBaseData)
+    seed_paths!(mcBaseData)
     # the exercise regions and the bridge steps use one rate and one dividend for every step: constant rates only (#68)
     r = constant_rate(rfCurve.r, "Vibrato on American options")
     T = am_opt.T

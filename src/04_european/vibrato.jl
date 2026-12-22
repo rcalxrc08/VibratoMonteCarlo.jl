@@ -33,7 +33,7 @@ function pricer(mcProcess::BlackScholesProcess, und::FinancialMonteCarlo.Abstrac
     # the single options of a smile are built on the host, in every mode: its strikes come to the host first
     eu_opt = FinancialMonteCarlo.to_mode(eu_opt_, FinancialMonteCarlo.SerialMode())
     mcBaseData, vb_mc = method.mc, method.vb_mc
-    FinancialMonteCarlo.set_seed!(mcBaseData)
+    seed_paths!(mcBaseData)
     r = rfCurve.r
     d = FinancialMonteCarlo.dividend(und)
     S0 = und.S0
@@ -54,7 +54,7 @@ end
 
 function pricer(mcProcess::BlackScholesProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::Conditional, eu_opt::Union{EuropeanOption, BinaryEuropeanOption})
     mcBaseData = method.mc
-    FinancialMonteCarlo.set_seed!(mcBaseData)
+    seed_paths!(mcBaseData)
     r = rfCurve.r
     d = FinancialMonteCarlo.dividend(und)
     σ = mcProcess.σ
@@ -79,7 +79,7 @@ function pricer(mcProcess::FinancialMonteCarlo.HestonProcess, und::FinancialMont
     # the single options of a smile are built on the host, in every mode: its strikes come to the host first
     eu_opt = FinancialMonteCarlo.to_mode(eu_opt_, FinancialMonteCarlo.SerialMode())
     mcBaseData, vb_mc = method.mc, method.vb_mc
-    FinancialMonteCarlo.set_seed!(mcBaseData)
+    seed_paths!(mcBaseData)
     r = rfCurve.r
     d = FinancialMonteCarlo.dividend(und)
     T = get_unique_maturity(eu_opt)
@@ -99,7 +99,7 @@ function pricer(mcProcess::FinancialMonteCarlo.BaseProcess, und::FinancialMonteC
     # the single options of a smile are built on the host, in every mode: its strikes come to the host first
     eu_opt = FinancialMonteCarlo.to_mode(eu_opt_, FinancialMonteCarlo.SerialMode())
     mcBaseData, vb_mc = method.mc, method.vb_mc
-    FinancialMonteCarlo.set_seed!(mcBaseData)
+    seed_paths!(mcBaseData)
     r = rfCurve.r
     T = get_unique_maturity(eu_opt)
     dt = T / mcBaseData.Nstep

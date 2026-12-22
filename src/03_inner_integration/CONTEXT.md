@@ -8,8 +8,9 @@ The vibrato step: the payoff integrated against the density of the last step, de
 |:--|:--|
 | `lrm.jl` | `log_density`, `innermost_value`, `v_mod`, `eps_value`, `carries_derivatives`, `SmileStrike`/`map_strikes`, the integrand with its baseline, `lrm_interface_vec!` per config × inner integration (`inner_samples!`, `inner_mean` for `Standard`), `trapezoid_weights`, `singular_points`, `lrm_paths` and the device matrices |
 | `lrm_aug.jl` | the FFT density of the last step: `FFTStepLaw`, `fft_step_law`, `value_law`, `lrm_interface_aug!` (node by node with AD numbers, `AugNodes`; vectorized with floats), `aug_paths`/`aug_point` (blocks of `AUG_BLOCK_NODES` on the device), `floor_density` |
+| `chain_rules.jl` | the ChainRules rules for Zygote: `v_mod`, `carries_derivatives`, the constants, the error of the methods with paths |
 | `references/inner_integration.md` | the core idea, the rules, smiles, inference |
-| `references/autodiff.md` | `innermost_value` must strip every level; Mooncake overlays `v_mod` and `carries_derivatives` |
+| `references/autodiff.md` | `innermost_value` must strip every level; Mooncake, Enzyme and Zygote differentiate floats |
 | `references/gpu.md` | the paths × nodes matrices |
 | `references/method_limits.md` | bounds and node counts known to fail |
 
