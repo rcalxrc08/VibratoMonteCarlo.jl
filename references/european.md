@@ -15,7 +15,8 @@ Lewis: `references/method_limits.md`.
 - any other process: the FFT density of the last step, `FinancialFFT.density(process, rfCurve, FFTDensityInverter(),
   dt)` wrapped by `fft_step_law`, then `aug_paths` (`src/03_inner_integration/lrm_aug.jl`): `lrm_interface_aug!` path by
   path on the host, a matrix of paths × nodes on the device. The density does not depend on `S_t`: it is evaluated at
-  `x - log(S_t)`. This path covers Lévy processes. Interpolations and FFTW are no longer dependencies.
+  `x - log(S_t)`. This path covers Lévy processes. It takes `VibratoMonteCarloAnalytic` only: `check_fft_rule` throws an
+  `ArgumentError` for another inner rule before the paths, here, in `PureLRM` and in the American method (#83). Interpolations and FFTW are no longer dependencies.
 - `VibratoMonteCarlo.Conditional(mc)` (not exported) is an analytic-pricer baseline (BS only).
 - `LRMInterfaceArguments(Z, option)` is defined here (`references/inner_integration.md`).
 

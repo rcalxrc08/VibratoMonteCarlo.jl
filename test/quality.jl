@@ -47,6 +47,12 @@ end
     end
     @test_throws ArgumentError pricer(BachelierProcess(20.0), Underlying(100.0, 0.01), ZeroRate(0.02), Vibrato(MonteCarloConfiguration(10, 2), VibratoMonteCarloGaussLegendre()), AmericanOption(1.0, 100.0))
     model = HestonProcess(0.2, 0.2, 0.0, 0.2, 0.2, 0.2)
+    # the FFT density takes one inner rule: a clear error before the paths, not a MethodError after them (#83)
+    fft_cases = [(KouProcess(0.2, 5.0, 0.3, 30.0, 20.0), Vibrato, EuropeanOption(1.0, 100.0)), (KouProcess(0.2, 5.0, 0.3, 30.0, 20.0), PureLRM, EuropeanOption(1.0, 100.0)), (model, PureLRM, EuropeanOption(1.0, 100.0)), (KouProcess(0.2, 5.0, 0.3, 30.0, 20.0), Vibrato, AmericanOption(1.0, 100.0))]
+    for (process, method, option) in fft_cases, rule in (VibratoMonteCarloGaussLegendre(), VibratoMonteCarloStandard(16), VibratoMonteCarlo.VibratoMonteCarloGaussHermite(16), VibratoMonteCarlo.VibratoMonteCarloStratified(16))
+        @test_throws "VibratoMonteCarloAnalytic" pricer(process, Underlying(100.0, 0.01), ZeroRate(0.02), method(MonteCarloConfiguration(10, 2), rule), option)
+        @test_throws ArgumentError pricer(process, Underlying(100.0, 0.01), ZeroRate(0.02), method(MonteCarloConfiguration(10, 2), rule), option)
+    end
     # one time step: no path before the last step to simulate
     for mc in (MonteCarloConfiguration(10, 1), MonteCarloConfiguration(10, 1; sampling = FinancialMonteCarlo.AntitheticMC()), MonteCarloConfiguration(10, 1; sampling = FinancialMonteCarlo.SobolMC()))
         @test_throws DomainError pricer(model, Underlying(100.0, 0.0), ZeroRate(0.01), Vibrato(mc, VibratoMonteCarloGaussLegendre()), EuropeanOption(1.0, 100.0))

@@ -18,6 +18,9 @@ rest) no longer drop the score terms (D-011). Mooncake's own Hessians are exact,
 Mooncake is not (`references/autodiff.md`). The value that stops the derivatives of floats is FinancialToolbox's from 0.8.10
 (FinancialToolbox#120): the copy of this package is gone; Enzyme inside a CUDA kernel is still wrong (FinancialToolbox#121).
 
+#83 (2026-12-22, after 0.9.0): the FFT density with an inner rule other than `VibratoMonteCarloAnalytic` throws an `ArgumentError`
+before the paths (`check_fft_rule`). #33 closed: the mixtures and Bachelier throw one already (`unsupported_ito`).
+
 0.8.0 (2026-12-08, LocalRegistry): #89 (Float32 VG/NIG subordinator) and FinancialMonteCarlo 0.11 (compat floor;
 its #67 changes the StandardMC jump stream of Kou and Merton).
 
@@ -85,7 +88,7 @@ only for a `singular_points` that returns a vector: `segment_bounds`, `segment_s
 ## Technical debt and enhancements
 
 - #53 GPU: antithetic G_T of VG/NIG drawn on the host; #59 exact Heston last step; #60 Brownian bridge for barriers.
-- #33 generic `ItoProcess` methods; #32 λ and T derivatives for Kou/Merton. #38 done 2026-12-03 (Esscher directions, Monte Carlo caveat, links to FinancialFFT.jl `spectral/`, FinancialFFT.jl#49).
+- #32 λ and T derivatives for Kou/Merton. #38 done 2026-12-03 (Esscher directions, Monte Carlo caveat, links to FinancialFFT.jl `spectral/`, FinancialFFT.jl#49).
 
 ## Working notes
 

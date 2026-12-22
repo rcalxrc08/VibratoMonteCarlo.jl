@@ -17,7 +17,7 @@ function pricer(mcProcess::FinancialMonteCarlo.BaseProcess, und::FinancialMonteC
     T = am_opt.T
     Nstep = mcBaseData.Nstep
     dt = T / Nstep
-    S, laws = frozen_laws(mcProcess, und, rfCurve, mcBaseData, T)
+    S, laws = frozen_laws(mcProcess, und, rfCurve, mcBaseData, vb_mc, T)
     S_value = innermost_value.(S)
     S_value_host = to_host(S_value)
     Nsim = size(S, 1)
@@ -83,18 +83,19 @@ function step_payoffs(laws::FrozenHeston, values, S, paths, cols, args, mcBaseDa
 end
 
 # Paths and laws of one step for the frozen method, on the device of the configuration.
-function frozen_laws(mcProcess, und, rfCurve, mcBaseData, T)
+function frozen_laws(mcProcess, und, rfCurve, mcBaseData, vb_mc, T)
+    check_fft_rule(vb_mc, mcProcess)
     f = FinancialFFT.density(mcProcess, und, rfCurve, FinancialMonteCarlo.with_mode(FFTDensityInverter(), mcBaseData.mode), T / mcBaseData.Nstep)
     S = FinancialMonteCarlo.simulate(mcProcess, und, rfCurve, mcBaseData, T)
     return S, FrozenFFT(fft_step_law(f), value_law(f))
 end
-function frozen_laws(mcProcess::FinancialMonteCarlo.HestonProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve, mcBaseData, T)
+function frozen_laws(mcProcess::FinancialMonteCarlo.HestonProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve, mcBaseData, vb_mc, T)
     dt = T / mcBaseData.Nstep
     rd = rfCurve.r - FinancialMonteCarlo.dividend(und)
     (V, S) = simulate_with_vol(mcProcess, und, rfCurve, mcBaseData, T)
     return S, FrozenHeston(rd, V, innermost_value.(V), dt)
 end
-frozen_laws(::FinancialMonteCarlo.ItoProcess, und, rfCurve, mcBaseData, T) = throw(ArgumentError("Vibrato on American options supports BlackScholesProcess, HestonProcess and Lévy processes."))
+frozen_laws(::FinancialMonteCarlo.ItoProcess, und, rfCurve, mcBaseData, vb_mc, T) = throw(ArgumentError("Vibrato on American options supports BlackScholesProcess, HestonProcess and Lévy processes."))
 
 function pricer(mcProcess::BlackScholesProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::Vibrato, am_opt::FinancialMonteCarlo.AmericanPayoff)
     mcBaseData, vb_mc = method.mc, method.vb_mc
