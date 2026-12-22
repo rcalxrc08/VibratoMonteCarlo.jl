@@ -25,7 +25,8 @@ _Rules for every change._ (Layer 3 reference: stable facts, loaded only when a s
 - Input validation (#58, 0.6.0): never `@assert`, which throws a generic `AssertionError` and may be disabled.
   `check_argument` (`ArgumentError`) for a misconfigured method, in its constructor, so it fails before any pricing (and
   before a FinancialCalibrator run, whose loss turns every `DomainError` into `Inf`); `check_domain` (`DomainError`) for
-  a value out of its domain (`T > 0` in the Heston simulations). Local copies of FinancialMonteCarlo's helpers
+  a value out of its domain (`T > 0` in the Heston simulations). What depends on the process too is checked by the
+  pricer, before the paths: `unsupported_ito` (#99), `check_fft_rule` (the inner rule of the FFT density, #83). Local copies of FinancialMonteCarlo's helpers
   (`src/01_methods/utils.jl`), not imports of its internals.
 - Number types: build arrays in the type of the inputs (`references/autodiff.md`, #45); `eps_value(x)`, not
   `eps(typeof(x))`.

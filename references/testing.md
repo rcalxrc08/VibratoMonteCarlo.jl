@@ -66,7 +66,7 @@ about 4 min on an MX150.
   `ArgumentError` with curves.
 - `quality.jl`: Aqua (`Aqua.test_all`), `@inferred` on every pricer family, the execution mode of the methods
   (`execution_mode`, `with_mode`, batched modes refused), the input validation (`ArgumentError` from the
-  inner-integration constructors, `DomainError` for `T <= 0` in the Heston simulations), and Float32 prices from Float32
+  inner-integration constructors and for an inner rule other than `VibratoMonteCarloAnalytic` on the FFT density, `DomainError` for `T <= 0` in the Heston simulations), and Float32 prices from Float32
   models.
 - `cuda/runtests.jl`: GPU tests, **opt-in** and in their own project (`test/cuda/Project.toml`, with `[sources]` for the
   package, Julia ≥ 1.11), so CI neither downloads nor compiles CUDA. With `CUDA.allowscalar(false)`: the device inner
