@@ -24,9 +24,10 @@ using Mooncake: Mooncake
         # v_mod alone: its second derivative was 0, without an error, when innermost_value was inlined
         weight(x) = VibratoMonteCarlo.v_mod(x[1] * x[2]) * x[2]
         @test hessian(weight, mooncake, [0.3, 0.7]) ≈ ForwardDiff.hessian(weight, [0.3, 0.7]) rtol = 1e-14
+        # on Julia 1.10 Mooncake fails with an error on the bitcast of log, which has no rule at second order there
         pure = bs(PureLRM(mc, vb_mc))
-        @test hessian(pure, mooncake, x0) ≈ ForwardDiff.hessian(pure, x0) rtol = 1e-10
-        @test hessian(subordinated, mooncake, y0) ≈ ForwardDiff.hessian(subordinated, y0) rtol = 1e-10
+        @test hessian(pure, mooncake, x0) ≈ ForwardDiff.hessian(pure, x0) rtol = 1e-10 broken = VERSION < v"1.11"
+        @test hessian(subordinated, mooncake, y0) ≈ ForwardDiff.hessian(subordinated, y0) rtol = 1e-10 broken = VERSION < v"1.11"
         # Mooncake has no forward rule for the memmove in the pullback of its own randn! rule, which draws the paths: an error
         @test_broken hessian(gaussian, mooncake, x0) ≈ ForwardDiff.hessian(gaussian, x0) rtol = 1e-10
     end

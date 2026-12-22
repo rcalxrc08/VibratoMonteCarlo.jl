@@ -113,8 +113,11 @@ end
 trapezoid_sum(nodes, weights, centre, smile::FinancialMonteCarlo.AbstractSmile) = (tabulated = tabulate(nodes); map_strikes(strike -> trapezoid_sum(tabulated, weights, centre, strike), smile))
 
 # The inner integrals of the paths S_end: one lrm_interface_aug! per path on the host, a vector (of vectors for a smile).
-# A broadcast, not map: map over the paths of a smile (a vector per path) is inferred as an abstract Vector (#81).
-aug_paths(law, option, vb_mc, S_end, mcBaseData) = lrm_interface_aug!.(Ref(law), Ref(option), Ref(vb_mc), S_end)
+# map for an option: Julia 1.10 gives up on the inference of a broadcast around the broadcasts of a path, unless they were
+# inferred before (#97). A broadcast for a smile: map over its paths (a vector per path) is inferred as an abstract Vector (#81).
+aug_paths(law, option, vb_mc, S_end, mcBaseData) = aug_host_paths(law, option, vb_mc, S_end)
+aug_host_paths(law, option, vb_mc, S_end) = map(St -> lrm_interface_aug!(law, option, vb_mc, St), S_end)
+aug_host_paths(law, option::FinancialMonteCarlo.AbstractSmile, vb_mc, S_end) = lrm_interface_aug!.(Ref(law), Ref(option), Ref(vb_mc), S_end)
 
 # On the GPU the density and the paths are on the device: the same trapezoid on a matrix of paths × nodes, evaluated with
 # FinancialFFT.density_values (broadcasts and gathers) and reduced along the nodes, as lrm_paths does for the Gaussian

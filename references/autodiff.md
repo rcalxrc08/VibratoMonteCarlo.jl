@@ -56,7 +56,7 @@ a binary), and `carries_derivatives(::AbstractFloat) = false` the weight of `κ`
 
 - Hessians, forward over reverse (`DifferentiationInterface.hessian` with `SecondOrder(AutoMooncakeForward, AutoMooncake)`,
   #96): exact on `PureLRM` and on `VibratoSaltando` on VG with `κ` and `T`. `init_lrm_vec`, `draw_subordinator` and
-  `set_seed!` have rules for it. The methods that simulate Brownian paths fail with an error: Mooncake 0.5.78 has no forward
+  `set_seed!` have rules for it. Julia 1.11 at least: on 1.10 Mooncake throws on `log` at second order. The methods that simulate Brownian paths fail with an error: Mooncake 0.5.78 has no forward
   rule for the `memmove` in the pullback of its own `randn!` rule (`@test_broken` in `test/hessians.jl`).
 
 ## Enzyme (#97)

@@ -87,4 +87,5 @@ MersenneTwister stream differs between Julia 1.10 and 1.11+, so calibrate a tole
 size before loosening it.
 
 Known package bugs are pinned with `@test_broken`, which turns into an error once a bug is fixed. That is the signal to
-change it to `@test`. There is one: the Mooncake Hessian of a method that simulates Brownian paths (`hessians.jl`).
+change it to `@test`. There is one: the Mooncake Hessian of a method that simulates Brownian paths (`hessians.jl`), and on Julia 1.10 the
+two other Mooncake Hessians.
