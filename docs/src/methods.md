@@ -15,8 +15,9 @@ integration of the last step:
 <a href="#Inner-integrations"><b>01</b>Inner integrations</a>
 <a href="#Choosing-a-method"><b>02</b>Choosing a method</a>
 <a href="#Smiles"><b>03</b>Smiles</a>
-<a href="#American-options"><b>04</b>American options</a>
-<a href="#Limits"><b>05</b>Limits</a>
+<a href="#Error-estimates"><b>04</b>Error estimates</a>
+<a href="#American-options"><b>05</b>American options</a>
+<a href="#Limits"><b>06</b>Limits</a>
 </nav>
 </div>
 ```
@@ -110,6 +111,21 @@ smile = FinancialMonteCarlo.EuropeanOptionSmile(T, [90.0, 100.0, 110.0], [false,
 prices = pricer(model, und, zero_rate, Vibrato(mc, VibratoMonteCarloGaussLegendre()), smile)
 [(value = p.value, delta = p.epsilon1, gamma = p.epsilon12) for p in prices]
 ```
+
+## Error estimates
+
+`variance` and `confinter` of FinancialMonteCarlo.jl take these methods too, for European options and smiles. The sample of
+a path is its price given what the method conditions on:
+
+```@example methods
+flat = Underlying(100.0, d) # the error of the price: no derivatives in the inputs
+vibrato = Vibrato(mc, VibratoMonteCarloGaussLegendre())
+(price = pricer(model, flat, zero_rate, vibrato, option), interval = confinter(model, flat, zero_rate, vibrato, option), exact = blsbin(100.0, K, r, T, σ, d))
+```
+
+The interval covers the Monte Carlo noise only, at 99% by default, not the error of a quadrature nor the bias of the time
+steps on Heston. With `SobolMC` the points are not independent, so it is not an error estimate. `PureLRM`, which simulates
+no paths, American options, and inputs that carry derivatives throw an error.
 
 ## American options
 

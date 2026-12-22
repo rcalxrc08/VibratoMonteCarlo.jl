@@ -28,6 +28,9 @@ where there is one, the inner integration (`vb_mc`). The free functions `vibrato
 (`MultiThreading`, `MultiProcess`) are refused when a method is built (`check_mode`: one generator per batch, `host_rng`
 errors there).
 
+`variance` and `confinter` (FinancialMonteCarlo's functions, #76) take every method but `PureLRM`, with European payoffs and
+smiles and inputs without derivatives; the rest throws an `ArgumentError`.
+
 ## Payoffs
 
 - European methods take `EuropeanLike` (an `EuropeanPayoff` or an `AbstractSmile`), so that `Vibrato` on an

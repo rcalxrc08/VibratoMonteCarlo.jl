@@ -41,7 +41,17 @@ function lrm_interface_vec!(mu, sigma, received_args::LRMInterfaceArguments{<:An
     end
 end
 
-function pricer(mcProcess::BlackScholesProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::Vibrato, eu_opt_::EuropeanLike)
+# The methods that average over simulated paths. reduce_paths(reduction, mcProcess, und, rfCurve, method, option) calls
+# reduction with the price of each path given what the method conditions on, the weight of the path (true: none) and, when
+# the values are not discounted yet, their discount: path_price for the price, discounted_samples for its error estimate
+# (error_estimates.jl, #76). A function to call, not values to return: Enzyme's Hessians fail on a returned tuple of an
+# array and floats.
+const PathMethod = Union{Vibrato, VibratoSaltando, Conditional, ConditionalSaltando}
+pricer(mcProcess::FinancialMonteCarlo.BaseProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::PathMethod, eu_opt::EuropeanLike) = reduce_paths(path_price, mcProcess, und, rfCurve, method, eu_opt)
+path_price(values, weight) = subordinator_mean(values, weight)
+path_price(values, weight, discount) = subordinator_mean(values, weight) * discount
+
+function reduce_paths(reduction::F, mcProcess::BlackScholesProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::Vibrato, eu_opt_::EuropeanLike) where {F}
     # the single options of a smile are built on the host, in every mode: its strikes come to the host first
     eu_opt = FinancialMonteCarlo.to_mode(eu_opt_, FinancialMonteCarlo.SerialMode())
     mcBaseData, vb_mc = method.mc, method.vb_mc
@@ -60,11 +70,10 @@ function pricer(mcProcess::BlackScholesProcess, und::FinancialMonteCarlo.Abstrac
     Z = init_lrm_vec(vb_mc, mcBaseData, mu_jump)
     #We pack the arguments that could be vectors, but that we don't want to broadcast into a utility struct.
     args = LRMInterfaceArguments(Z, eu_opt)
-    result = path_mean(lrm_paths(mu_jump, sigma_jump, args, mcBaseData, vb_mc)) * discount_factor(r, T)
-    return result
+    return reduction(lrm_paths(mu_jump, sigma_jump, args, mcBaseData, vb_mc), true, discount_factor(r, T))
 end
 
-function pricer(mcProcess::BlackScholesProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::Conditional, eu_opt::Union{EuropeanOption, BinaryEuropeanOption})
+function reduce_paths(reduction::F, mcProcess::BlackScholesProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::Conditional, eu_opt::Union{EuropeanOption, BinaryEuropeanOption}) where {F}
     mcBaseData = method.mc
     seed_paths!(mcBaseData)
     r = rfCurve.r
@@ -77,17 +86,16 @@ function pricer(mcProcess::BlackScholesProcess, und::FinancialMonteCarlo.Abstrac
     drift_rn = 0
     # the step from T_jump to T is Black-Scholes with the mean rates of the step (#68)
     r_step, d_step = mean_rate(r, T_jump, T), mean_rate(d, T_jump, T)
-    result = mean(@. analytic_pricer(S_jump_T, eu_opt, r_step, T, T_jump, σ, d_step, drift_rn)) * discount_factor(r, T_jump)
-    return result
+    return reduction((@. analytic_pricer(S_jump_T, eu_opt, r_step, T, T_jump, σ, d_step, drift_rn)), true, discount_factor(r, T_jump))
 end
 
 # The other Itô processes (BachelierProcess, LogNormalMixture): their last step is not Gaussian in log S, and FinancialFFT
 # has no characteristic exponent for them. The generic method this replaces read σ and the Lévy drift correction, so it
 # failed on them with a FieldError or a MethodError (#99): a clear error instead.
-pricer(mcProcess::FinancialMonteCarlo.ItoProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::Vibrato, eu_opt_::EuropeanLike) = throw(unsupported_ito(mcProcess, method))
+reduce_paths(::Any, mcProcess::FinancialMonteCarlo.ItoProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::Vibrato, eu_opt_::EuropeanLike) = throw(unsupported_ito(mcProcess, method))
 unsupported_ito(mcProcess, method) = ArgumentError("$(nameof(typeof(method))) supports, among the Itô processes, BlackScholesProcess and HestonProcess: $(nameof(typeof(mcProcess))) has neither a Gaussian last step in log S nor a characteristic exponent in FinancialFFT.")
 
-function pricer(mcProcess::FinancialMonteCarlo.HestonProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::Vibrato, eu_opt_::EuropeanLike)
+function reduce_paths(reduction::F, mcProcess::FinancialMonteCarlo.HestonProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::Vibrato, eu_opt_::EuropeanLike) where {F}
     # the single options of a smile are built on the host, in every mode: its strikes come to the host first
     eu_opt = FinancialMonteCarlo.to_mode(eu_opt_, FinancialMonteCarlo.SerialMode())
     mcBaseData, vb_mc = method.mc, method.vb_mc
@@ -103,11 +111,10 @@ function pricer(mcProcess::FinancialMonteCarlo.HestonProcess, und::FinancialMont
     sigma_jump = @. sqrt(dt * vol)
     Z = init_lrm_vec(vb_mc, mcBaseData, mu_jump)
     args = LRMInterfaceArguments(Z, eu_opt)
-    result = path_mean(lrm_paths(mu_jump, sigma_jump, args, mcBaseData, vb_mc)) * discount_factor(r, T)
-    return result
+    return reduction(lrm_paths(mu_jump, sigma_jump, args, mcBaseData, vb_mc), true, discount_factor(r, T))
 end
 
-function pricer(mcProcess::FinancialMonteCarlo.BaseProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::Vibrato, eu_opt_::EuropeanLike)
+function reduce_paths(reduction::F, mcProcess::FinancialMonteCarlo.BaseProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::Vibrato, eu_opt_::EuropeanLike) where {F}
     # the single options of a smile are built on the host, in every mode: its strikes come to the host first
     eu_opt = FinancialMonteCarlo.to_mode(eu_opt_, FinancialMonteCarlo.SerialMode())
     mcBaseData, vb_mc = method.mc, method.vb_mc
@@ -120,6 +127,5 @@ function pricer(mcProcess::FinancialMonteCarlo.BaseProcess, und::FinancialMonteC
     S_end = @views S[:, end]
     # on the device of the paths in CudaMode, the density and the integration too
     law = fft_step_law(mcProcess, und, step_zero_rate(rfCurve, und, T - step_vibrato, T), step_vibrato, mcBaseData.mode)
-    result = path_mean(aug_paths(law, eu_opt, vb_mc, S_end, mcBaseData)) * discount_factor(r, T)
-    return result
+    return reduction(aug_paths(law, eu_opt, vb_mc, S_end, mcBaseData), true, discount_factor(r, T))
 end

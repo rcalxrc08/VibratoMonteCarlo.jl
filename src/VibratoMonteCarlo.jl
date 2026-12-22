@@ -18,6 +18,7 @@ include("03_inner_integration/chain_rules.jl")
 include("04_european/vibrato.jl")
 include("04_european/pure_lrm.jl")
 include("04_european/vibrato_saltando.jl")
+include("04_european/error_estimates.jl")
 include("05_american/vibrato_am.jl")
 
 export pricer, Vibrato, VibratoSaltando, PureLRM, VibratoMonteCarloAnalytic, VibratoMonteCarloStandard, VibratoMonteCarloGaussLegendre
