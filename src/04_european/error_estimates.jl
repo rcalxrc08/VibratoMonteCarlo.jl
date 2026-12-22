@@ -34,8 +34,11 @@ end
 function price_and_variance(mcProcess, und, rfCurve, method::PathMethod, eu_opt::EuropeanLike)
     prices, squares = FinancialMonteCarlo.path_moments(reduce_paths(discounted_samples, mcProcess, und, rfCurve, method, eu_opt), method.mc)
     check_argument(!carries_derivatives(sum(prices)), "variance and confinter estimate the error of a price, not of its derivatives: they take inputs without derivatives.")
-    return prices, FinancialMonteCarlo.per_path_variance(squares, method.mc)
+    return host_values(prices), host_values(FinancialMonteCarlo.per_path_variance(squares, method.mc))
 end
+# On the host, as the prices of pricer: the moments of a smile stay on the device in CudaMode.
+host_values(x::Number) = x
+host_values(x::AbstractArray) = to_host(x)
 price_and_variance(mcProcess, und, rfCurve, method::PathMethod, payoff) = throw(ArgumentError("variance and confinter of $(nameof(typeof(method))) support European payoffs and smiles, not $(nameof(typeof(payoff)))."))
 price_and_variance(mcProcess, und, rfCurve, ::PureLRM, payoff) = throw(ArgumentError("PureLRM simulates no paths, so it has no variance per path: use Vibrato or VibratoSaltando for a confidence interval."))
 
