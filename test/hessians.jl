@@ -26,6 +26,7 @@ using Mooncake: Mooncake
         end
         # DifferentiationInterface 0.7 does not call it: it differentiates the gradient, where the rule of an inlined function
         # is lost. The second derivative of v_mod was 0 there, without an error, before FinancialToolbox 0.8.10 (D-011).
+        # Internals on purpose: DifferentiationInterface fails on the pricers with paths.
         weight(x) = VibratoMonteCarlo.v_mod(x[1] * x[2]) * x[2]
         nested = SecondOrder(AutoMooncakeForward(; config = Mooncake.Config(enable_nfwd = false)), AutoMooncake(; config = nothing))
         @test hessian(weight, nested, [0.3, 0.7]) ≈ ForwardDiff.hessian(weight, [0.3, 0.7]) rtol = 1e-14

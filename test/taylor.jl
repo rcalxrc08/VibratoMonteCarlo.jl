@@ -36,13 +36,6 @@
     end
 
     # TaylorSeries has no eps: the floors of the Heston variance and of the FFT density go through eps_value.
-    @testset "eps_value" begin
-        for x in (1.0, hyper(1.0, 1.0, 1.0, 0.0), dual(1.0, 1.0), ForwardDiff.Dual(1.0, 1.0), taylor_expand(identity, 1.0, order = 2), taylor_expand(x -> x, [1.0, 2.0]; order = 2)[1])
-            @test VibratoMonteCarlo.eps_value(x) == eps(Float64)
-        end
-        @test VibratoMonteCarlo.eps_value(1.0f0) == eps(Float32)
-    end
-
     # On the same paths the derivatives are exact, differences observed ≤ 3.1e-12 on gamma ≈ 0.02.
     @testset "same as hyper duals" begin
         analytic = VibratoMonteCarloAnalytic()

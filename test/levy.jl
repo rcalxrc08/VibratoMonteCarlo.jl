@@ -35,6 +35,7 @@ end
     hyper_of(x) = hyper(x, 1.0, 1.0, 0.0)
     models = (("Variance Gamma", var_gamma), ("Normal Inverse Gaussian", nig))
 
+    # Internals on purpose: the numerics against exact values, which a price only shows through the Monte Carlo noise.
     @testset "log_gamma" begin
         log_gamma = VibratoMonteCarlo.log_gamma
         @test log_gamma(5.0) ≈ log(24.0) rtol = 1e-14
@@ -55,8 +56,6 @@ end
 
     @testset "$name, no derivatives on κ and T" for (name, model) in models
         mc = MonteCarloConfiguration(100, 10)
-        @test VibratoMonteCarlo.simulate_subordinator(first(model(0.2)), mc, 1.0)[2] === true
-        @test VibratoMonteCarlo.simulate_subordinator(first(model(0.2)), mc, 1)[2] === true
         @test pricer(model(0.2)..., rfCurve, VibratoSaltando(mc, VibratoMonteCarloGaussLegendre()), EuropeanOption(1, 100)) == pricer(model(0.2)..., rfCurve, VibratoSaltando(mc, VibratoMonteCarloGaussLegendre()), EuropeanOption(1.0, 100.0))
     end
 
@@ -79,7 +78,6 @@ end
     sobol_cases = (("Variance Gamma", var_gamma, ((1e-3, 1e-4, 1e-6), (1e-3, 4e-2, 1.2), (1e-3, 4e-3, 8e-2))), ("Normal Inverse Gaussian", nig, ((3e-4, 6e-5, 2e-6), (3e-4, 8e-3, 0.15), (3e-4, 3e-4, 1e-2))))
     @testset "$name, Sobol" for (name, model, tols) in sobol_cases
         mc_sobol = MonteCarloConfiguration(16_000, 10; sampling = FinancialMonteCarlo.SobolMC())
-        @test VibratoMonteCarlo.simulate_subordinator(first(model(0.2)), mc_sobol, 1.0)[1] != VibratoMonteCarlo.simulate_subordinator(first(model(0.2)), MonteCarloConfiguration(16_000, 10), 1.0)[1]
         for ((process, opt), tol) in zip(((model(0.2, hyper_of(100.0)), EuropeanOption(1.0, 100.0)), (model(hyper_of(0.2)), EuropeanOption(1.0, 100.0)), (model(0.2), EuropeanOption(hyper_of(1.0), 100.0))), tols)
             res = value_and_derivatives(pricer(process..., rfCurve, VibratoSaltando(mc_sobol, VibratoMonteCarloGaussLegendre()), opt))
             ref = value_and_derivatives(pricer(process..., rfCurve, lewis, opt))

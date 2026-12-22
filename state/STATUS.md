@@ -61,6 +61,10 @@ passed, 4m46s).
 Previous release: 0.6.2 (2026-11-23): rate and dividend curves in every European method (#68), muladd (#62), log_gamma
 in Float32 (#70), ChainRulesCore dropped (#71), FinancialFFT 0.7, American pricer in the float type of the model.
 
+#99 (2026-12-22, D-014): the tests go through the public API. No caller, to delete or keep
+(`src/03_inner_integration/`): `inner_mean` of a smile for any integrand (`lrm.jl`), `tabulate(::TabulatedNodes)` (`lrm_aug.jl`);
+only for a `singular_points` that returns a vector: `segment_bounds`, `segment_starts`, `segment_ends` of a vector (`lrm.jl`).
+
 ## Active work
 
 | Item | Branch | Issue | Next step |

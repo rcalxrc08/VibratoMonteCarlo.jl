@@ -11,8 +11,9 @@ using Statistics, ReverseDiff
     @testset "Heston antithetic correlation sign" begin
         h = HestonProcess(0.5, 0.2, 0.0, 2.0, -0.9, 0.04)
         mc = MonteCarloConfiguration(20_000, 50; sampling = FinancialMonteCarlo.AntitheticMC())
-        v, S = VibratoMonteCarlo.simulate_with_last_vol(h, Underlying(100.0, 0.0), ZeroRate(0.0), mc, 1.0)
-        @test cor(v, log.(S[:, end])) < -0.5
+        # The upper tail tells the sign: this call is worth 0.33 with ρ = -0.9 and 3.36 with ρ = 0.9 (Lewis). Here 0.42-0.45
+        # over 6 seeds, the bias of the 50 Euler steps.
+        @test pricer(h, Underlying(100.0, 0.0), ZeroRate(0.0), Vibrato(mc, VibratoMonteCarloGaussLegendre()), EuropeanOption(1.0, 120.0)) < 1
     end
 
     # The Analytic grid was in absolute log-price, the default one truncated at S ≈ 148 (27% too low here).
@@ -53,15 +54,18 @@ using Statistics, ReverseDiff
     # SobolMC fell into the (then SerialMonteCarloConfig) methods, which matched any sampling, and silently used the rng: on Heston
     # (simulate_with_vol) and for G_T of VG and NIG the results were those of plain MC.
     @testset "Sobol is used on Heston and on the subordinator" begin
-        sobol = MonteCarloConfiguration(1_000, 10; sampling = FinancialMonteCarlo.SobolMC())
-        plain = MonteCarloConfiguration(1_000, 10)
-        model = heston(0.2, 100.0, 0.0)
-        (V, X) = VibratoMonteCarlo.simulate_with_vol(model..., rfCurve, sobol, 1.0)
-        @test X != VibratoMonteCarlo.simulate_with_vol(model..., rfCurve, plain, 1.0)[2]
+        # The Sobol points do not depend on the seed: with them no price does.
+        mc(seed; sampling = FinancialMonteCarlo.SobolMC()) = MonteCarloConfiguration(1_000, 10; sampling = sampling, seed = seed)
+        for (model, method) in ((heston(0.2, 100.0, 0.0), mc -> Vibrato(mc, VibratoMonteCarloGaussLegendre())), (variance_gamma(0.2, 100.0, 0.0), VibratoMonteCarlo.ConditionalSaltando))
+            price(mc) = pricer(model..., rfCurve, method(mc), eu_opt)
+            @test price(mc(1)) == price(mc(2))
+            @test price(mc(1; sampling = FinancialMonteCarlo.StandardMC())) != price(mc(2; sampling = FinancialMonteCarlo.StandardMC()))
+        end
+        # Internals on purpose: the paths against an independent implementation.
+        sobol, model = mc(1), heston(0.2, 100.0, 0.0)
+        (_, X) = VibratoMonteCarlo.simulate_with_vol(model..., rfCurve, sobol, 1.0)
         # The points of FinancialMonteCarlo's Sobol Heston, which floors the variance at 0 instead of eps: 1.3e-8 observed.
         @test X ≈ FinancialMonteCarlo.simulate(model..., rfCurve, sobol, 1.0) rtol = 1e-6
-        vg = variance_gamma(0.2, 100.0, 0.0)
-        @test VibratoMonteCarlo.simulate_subordinator(first(vg), sobol, 1.0)[1] != VibratoMonteCarlo.simulate_subordinator(first(vg), plain, 1.0)[1]
     end
 
     # AntitheticMC drew G_T with rand, as plain MC: no antithetic pairs and no variance reduction on VG and NIG (#29).
@@ -72,13 +76,6 @@ using Statistics, ReverseDiff
         plain(seed) = MonteCarloConfiguration(10_000, 10; seed = seed)
         vg(S0) = (VarianceGammaProcess(0.2, -0.15, 0.2), Underlying(S0, 0.0))
         nig(S0) = (NormalInverseGaussianProcess(0.2, -0.1, 0.2), Underlying(S0, 0.0))
-        for (model, _) in (vg(100.0), nig(100.0))
-            G_T = VibratoMonteCarlo.simulate_subordinator(model, anti(1), 1.0)[1]
-            law = FinancialMonteCarlo.compute_subordinator_law(model, model.κ, 1.0)
-            half = div(length(G_T), 2)
-            @test VibratoMonteCarlo.Distributions.cdf.(law, G_T[1:half]) .+ VibratoMonteCarlo.Distributions.cdf.(law, G_T[(half+1):end]) ≈ ones(half) rtol = 1e-8
-            @test G_T != VibratoMonteCarlo.simulate_subordinator(model, plain(1), 1.0)[1]
-        end
         spread(f, mc) = std([f(mc(seed)) for seed = 1:6])
         for method in (mc -> VibratoSaltando(mc, VibratoMonteCarloGaussLegendre()), VibratoMonteCarlo.ConditionalSaltando)
             vg_value(mc) = pricer(vg(100.0)..., rfCurve, method(mc), eu_opt)
@@ -94,15 +91,10 @@ using Statistics, ReverseDiff
     @testset "Sobol and antithetic on the Kou and Merton jumps (#30)" begin
         kou_30(S0) = (KouProcess(0.2, 3.0, 0.3, 10.0, 8.0), Underlying(S0, 0.01))
         merton_30(S0) = (MertonProcess(0.2, 3.0, -0.05, 0.1), Underlying(S0, 0.01))
-        # The quantiles of the jump laws, against their means on a midpoint grid of the uniforms.
-        u_grid = ((1:100_000) .- 0.5) ./ 100_000
-        kou_jumps = first(kou_30(100.0))
-        @test mean(FinancialMonteCarlo.jump_quantile.(Ref(kou_jumps), u_grid)) ≈ kou_jumps.p / kou_jumps.λ₊ - (1 - kou_jumps.p) / kou_jumps.λ₋ rtol = 1e-3
-        @test mean(FinancialMonteCarlo.jump_quantile.(Ref(first(merton_30(100.0))), u_grid)) ≈ -0.05 rtol = 1e-3
         # With Sobol the paths no longer depend on the seed, the jumps included.
         sobol(seed) = MonteCarloConfiguration(1_000, 10; sampling = FinancialMonteCarlo.SobolMC(), seed = seed)
         for model in (kou_30(100.0), merton_30(100.0))
-            @test VibratoMonteCarlo.simulate_log_with_jump_times(model..., rfCurve, sobol(1), 1.0) == VibratoMonteCarlo.simulate_log_with_jump_times(model..., rfCurve, sobol(2), 1.0)
+            @test pricer(model..., rfCurve, VibratoMonteCarlo.ConditionalSaltando(sobol(1)), eu_opt) == pricer(model..., rfCurve, VibratoMonteCarlo.ConditionalSaltando(sobol(2)), eu_opt)
         end
         # Kou against Lewis with 64k Sobol points: relative errors 6.3e-4, 3.3e-4, 2.1e-3 on value, delta and gamma
         # (VibratoMonteCarlo's own scheme before #51: 4.6e-4, 8.2e-4, 1.3e-3; with 16k points the gamma of either scheme

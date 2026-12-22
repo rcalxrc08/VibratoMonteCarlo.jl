@@ -139,3 +139,15 @@ were set at the same time.
   compares down to rounding asks for 48 nodes. `references/inner_integration.md` has the table,
   `bench/gauss_legendre_nodes.jl` reproduces it.
 - **Status:** active
+
+## D-014 (2026-12-22, #99) Tests go through the public API
+
+- **Decision:** a test calls exported or documented names. An internal is tested only for what no price can isolate, with the
+  comment "Internals on purpose": the numerics of `log_gamma` and of the subordinator density, the Heston Sobol paths against
+  FinancialMonteCarlo's, the weight `v_mod` under Enzyme and DifferentiationInterface.
+- **Why:** an internal called by its test looks covered when nothing else calls it.
+- **Consequences:** the bugs of the replaced tests were put back one by one, and the new tests fail on each (2026-12-22). To
+  look for dead code, run the coverage through CoverageTools (`amend_coverage_from_src!`): the raw trace of Julia omits the
+  functions that were never compiled, and showed 99.9% instead of 87%. The rest is `CudaMode` code, but for one-line methods folded
+  at compile time and the few without a caller (`state/STATUS.md`).
+- **Status:** active

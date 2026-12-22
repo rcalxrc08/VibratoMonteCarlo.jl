@@ -18,8 +18,9 @@ using Enzyme: Enzyme
     forward, reverse = Enzyme.set_runtime_activity(Enzyme.Forward), Enzyme.set_runtime_activity(Enzyme.Reverse)
     gradient(mode, f, x) = collect(Enzyme.gradient(mode, Enzyme.Const(f), x)[1])
 
-    # With Enzyme loaded, the weight of a float stays a constant outside the code that Enzyme compiles. Before the first
-    # gradient: on Julia 1.11 the code that Enzyme compiled leaks into later calls (references/autodiff.md).
+    # With Enzyme loaded, the weight of a float stays a constant outside the code that Enzyme compiles. Internals on
+    # purpose: a price would not change, only its cost. Before the first gradient: on Julia 1.11 the code that Enzyme
+    # compiled leaks into later calls (references/autodiff.md).
     @test VibratoMonteCarlo.v_mod(0.3) === 1.0 && !VibratoMonteCarlo.carries_derivatives(0.3)
 
     @testset "$name" for (name, f, x) in (("Gaussian last step", gaussian, x0), ("stratified samples", stratified, x0), ("law of the subordinator", subordinated, y0), ("FFT density", fft_density, x0), ("American step", american, x0))
