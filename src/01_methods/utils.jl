@@ -62,7 +62,14 @@ analytic_grid(x::VibratoMonteCarloAnalytic, paths) = (U = rng_type(paths); range
 # for every path, so computed once per price instead of an exp per node and path (#74).
 @noinline function init_lrm_vec(x::VibratoMonteCarloAnalytic, ::Any, paths)
     z = analytic_grid(x, paths)
-    return collect(z), collect(trapezoid_weights(length(z)) .* exp.(log_density_default.(z)) .* (step(z) / 2))
+    return normal_weights(collect(z), collect(trapezoid_weights(length(z)) .* exp.(log_density_default.(z)) .* (step(z) / 2)))
+end
+# The nodes whose weight is not below floatmin. The others add less than 1e-37 times the payoff, but every operation on a
+# subnormal weight takes the slow path of the processor, and a zero one is work for nothing: in Float32, 86 of the 200 weights
+# of Gauss-Hermite (#77).
+function normal_weights(z, w)
+    keep = findall(>=(floatmin(eltype(w))), w)
+    return z[keep], w[keep]
 end
 
 """
@@ -79,7 +86,7 @@ struct VibratoMonteCarloGaussHermite <: AbstractVibrato
     end
 end
 
-@noinline init_lrm_vec(x::VibratoMonteCarloGaussHermite, ::Any, paths) = map(v -> convert(Vector{rng_type(paths)}, v), gausshermite(x.Npoints))
+@noinline init_lrm_vec(x::VibratoMonteCarloGaussHermite, ::Any, paths) = normal_weights(map(v -> convert(Vector{rng_type(paths)}, v), gausshermite(x.Npoints))...)
 
 # Gauss-Legendre in the standardized variable, on [-GAUSS_LEGENDRE_Z, GAUSS_LEGENDRE_Z + sigma] split at the payoff singular points
 # (singular_points), with Npoints nodes per piece. Every piece has a smooth integrand, so the rule converges exponentially:
@@ -163,12 +170,10 @@ end
 constant_rate(x::Number, _) = x
 constant_rate(x, what) = throw(ArgumentError("$what supports constant rates and dividends only, not curves (#68)"))
 
-function analytic_pricer(S_jump, eu_opt::EuropeanOption, r, T, T_jump, σ, d, drift_rn)
-    blsprice(S_jump, eu_opt.K, r, T - T_jump, σ, d + drift_rn)
-end
-function analytic_pricer(S_jump, eu_opt::BinaryEuropeanOption, r, T, T_jump, σ, d, drift_rn)
-    blsbin(S_jump, eu_opt.K, r, T - T_jump, σ, d + drift_rn)
-end
+# Closed form prices of the paths. The broadcast of blsprice itself, not of a function that calls it: FinancialToolbox
+# vectorizes that one (FinancialToolbox#95).
+analytic_prices(S, option::EuropeanOption, r, τ, σ, d) = blsprice.(S, option.K, r, τ, σ, d, option.isCall)
+analytic_prices(S, option::BinaryEuropeanOption, r, τ, σ, d) = blsbin.(S, option.K, r, τ, σ, d, option.isCall)
 
 # The seeding of every pricer, first. seed_paths! is the one of the methods that simulate paths: a function of its own,
 # so that Zygote, which does not support the mutation of the paths, stops there with a clear error (chain_rules.jl, #97).

@@ -14,6 +14,8 @@ EnzymeRules.inactive(::typeof(VibratoMonteCarlo.stratified_samples!), args...) =
 EnzymeRules.inactive(::typeof(VibratoMonteCarlo.strata_survival), args...) = nothing
 EnzymeRules.inactive(::typeof(VibratoMonteCarlo.init_lrm_vec), args...) = nothing
 EnzymeRules.inactive(::typeof(VibratoMonteCarlo.draw_subordinator), args...) = nothing
+# the payoffs at the nodes of the FFT density, values only
+EnzymeRules.inactive(::typeof(VibratoMonteCarlo.node_payoffs), args...) = nothing
 # the exercise regions are found on values
 EnzymeRules.inactive(::typeof(VibratoMonteCarlo.exercise_regions), args...) = nothing
 

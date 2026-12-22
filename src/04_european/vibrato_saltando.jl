@@ -58,7 +58,8 @@ function reduce_paths(reduction::F, mcProcess::FinancialMonteCarlo.FiniteActivit
     # The jump part of the drift correction, paid as a dividend yield by the diffusion after the last jump.
     drift_rn = drift_correction(mcProcess) - σ^2 / 2
     # the step from T_jump to T is Black-Scholes with the mean rates of the step, per path (#68)
-    return reduction((@. analytic_pricer(S_jump, eu_opt, mean_rate($(Ref(r)), T_jump, T), T, T_jump, σ, mean_rate($(Ref(d)), T_jump, T), drift_rn) * discount_factor($(Ref(r)), T_jump)), true)
+    r_step, d_step = mean_rate.(Ref(r), T_jump, T), mean_rate.(Ref(d), T_jump, T) .+ drift_rn
+    return reduction(analytic_prices(S_jump, eu_opt, r_step, T .- T_jump, σ, d_step) .* discount_factor.(Ref(r), T_jump), true)
 end
 
 function reduce_paths(reduction::F, mcProcess::FinancialMonteCarlo.InfiniteActivityProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::ConditionalSaltando, eu_opt::Union{EuropeanOption, BinaryEuropeanOption}) where {F}
@@ -77,5 +78,5 @@ function reduce_paths(reduction::F, mcProcess::FinancialMonteCarlo.InfiniteActiv
     sigma_T = @. σ * sqrt(G_T / T)
     drift_rn = @muladd @. ψ - (θ + σ^2 / 2) * G_T / T
     r_T, d_T = mean_rate(r, zero(T), T), mean_rate(d, zero(T), T)
-    return reduction((@. analytic_pricer(S0, eu_opt, r_T, T, 0, sigma_T, d_T, drift_rn)), weight)
+    return reduction(analytic_prices(S0, eu_opt, r_T, T, sigma_T, d_T .+ drift_rn), weight)
 end

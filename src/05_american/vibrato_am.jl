@@ -124,9 +124,11 @@ function pricer(mcProcess::BlackScholesProcess, und::FinancialMonteCarlo.Abstrac
     # Vibrato over the last half step for the payoff at maturity, then backwards over each exercise date, all the paths
     # at once (on the device of the paths in CudaMode).
     W = exp(-r * T) .* lrm_paths((@views @muladd @. log(S[:, 2*Nstep]) + drift * dt / 2), σ * sqrt(dt / 2), args, mcBaseData, vb_mc)
+    log_right = @views log.(S[:, 2*Nstep])
     for k = (Nstep-1):-1:1
-        m = @views @. (log(S[:, 2k]) + log(S[:, 2k+2])) / 2
-        W = bridge_step(W, m, bridge_std, regions[k], am_opt, exp(-r * dt * k), mcBaseData)
+        log_left = @views log.(S[:, 2k])
+        W = bridge_step(W, (@. (log_left + log_right) / 2), bridge_std, regions[k], am_opt, exp(-r * dt * k), mcBaseData)
+        log_right = log_left
     end
     return mean(W)
 end
@@ -211,6 +213,7 @@ end
 (p::PayoffAt)(x) = payout_f(x, p.option)
 struct UnitPayoff end
 (::UnitPayoff)(x) = 1
+payout_s(s, ::UnitPayoff) = one(s)
 segments_integral(segments, m, s, h) = sum(segment -> lrm_segment(segment[1], segment[2], m, s, h), segments)
 
 function bridge_vibrato(W, m, s, region, am_opt, discount)
@@ -237,8 +240,44 @@ function bridge_vibrato(W, m, s, region, am_opt, discount)
     return @muladd discount * payoff_integral + W * stay
 end
 
-# One exercise date for all the paths: bridge_vibrato path by path on the host.
-bridge_step(W, m, s, region, am_opt, discount, mcBaseData) = bridge_vibrato.(W, m, s, Ref(region), Ref(am_opt), discount)
+# One exercise date for all the paths: on the host by moments, or bridge_vibrato path by path when the order of the
+# derivatives is unknown (path_blocks.jl).
+bridge_step(W, m, s, region, am_opt, discount, mcBaseData) = host_bridge(W, m, s, region, am_opt, discount, moment_count(promote_type(eltype(m), typeof(s))))
+host_bridge(W, m, s, region, am_opt, discount, ::Nothing) = bridge_vibrato.(W, m, s, Ref(region), Ref(am_opt), discount)
+# The value of a path at the previous date is discount Σ_k c_k P_k + W (1 - Σ_k c_k E_k), with c_k the coefficients of its
+# density weight, P_k and E_k the moments of the payoff and of 1 over the exercise region: the density integrates to one, so
+# the continuation region needs no nodes. Only the paths that can reach the region are integrated, the others keep W.
+function host_bridge(W, m, s, region, am_opt, discount, count::Val)
+    v_m, v_s = innermost_value.(m), innermost_value(s)
+    Z = convert(eltype(v_m), BRIDGE_Z)
+    reached = findall(x -> any(((lo, hi),) -> max((lo - x) / v_s, -Z) < min((hi - x) / v_s, Z), region), v_m)
+    values = copy(W)
+    rule = (convert(Vector{eltype(v_m)}, BRIDGE_NODES), convert(Vector{eltype(v_m)}, BRIDGE_WEIGHTS))
+    for paths in Iterators.partition(reached, PATH_BLOCK)
+        block = BlockBuffers{eltype(v_m)}(v_m[paths], v_s)
+        payoff, one_ = BlockMoments{eltype(v_m)}(count, length(paths)), BlockMoments{eltype(v_m)}(count, length(paths))
+        start_moments!(payoff)
+        start_moments!(one_)
+        for (lo, hi) in region
+            @. block.lower = clamp((lo - block.mu) / v_s, -Z, Z)
+            @. block.upper = clamp((hi - block.mu) / v_s, -Z, Z)
+            add_bridge_piece!(payoff, one_, am_opt, block, rule)
+        end
+        @inbounds for (j, i) in enumerate(paths)
+            c = score_coefficients(m[i], s, count)
+            values[i] = discount * moment_sum(c, payoff.moments, j) + W[i] * (1 - moment_sum(c, one_.moments, j))
+        end
+    end
+    return values
+end
+function add_bridge_piece!(payoff, one_, am_opt, block, (x, w))
+    for i in eachindex(x, w)
+        legendre_node!(block, x[i], w[i])
+        add_node!(payoff, block.z, block.w, block.price, am_opt, length(block.mu))
+        add_node!(one_, block.z, block.w, block.price, UnitPayoff(), length(block.mu))
+    end
+    return nothing
+end
 # On the GPU: the exercise region is the same for every path, so its pieces are the same in number on every path (each
 # interval of the region, clamped to ±BRIDGE_Z in standard deviations of the path, and the gaps between them); an empty
 # piece has zero width and adds zero, as in device_option_paths. Each piece is one broadcast of paths × nodes.

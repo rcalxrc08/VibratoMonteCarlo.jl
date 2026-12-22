@@ -26,6 +26,8 @@ function Mooncake.rrule!!(f::CoDual{typeof(init_lrm_vec)}, x::CoDual, mcBaseData
     return CoDual(Z, Mooncake.fdata(zero_tangents(Z))), NoPullback(f, x, mcBaseData, paths)
 end
 @zero_derivative MinimalCtx Tuple{typeof(draw_subordinator), Any, Any}
+# The payoffs at the nodes of the FFT density, values only.
+@zero_derivative MinimalCtx Tuple{typeof(VibratoMonteCarlo.node_payoffs), Any, Any, Any}
 # The strata of VibratoMonteCarloStratified are constants, also when the method is built in the differentiated function (#103).
 @zero_derivative MinimalCtx Tuple{typeof(VibratoMonteCarlo.strata_survival), Vararg}
 
