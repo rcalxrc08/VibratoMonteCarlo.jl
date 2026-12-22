@@ -13,6 +13,12 @@ using Mooncake
         @test gradient(f, Mooncake.prepare_gradient_cache(f, x0)) ≈ ForwardDiff.gradient(f, x0) rtol = 1e-12
     end
 
+    @testset "reverse, stratified samples" begin
+        # the design of the strata, built in the differentiated function, is a constant (#103)
+        f(x) = pricer(BlackScholesProcess(x[2]), Underlying(x[1], x[4]), ZeroRate(x[3]), Vibrato(MonteCarloConfiguration(200, 5), VibratoMonteCarlo.VibratoMonteCarloStratified(16)), BinaryEuropeanOption(1.0, 105.0))
+        @test gradient(f, Mooncake.prepare_gradient_cache(f, x0)) ≈ ForwardDiff.gradient(f, x0) rtol = 1e-12
+    end
+
     @testset "reverse, law of the subordinator" begin
         # Mooncake sees floats: κ and T need their score terms even though carries_derivatives(::AbstractFloat) is false for the other backends.
         y0 = [x0; 0.2; 1.0] # κ, T

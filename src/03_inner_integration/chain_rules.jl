@@ -17,6 +17,8 @@ end
 # the nodes and the draws, built from values
 @non_differentiable init_lrm_vec(::Any, ::Any, ::Any)
 @non_differentiable inner_samples!(::Any, ::Any)
+@non_differentiable stratified_samples!(::Any, ::Any)
+@non_differentiable strata_survival(::Any, ::Any, ::Any)
 @non_differentiable aug_grid(::Any, ::Any, ::Any, ::Any)
 @non_differentiable trapezoid_weights(::Any)
 @non_differentiable singular_points(::Any)

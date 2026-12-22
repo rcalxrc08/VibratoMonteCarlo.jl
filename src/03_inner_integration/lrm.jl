@@ -154,6 +154,20 @@ function inner_mean(::typeof(integrand_lrm_vec_anti), Z, mu, sigma, smile::Finan
     end
 end
 
+# Stratified samples (#103): a new one per stratum for every path, uniform in the lower tail Φ(-|z|) of its stratum
+# (1 - rand is in (0, 1], so never 0), turned into a normal z ≤ 0 and paired with its reflection. The width of a stratum
+# is half its probability, so the weight of each of the two points: the sum of the pair times the width.
+function stratified_samples!((Z, V, lower, width), mcBaseData)
+    rand!(FinancialMonteCarlo.host_rng(mcBaseData), V)
+    @muladd @. V = lower + width * (1 - V)
+    return FinancialMonteCarlo.normal_quantiles!(Z, V), width
+end
+function lrm_interface_vec!(mu, sigma, received_args, mcBaseData, ::VibratoMonteCarloStratified)
+    z, w = stratified_samples!(received_args.Z, mcBaseData)
+    args = IntegrandArguments(mu, sigma, received_args.option)
+    return 2 * sum(i -> w[i] * integrand_lrm_vec_anti(z[i], args), eachindex(z, w))
+end
+
 # The trapezoid rule on a uniform grid of n nodes: weights 1, 2, ..., 2, 1, to be multiplied by step / 2. A PatternVector:
 # isbits, O(1) memory, on any device and under every AD backend (#69).
 trapezoid_weights(n::Integer) = PatternVector(n, PaddedFillPattern(Int8(1), Int8(2), Int8(1)))

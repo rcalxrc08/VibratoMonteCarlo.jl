@@ -12,6 +12,8 @@ EnzymeRules.inactive(::typeof(VibratoMonteCarlo.detached_value), args...) = noth
 
 # The draws, made from values: the samples of the inner integration and of the subordinator
 EnzymeRules.inactive(::typeof(VibratoMonteCarlo.inner_samples!), args...) = nothing
+EnzymeRules.inactive(::typeof(VibratoMonteCarlo.stratified_samples!), args...) = nothing
+EnzymeRules.inactive(::typeof(VibratoMonteCarlo.strata_survival), args...) = nothing
 EnzymeRules.inactive(::typeof(VibratoMonteCarlo.init_lrm_vec), args...) = nothing
 EnzymeRules.inactive(::typeof(VibratoMonteCarlo.draw_subordinator), args...) = nothing
 # the exercise regions are found on values

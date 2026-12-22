@@ -13,6 +13,7 @@ using Enzyme: Enzyme
     gaussian = bs(Vibrato(mc, VibratoMonteCarloGaussLegendre(24)), BinaryEuropeanOption(1.0, 105.0))
     subordinated(y) = pricer(VarianceGammaProcess(y[2], -0.15, y[5]), Underlying(y[1], y[4]), ZeroRate(y[3]), VibratoSaltando(mc, VibratoMonteCarloGaussLegendre(24)), EuropeanOption(y[6], 105.0))
     fft_density(x) = pricer(VarianceGammaProcess(x[2], -0.15, 0.2), Underlying(x[1], x[4]), ZeroRate(x[3]), PureLRM(mc, VibratoMonteCarloAnalytic()), BinaryEuropeanOption(1.0, 105.0))
+    stratified = bs(Vibrato(mc, VibratoMonteCarlo.VibratoMonteCarloStratified(16)), BinaryEuropeanOption(1.0, 105.0))
     american = bs(Vibrato(mc, VibratoMonteCarloGaussLegendre(24)), AmericanOption(1.0, 105.0, false))
     forward, reverse = Enzyme.set_runtime_activity(Enzyme.Forward), Enzyme.set_runtime_activity(Enzyme.Reverse)
     gradient(mode, f, x) = collect(Enzyme.gradient(mode, Enzyme.Const(f), x)[1])
@@ -21,7 +22,7 @@ using Enzyme: Enzyme
     # gradient: on Julia 1.11 the code that Enzyme compiled leaks into later calls (references/autodiff.md).
     @test VibratoMonteCarlo.v_mod(0.3) === 1.0 && !VibratoMonteCarlo.carries_derivatives(0.3)
 
-    @testset "$name" for (name, f, x) in (("Gaussian last step", gaussian, x0), ("law of the subordinator", subordinated, y0), ("FFT density", fft_density, x0), ("American step", american, x0))
+    @testset "$name" for (name, f, x) in (("Gaussian last step", gaussian, x0), ("stratified samples", stratified, x0), ("law of the subordinator", subordinated, y0), ("FFT density", fft_density, x0), ("American step", american, x0))
         reference = ForwardDiff.gradient(f, x)
         @test gradient(forward, f, x) ≈ reference rtol = 1e-12
         @test gradient(reverse, f, x) ≈ reference rtol = 1e-12

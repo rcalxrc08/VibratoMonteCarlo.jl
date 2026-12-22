@@ -101,6 +101,17 @@ were set at the same time.
 - **Consequences:** a new `@inline` on the pricing path needs the same A/B on every rule and number type.
 - **Status:** active
 
+## D-010 (2026-12-22, #103) Score-adapted strata: experimental, not exported, no default changed
+
+- **Decision:** `VibratoMonteCarlo.VibratoMonteCarloStratified` stays unexported and opt-in, on the host only. `α = 0.5` and
+  32 evaluations are its defaults; the strata come from closed forms and depend on nothing but the method.
+- **Why:** at fixed global RMSE it beats the existing random rules by a median 1.8-3.6 times at second order, but only
+  1.1-1.7 at orders 0 and 1, where it loses on some cases; the 2 times of #103 against the *best* rule is met only at second order on
+  payoffs whose jumps the package does not know. With known jumps a quadrature is as good or better. `α = 0` (equal
+  probabilities) loses a median 2 times at second order, `α = 1` up to 1.65 times on values.
+- **Consequences:** `references/inner_integration.md` has the table, `bench/stratified.jl` reproduces it.
+- **Status:** active
+
 ## D-011 (2026-12-22, #97, #96) The back-ends that differentiate floats stop at a function that is never inlined
 
 - **Decision:** Enzyme and Mooncake share one hook, `differentiates_floats(nothing)`, true only in the code they compile:

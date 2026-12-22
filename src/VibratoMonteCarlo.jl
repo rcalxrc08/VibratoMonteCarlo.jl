@@ -5,6 +5,7 @@ using FinancialMonteCarlo, Statistics, MuladdMacro, IrrationalConstants, Pattern
 using FastGaussQuadrature: gausshermite, gausslegendre
 using FinancialToolbox.PrimalValues: PrimalValues
 include("01_methods/utils.jl")
+include("01_methods/stratification.jl")
 include("01_methods/methods.jl")
 include("02_simulation/simulate_with_jump_times.jl")
 include("02_simulation/simulate_with_last_vol.jl")
