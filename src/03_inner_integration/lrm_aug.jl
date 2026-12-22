@@ -36,6 +36,11 @@ end
 # The same law with values only: the regressions of the American options see no derivative.
 value_law(f::FinancialFFT.FFTDensity) = fft_step_law(FinancialFFT.FFTDensity(innermost_value.(f.values), f.a, f.b, f.dx))
 
+# The inner rules of the FFT density: checked by the pricers before they simulate the paths and compute the density (#83).
+# The method alone cannot check it in its constructor, where the process is not known.
+check_fft_rule(::VibratoMonteCarloAnalytic, mcProcess) = nothing
+check_fft_rule(vb_mc, mcProcess) = throw(ArgumentError("the density of $(nameof(typeof(mcProcess))) comes from the FFT here, which takes VibratoMonteCarloAnalytic as inner integration only, not $(nameof(typeof(vb_mc)))."))
+
 # The inner integral of one path. As for Gaussian processes, x_min and x_max are in standard deviations of the log
 # increment around its mean, and the grid is built from values only, so it carries no derivative.
 # Node by node only when the density or the path carries derivatives (#79): with AD numbers the arrays of density_values

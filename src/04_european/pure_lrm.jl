@@ -30,6 +30,7 @@ function pure_lrm_fft(mcProcess, und, rfCurve, method::PureLRM, eu_opt_)
     eu_opt = FinancialMonteCarlo.to_mode(eu_opt_, FinancialMonteCarlo.SerialMode())
     mcBaseData, vb_mc = method.mc, method.vb_mc
     set_seed!(mcBaseData)
+    check_fft_rule(vb_mc, mcProcess)
     r = rfCurve.r
     T = get_unique_maturity(eu_opt)
     # one point, the scalar S0: in CudaMode the density is computed and evaluated on the device (#84)

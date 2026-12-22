@@ -112,6 +112,7 @@ function pricer(mcProcess::FinancialMonteCarlo.BaseProcess, und::FinancialMonteC
     eu_opt = FinancialMonteCarlo.to_mode(eu_opt_, FinancialMonteCarlo.SerialMode())
     mcBaseData, vb_mc = method.mc, method.vb_mc
     seed_paths!(mcBaseData)
+    check_fft_rule(vb_mc, mcProcess)
     r = rfCurve.r
     T = get_unique_maturity(eu_opt)
     dt = T / mcBaseData.Nstep
