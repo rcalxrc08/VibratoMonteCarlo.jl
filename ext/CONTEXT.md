@@ -7,7 +7,7 @@ One extension per AD number type, plus the rules of Mooncake and Enzyme (Zygote:
 | Load | Why |
 |:--|:--|
 | `VibratoMonteCarloDualNumbersExt.jl`, `VibratoMonteCarloHyperDualNumbersExt.jl`, `VibratoMonteCarloForwardDiffExt.jl` | `v_mod` for each number type (`innermost_value` comes from `FinancialToolbox.PrimalValues`, with its methods and rules) |
-| `VibratoMonteCarloMooncakeExt.jl` | `differentiates_floats` true, zero derivatives: `detached_value` (`innermost_value` of a float), `exercise_regions`, the seeding, the nodes and the draws |
+| `VibratoMonteCarloMooncakeExt.jl` | `differentiates_floats` true, zero derivatives: `exercise_regions`, the seeding, the nodes and the draws |
 | `VibratoMonteCarloEnzymeCoreExt.jl` | the same for Enzyme: `differentiates_floats` is `within_autodiff()`, the same functions inactive |
 | `references/autodiff.md` | how to add a number type, the back-ends that differentiate floats, their gaps |
 

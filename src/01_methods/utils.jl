@@ -5,15 +5,6 @@ using FinancialToolbox
 # the extensions of Enzyme and Mooncake make it true in the code that they compile, and only there (#97).
 differentiates_floats(::Any) = false
 
-# The value of a number without its derivatives, every AD number type, zero derivative in reverse mode: the function of
-# FinancialToolbox (FinancialToolbox#81), except on the floats that Enzyme and Mooncake differentiate. Its identity on
-# floats is optimized away before their rule is looked for, by Enzyme on Julia 1.10 and 1.11 (#97) and by Mooncake at
-# second order (#96), and the derivative goes through, without an error.
-innermost_value(x) = PrimalValues.innermost_value(x)
-innermost_value(x::Base.IEEEFloat) = differentiates_floats(nothing) ? detached_value(x) : PrimalValues.innermost_value(x)
-# x itself, through an xor with a zero that the compiler cannot know: the call stays, with its rule in the extensions.
-const ZERO_BITS = Ref(0x0000000000000000)
-@noinline detached_value(x::T) where {T <: Base.IEEEFloat} = reinterpret(T, reinterpret(Unsigned, x) ⊻ (ZERO_BITS[] % Base.uinttype(T)))
 # Validation of the inputs (#58): explicit exceptions, never @assert, which throws a generic AssertionError (not to be told
 # apart from a bug) and may be disabled. DomainError for a value out of its domain (FinancialCalibrator turns it into an
 # infinite loss), ArgumentError for a misconfigured method, checked in its constructor so it fails before any pricing.
