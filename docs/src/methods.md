@@ -53,7 +53,7 @@ errors(price) = (value = price.value - exact.value, delta = price.epsilon1 - exa
 ```
 
 `PureLRM` on Black and Scholes is one integral against the density at maturity: with Gauss-Legendre it is exact up to
-rounding, and the Monte Carlo configuration only provides the seed.
+the quadrature error (rounding with 48 nodes), and the Monte Carlo configuration only provides the seed.
 
 ## Inner integrations
 
@@ -62,7 +62,7 @@ standardized variable of the last step. The integration is the second argument o
 
 | Inner integration | Constructor | Nodes | Laws |
 |:--|:--|:--|:--|
-| [`VibratoMonteCarloGaussLegendre`](@ref) | `VibratoMonteCarloGaussLegendre(Npoints = 48)` | Gauss-Legendre on ``[-8.5, 8.5 + σ]`` standard deviations, split at the strikes, `Npoints` per piece | Gaussian |
+| [`VibratoMonteCarloGaussLegendre`](@ref) | `VibratoMonteCarloGaussLegendre(Npoints = 32)` | Gauss-Legendre on ``[-8.5, 8.5 + σ]`` standard deviations, split at the strikes, `Npoints` per piece | Gaussian |
 | [`VibratoMonteCarloAnalytic`](@ref) | `VibratoMonteCarloAnalytic(Npoints = 200, x_min = -7.0, x_max = 7.0)` | uniform grid on ``[x_{min}, x_{max}]`` standard deviations | Gaussian and FFT density |
 | [`VibratoMonteCarloStandard`](@ref) | `VibratoMonteCarloStandard(Nsim_lrm = 200)` | Monte Carlo samples, new for every path: plain, antithetic or Sobol, as the `MonteCarloConfiguration` | Gaussian |
 | [`VibratoMonteCarlo.VibratoMonteCarloStratified`](@ref) (experimental) | `VibratoMonteCarlo.VibratoMonteCarloStratified(Nsim_lrm = 32, alpha = 0.5)` | one antithetic pair per stratum of the normal, new for every path, strata placed by the size of the scores | Gaussian, CPU |

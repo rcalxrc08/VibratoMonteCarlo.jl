@@ -94,16 +94,18 @@ end
 # (singular_points), with Npoints nodes per piece. Every piece has a smooth integrand, so the rule converges exponentially:
 # Gauss-Hermite instead converges slowly across the kink or the jump of the payoff.
 """
-    VibratoMonteCarloGaussLegendre(Npoints = 48)
+    VibratoMonteCarloGaussLegendre(Npoints = 32)
 
 Inner integration by Gauss-Legendre quadrature on `[-8.5, 8.5 + σ]` standard deviations, split at the singular points of
 the payoff (the strikes) with `Npoints` nodes on each piece. Every piece has a smooth integrand, so the rule converges
-exponentially: about 1e-14 per path. Gaussian inner laws only (Black and Scholes, Heston, `VibratoSaltando`, `PureLRM`
+exponentially. With the default 32 nodes the price is within 1e-10 of its converged value, and its first, second and third
+derivatives within 1e-8, 1e-6 and 1e-5 (relative), far below any Monte Carlo error; ask for 48 nodes for results down to
+rounding (about 1e-14 per path). Gaussian inner laws only (Black and Scholes, Heston, `VibratoSaltando`, `PureLRM`
 on Black and Scholes, American options on Black and Scholes).
 """
 struct VibratoMonteCarloGaussLegendre <: AbstractVibrato
     Npoints::Int
-    function VibratoMonteCarloGaussLegendre(Npoints::Int = 48)
+    function VibratoMonteCarloGaussLegendre(Npoints::Int = 32)
         check_argument(Npoints > 0, "number of integration points of VibratoMonteCarloGaussLegendre must be positive, got $Npoints")
         return new(Npoints)
     end

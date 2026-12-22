@@ -124,3 +124,14 @@ were set at the same time.
 - **Consequences:** `references/autodiff.md`; prices do not change; Julia 1.10 stays supported; a rule that must stop a
   derivative is tested at second order too (`test/hessians.jl`).
 - **Status:** active
+
+## D-012 (2026-12-22, #106) Gauss-Legendre: 32 nodes by default instead of 48
+
+- **Decision:** `VibratoMonteCarloGaussLegendre()` has 32 nodes per piece. The bridge of the American options keeps 48.
+- **Why:** 48 nodes reach rounding, which no Monte Carlo error needs, at about 1.5 times the cost. 24 nodes, the proposal of
+  #106, were enough at a relative RMSE of 1e-3 up to second order, but not at 1e-4 (14 of 318 second derivatives above it) nor on
+  third derivatives (20 of 318 above 1e-3). With 32 every case stays below 1e-5 up to third order.
+- **Consequences:** prices and derivatives with the default move below 1e-5 (relative), hence a minor release; a test that
+  compares down to rounding asks for 48 nodes. `references/inner_integration.md` has the table,
+  `bench/gauss_legendre_nodes.jl` reproduces it.
+- **Status:** active

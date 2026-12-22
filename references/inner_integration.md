@@ -56,12 +56,22 @@ All of this sits in `src/03_inner_integration/lrm.jl`:
   `FinancialFFT.density_values` and a broadcast of the integrand; the mean and std come from the FFT density
   (`FFTStepLaw`, built by `fft_step_law`). Outside the Chernoff range of the density its value is zero, floored at `eps`
   (`floor_density`).
-- `VibratoMonteCarloGaussLegendre` (exported, `Npoints = 48` per piece): Gauss–Legendre on `[-8.5, 8.5 + σ]` standard
+- `VibratoMonteCarloGaussLegendre` (exported, `Npoints = 32` per piece, 48 until 0.8.3, D-012): Gauss–Legendre on `[-8.5, 8.5 + σ]` standard
   deviations (`GAUSS_LEGENDRE_Z`; the `+ σ` covers the `e^{σz}` growth of a payoff linear in `S`), split at the payoff's
   singular points (`singular_points(option)`: `log K` for European, binary and American options, every strike for
-  smiles, none for other payoffs). Each piece is smooth, so it is exact to about 1e-14 (1e-10 for call volgas at `σ√τ` ≈
-  0.45), where Gauss–Hermite converges slowly across the kink or jump at the strike (13% of a binary's value per path
+  smiles, none for other payoffs). Each piece is smooth, so with 48 nodes it is exact to about 1e-14 (1e-10 for call volgas at `σ√τ` ≈
+  0.45; the default: table below), where Gauss–Hermite converges slowly across the kink or jump at the strike (13% of a binary's value per path
   with 200 nodes). It covers every `lrm_interface_vec!` caller, not the FFT density path (`lrm_interface_aug!`).
+  Worst relative error against 128 nodes on the same paths, by order of the derivative (`bench/gauss_legendre_nodes.jl`,
+  2026-12-22: six models, derivatives in `S0` or `σ`, call, binary and window, `T` 0.1-5, `σ` 0.1-0.5, 1284 cases; 12 left
+  out, Heston calls at orders 2 and 3, whose derivatives do not settle with any count):
+
+  | Order | 16 | 20 | 24 | 28 | 32 | 48 |
+  |:--|--:|--:|--:|--:|--:|--:|
+  | 0 | 8e-4 | 2e-5 | 3.5e-7 | 3e-9 | 2e-11 | 2e-14 |
+  | 1 | 4e-2 | 2e-3 | 4e-5 | 5e-7 | 5e-9 | 3e-9 |
+  | 2 | 2 | 4e-2 | 1.4e-3 | 2e-5 | 2e-7 | 9e-12 |
+  | 3 | 50 | 2 | 2.5e-2 | 2e-4 | 5e-6 | 3e-12 |
 - `VibratoMonteCarloGaussHermite`: Gauss–Hermite. It is not exported.
 - any host config × `VibratoMonteCarloStratified` (#103, experimental, not exported, `Nsim_lrm = 32`, `alpha = 0.5`,
   `profile = (1, 1, 1, 1)`): `cld(Nsim_lrm, 2)` strata of `|Z|`, one new sample in each per path, paired with its
@@ -101,8 +111,8 @@ plain, antithetic and Sobol; "any" adds the quadratures.
 - The gain on plain `Standard` at second order was checked on independent replications of the whole pricer: within a factor
   of about 2 of the prediction on most cases. **Not on Heston**, whose second derivatives have heavy tails (paths with a
   variance near zero): its order 2 numbers are not reliable for any rule.
-- On fixed counts `VibratoMonteCarloGaussLegendre()` pays for an accuracy that Monte Carlo cannot use: its default 48 nodes
-  take a median 1.8-3.1 times the time of the strata at 32, on the same table.
+- On fixed counts Gauss-Legendre with 48 nodes, its default then, paid for an accuracy that Monte Carlo cannot use: it
+  took a median 1.8-3.1 times the time of the strata at 32, on the same table.
 - Smiles take one pass per strike over the pairs: 2000 paths, hyper duals, 2 / 5 / 20 / 100 strikes 2.4 / 3.7 / 10 / 51 ms,
   antithetic `Standard` 3.3 / 5.2 / 15 / 70 ms at the same 32 evaluations.
 
