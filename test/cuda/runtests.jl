@@ -291,6 +291,17 @@ cpu(method = FinancialMonteCarlo.StandardMC(); n = 100_000, steps = 10) = MonteC
         @test hess[1, 1] ≈ heston_lrm([hyper_of(100.0), 0.2]).epsilon12 rtol = 1e-9
         @test hess[2, 2] ≈ heston_lrm([100.0, hyper_of(0.2)]).epsilon12 rtol = 1e-9
     end
+    # variance and confinter (#76) from paths on the device: on the host, as the prices, and within the Monte Carlo error of the
+    # host's (other draws: the variance of 100 000 paths within 2% observed)
+    @testset "error estimates, $name, $(nameof(typeof(sampling)))" for (name, model, method) in (("Black-Scholes", bs(100.0), mc -> Vibrato(mc, gl)), ("Kou, FFT density", kou(100.0), mc -> Vibrato(mc, VibratoMonteCarloAnalytic())), ("VG", var_gamma(100.0), mc -> VibratoSaltando(mc, gl))), sampling in (FinancialMonteCarlo.StandardMC(), FinancialMonteCarlo.AntitheticMC()), opt in (eu, smile)
+        device, host = variance(model..., rf, method(gpu(sampling)), opt), variance(model..., rf, method(cpu(sampling)), opt)
+        @test typeof(device) == typeof(host)
+        @test all(isapprox.(device, host; rtol = 0.05))
+        intervals = [confinter(model..., rf, method(config), opt) for config in (gpu(sampling), cpu(sampling))]
+        @test typeof(intervals[1]) == typeof(intervals[2])
+        overlap((a, b), (c, d)) = abs(a + b - c - d) < b - a + d - c
+        @test opt === smile ? all(overlap.(intervals...)) : overlap(intervals...)
+    end
     # A Float32 VG or NIG draws its subordinator in Float32 on the device too (#89): Float32 out, the Float64 price within the
     # Monte Carlo error (other draws)
     @testset "Float32 VibratoSaltando on the device, $(nameof(typeof(model64)))" for (model32, model64) in ((VarianceGammaProcess(0.2f0, -0.15f0, 0.2f0), VarianceGammaProcess(0.2, -0.15, 0.2)), (NormalInverseGaussianProcess(0.2f0, -0.1f0, 0.2f0), NormalInverseGaussianProcess(0.2, -0.1, 0.2))), sampling in (FinancialMonteCarlo.StandardMC(), FinancialMonteCarlo.AntitheticMC())
