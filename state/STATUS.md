@@ -5,9 +5,11 @@ an agent reads first._ Updated: 2026-12-22
 
 ## Current focus
 
+0.10.0 (2026-12-22, LocalRegistry): #76 (European methods), #83, #99 below.
+
 0.9.0 (2026-12-22, LocalRegistry): #103, #97, #96, #106 below, HyperDualNumbers 4.2, FinancialToolbox 0.8.10. GPU suite 149/149.
 
-#76 (2026-12-22, after 0.9.0): `variance` and `confinter` for the European methods that simulate paths, on the values that
+#76 (2026-12-22, 0.10.0): `variance` and `confinter` for the European methods that simulate paths, on the values that
 `pricer` averages (`reduce_paths`). Open: American options, `PureLRM` with random inner draws, the error of the Greeks.
 
 #103 (2026-12-22): `VibratoMonteCarloStratified`, score-adapted strata for the Gaussian inner integration, experimental and
@@ -21,7 +23,7 @@ rest) no longer drop the score terms (D-011). Mooncake's own Hessians are exact,
 Mooncake is not (`references/autodiff.md`). The value that stops the derivatives of floats is FinancialToolbox's from 0.8.10
 (FinancialToolbox#120): the copy of this package is gone; Enzyme inside a CUDA kernel is still wrong (FinancialToolbox#121).
 
-#83 (2026-12-22, after 0.9.0): the FFT density with an inner rule other than `VibratoMonteCarloAnalytic` throws an `ArgumentError`
+#83 (2026-12-22, 0.10.0): the FFT density with an inner rule other than `VibratoMonteCarloAnalytic` throws an `ArgumentError`
 before the paths (`check_fft_rule`). #33 closed: the mixtures and Bachelier throw one already (`unsupported_ito`).
 
 0.8.0 (2026-12-08, LocalRegistry): #89 (Float32 VG/NIG subordinator) and FinancialMonteCarlo 0.11 (compat floor;
@@ -67,7 +69,7 @@ passed, 4m46s).
 Previous release: 0.6.2 (2026-11-23): rate and dividend curves in every European method (#68), muladd (#62), log_gamma
 in Float32 (#70), ChainRulesCore dropped (#71), FinancialFFT 0.7, American pricer in the float type of the model.
 
-#99 (2026-12-22, D-014): the tests go through the public API, and the two host methods without a caller are deleted. Kept, for a
+#99 (2026-12-22, 0.10.0, D-014): the tests go through the public API, and the two host methods without a caller are deleted. Kept, for a
 `singular_points` that returns a vector: `segment_bounds`, `segment_starts`, `segment_ends` of a vector (`lrm.jl`).
 
 ## Active work
@@ -96,4 +98,4 @@ in Float32 (#70), ChainRulesCore dropped (#71), FinancialFFT 0.7, American price
 
 Notes of an active initiative go next to this file as `state/YYYY-MM-DD-<topic>.md`; when it ends, what stays true
 moves to `references/` or `references/decisions.md` and the note is deleted. Untracked today (none is included by the module):
-`fourier_greeks_method.md`, `examples/plot_implied_vol.jl`, `pluto/`, `src/deps/`.
+`fourier_greeks_method.md`, `examples/plot_implied_vol.jl`, `pluto/`.

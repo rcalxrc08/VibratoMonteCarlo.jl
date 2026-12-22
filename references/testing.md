@@ -81,7 +81,8 @@ about 4 min on an MX150.
   law within 1.2e-13 on values and 1.1e-12 on gammas, `PureLRM` against the host to 1e-9, a nested ForwardDiff Hessian
   of the FFT `Vibrato` against hyper duals, Kou and NIG against Lewis), the CURAND estimators against references
   (tolerances twice the worst of 6 seeds, VG and NIG with the device `G_T` among them), nested ForwardDiff on the device
-  against hyper duals, American options (`bridge_step` and `step_payoffs` against the host on the same paths and laws,
+  against hyper duals, `variance` and `confinter` from
+  device paths against the host's within the Monte Carlo error (#76), American options (`bridge_step` and `step_payoffs` against the host on the same paths and laws,
   the BS and Heston put against the host pricer, the Kou call without dividends against the European Lewis price) and
   `PureLRM` against the host (Black-Scholes 1e-15 with a quadrature, Heston through the FFT density 4.2e-10, with a
   nested ForwardDiff Hessian).

@@ -25,7 +25,7 @@ for this project (`kaimon.toml` pins the Julia); each contract's Verify table li
 Map: `src/VibratoMonteCarlo.jl` includes the stages in order, `01_methods` → `02_simulation` → `03_inner_integration` →
 `04_european` → `05_american`; `ext/` holds one extension per AD backend; `test/` the suite (`test/cuda/` the opt-in GPU
 tests); `docs/` the Documenter site; `bench/` a benchmark script run by hand; `examples/` the README examples, copied into
-`README.md` by `etc/readme.jl`; `etc/` also the logo. `src/deps/` and other untracked files are experiments, not package code (`references/workflows.md`).
+`README.md` by `etc/readme.jl`; `etc/` also the logo. Untracked files are experiments, not package code (`references/workflows.md`).
 
 Rules for every change (details in `references/conventions.md` and `references/autodiff.md`):
 

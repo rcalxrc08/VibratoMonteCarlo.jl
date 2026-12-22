@@ -53,6 +53,4 @@ release, widen its compat here and in `docs/`, `test/` and `test/cuda/`.
 
 ## Untracked and experimental files: not package code
 
-`src/VibratoMonteCarlo.jl` does not include the untracked experiments of `src/deps/` and `vibrato_path.jl` (when
-present). `examples/plot_implied_vol.jl`, `fourier_greeks_method.md` and `pluto/` are
-untracked notes. Don't wire them into the module, and don't delete them, unless asked.
+`examples/plot_implied_vol.jl`, `fourier_greeks_method.md` and `pluto/` are untracked notes. Don't wire them into the module, and don't delete them, unless asked.
