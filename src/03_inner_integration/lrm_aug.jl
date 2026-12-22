@@ -105,7 +105,6 @@ struct TabulatedNodes{X, V}
 end
 node_density(nodes::TabulatedNodes, i) = nodes.values[i]
 tabulate(nodes::AugNodes) = TabulatedNodes(nodes.x, map(i -> node_density(nodes, i), eachindex(nodes.x)))
-tabulate(nodes::TabulatedNodes) = nodes
 
 # The weighted sum of the integrand at the nodes, without an array of its values (#74).
 function trapezoid_sum(nodes, weights, centre, option)
