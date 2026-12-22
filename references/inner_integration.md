@@ -82,7 +82,29 @@ All of this sits in `src/03_inner_integration/lrm.jl`:
 - The rule takes the same uniforms with every sampling of the configuration (always in pairs). `CudaMode` is refused in the
   constructor of the method (`check_inner`). Under Mooncake `strata_survival` has a zero derivative.
 
-Measurements against the other rules at fixed global RMSE: `bench/stratified.jl` (#103).
+Time of another rule over the time of the strata (`α = 0.5`) at relative RMSE 1e-3, each rule at its best inner count
+(`bench/stratified.jl`, 2026-12-22, Julia 1.13; Black-Scholes, Heston, Merton, Kou, VG, NIG × derivatives in `S0` or `σ`,
+hyper duals): median [worst, best] over the 12 cases, above 1 the strata win. "Random" is `Standard` with the best of
+plain, antithetic and Sobol; "any" adds the quadratures.
+
+| Payoff | Order | against random | against any |
+|:--|:--|:--|:--|
+| call | 0 / 1 / 2 | 1.13 [0.81, 2.7] / 1.48 [1.08, 3.2] / 3.61 [1.06, 20.8] | 1.01 [0.31, 1.2] / 1.05 [0.36, 1.6] / 0.36 [0.03, 1.1] |
+| binary | 0 / 1 / 2 | 1.10 [0.73, 1.7] / 1.69 [1.10, 2.2] / 1.82 [1.29, 4.6] | 1.03 [0.69, 1.2] / 1.10 [0.77, 1.8] / 0.72 [0.24, 1.4] |
+| window, known jumps | 0 / 1 / 2 | 1.24 [1.03, 1.8] / 1.32 [0.99, 2.9] / 2.35 [1.21, 12.1] | 0.74 [0.28, 1.3] / 1.09 [0.32, 1.6] / 0.97 [0.09, 1.7] |
+| window, unknown jumps | 0 / 1 / 2 | 1.18 [0.82, 1.4] / 1.20 [0.83, 2.9] / 2.35 [1.11, 11.7] | the same: no quadrature reaches the target |
+
+- Worth it for second derivatives of payoffs whose jumps the package does not know. With known jumps a quadrature wins at
+  second order, above all on VG and NIG.
+- The best inner count goes from 2 to 512 with the model and the order. At the default 32 the strata against the random
+  rules *at their best count* are at 0.59-0.90 (order 0), 0.96-1.02 (order 1) and 1.27-1.62 (order 2, medians).
+- The gain on plain `Standard` at second order was checked on independent replications of the whole pricer: within a factor
+  of about 2 of the prediction on most cases. **Not on Heston**, whose second derivatives have heavy tails (paths with a
+  variance near zero): its order 2 numbers are not reliable for any rule.
+- On fixed counts `VibratoMonteCarloGaussLegendre()` pays for an accuracy that Monte Carlo cannot use: its default 48 nodes
+  take a median 1.8-3.1 times the time of the strata at 32, on the same table.
+- Smiles take one pass per strike over the pairs: 2000 paths, hyper duals, 2 / 5 / 20 / 100 strikes 2.4 / 3.7 / 10 / 51 ms,
+  antithetic `Standard` 3.3 / 5.2 / 15 / 70 ms at the same 32 evaluations.
 
 ## Smiles and inference
 

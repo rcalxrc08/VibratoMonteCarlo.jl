@@ -1,9 +1,13 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth, this file is the index
-an agent reads first._ Updated: 2026-12-13
+an agent reads first._ Updated: 2026-12-22
 
 ## Current focus
+
+#103 (2026-12-22): `VibratoMonteCarloStratified`, score-adapted strata for the Gaussian inner integration, experimental and
+not exported (D-010). Open: a rule for its best inner count, which goes from 2 to 512; the GPU; the default node count of
+Gauss-Legendre (48, where 8-16 are enough at Monte Carlo accuracy).
 
 0.8.0 (2026-12-08, LocalRegistry): #89 (Float32 VG/NIG subordinator) and FinancialMonteCarlo 0.11 (compat floor;
 its #67 changes the StandardMC jump stream of Kou and Merton).

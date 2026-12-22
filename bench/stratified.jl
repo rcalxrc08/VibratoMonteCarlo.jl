@@ -40,9 +40,7 @@ VMC.lrm_paths(mu, sigma, args, mcBaseData, inner::Capture) = (inner.law[] = (mu,
 const plain, anti, sobol = FinancialMonteCarlo.StandardMC(), FinancialMonteCarlo.AntitheticMC(), FinancialMonteCarlo.SobolMC()
 const E = (2, 4, 8, 16, 32, 64, 128, 256, 512)
 # rule, family, evaluations per path (per piece for Gauss-Legendre), inner integration, sampling of the inner samples
-const rules = vcat([("MC", "random", n, VibratoMonteCarloStandard(n), plain) for n in E], [("antithetic", "random", n, VibratoMonteCarloStandard(n ÷ 2), anti) for n in E], [("Sobol", "random", n, VibratoMonteCarloStandard(n), sobol) for n in E],
-    [("stratified $alpha", "stratified", n, Stratified(n, alpha), plain) for alpha in (0.0, 0.5, 1.0) for n in E],
-    [("Gauss-Legendre", "quadrature", n, VibratoMonteCarloGaussLegendre(n), plain) for n in (4, 6, 8, 10, 12, 16, 24, 32, 48)], [("Gauss-Hermite", "quadrature", n, VMC.VibratoMonteCarloGaussHermite(n), plain) for n in (8, 16, 32, 64, 128)], [("trapezoid", "quadrature", n, VibratoMonteCarloAnalytic(n), plain) for n in (8, 16, 24, 32, 64, 128, 256)])
+const rules = vcat([("MC", "random", n, VibratoMonteCarloStandard(n), plain) for n in E], [("antithetic", "random", n, VibratoMonteCarloStandard(n ÷ 2), anti) for n in E], [("Sobol", "random", n, VibratoMonteCarloStandard(n), sobol) for n in E], [("stratified $alpha", "stratified", n, Stratified(n, alpha), plain) for alpha in (0.0, 0.5, 1.0) for n in E], [("Gauss-Legendre", "quadrature", n, VibratoMonteCarloGaussLegendre(n), plain) for n in (4, 6, 8, 10, 12, 16, 24, 32, 48)], [("Gauss-Hermite", "quadrature", n, VMC.VibratoMonteCarloGaussHermite(n), plain) for n in (8, 16, 32, 64, 128)], [("trapezoid", "quadrature", n, VibratoMonteCarloAnalytic(n), plain) for n in (8, 16, 24, 32, 64, 128, 256)])
 
 order(x::Hyper, q) = (x.value, x.epsilon1, x.epsilon12)[q+1]
 inner_values(mu, sigma, option, inner, s; seed = 7) = (mc = MonteCarloConfiguration(2, 1; sampling = s, seed = seed); VMC.lrm_paths(mu, sigma, VMC.LRMInterfaceArguments(VMC.init_lrm_vec(inner, mc, mu), option), mc, inner))
@@ -56,7 +54,7 @@ function study(option; N = 4000, repeats = 3, rel_rmse = 1e-3)
     exact = inner_values(mu, sigma, exact_option(option), VibratoMonteCarloGaussLegendre(64), plain)
     rows = []
     for (rule, family, n, inner, s) in rules
-        values = [inner_values(mu, sigma, option, inner, s; seed = seed) for seed = 1:(family == "quadrature" ? 1 : repeats)]
+        values = [inner_values(mu, sigma, option, inner, s; seed = seed) for seed = 1:(family=="quadrature" ? 1 : repeats)]
         # the cost of the rule on the captured law plus the outer simulation: only the inner samples use the sampling s
         cost = outer + best_time(() -> inner_values(mu, sigma, option, inner, s)) / N
         for q = 0:2

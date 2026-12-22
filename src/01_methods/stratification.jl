@@ -12,8 +12,8 @@ The strata have equal mass under the density `2φ(t) ((1 - alpha) + alpha g(t) /
 `g(t) = Σₖ profile[k] |Heₖ(t)| / √(k!)` follows the size of the scores of order `k`: `alpha = 0` gives strata of equal
 probability, the best for values, `alpha = 1` the best for second and higher derivatives. The strata change only the variance.
 
-For payoffs with known singular points (European and binary options) `VibratoMonteCarloGaussLegendre` is exact and as fast:
-this rule is for payoffs without a `singular_points` method, and in place of `VibratoMonteCarloStandard`.
+For payoffs with known singular points (European and binary options) prefer `VibratoMonteCarloGaussLegendre`: this rule is
+for the second derivatives of payoffs without a `singular_points` method, in place of `VibratoMonteCarloStandard`.
 """
 struct VibratoMonteCarloStratified{P} <: AbstractVibrato
     Nsim_lrm::Int

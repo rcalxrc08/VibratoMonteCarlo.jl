@@ -28,13 +28,17 @@ function lrm_interface_vec!(mu, sigma, received_args::LRMInterfaceArguments{<:An
     prices, weights = smile_node_terms(node_points(map(x_j -> x_j * sqrt2, x), mu, sigma), mu, sigma, log(sigma))
     return smile_node_sums(prices, weights, w, mu, received_args.option) ./ sqrtπ
 end
-# the samples of the path once for the smile (#103), the reflected ones after them, with the same weights
+# the samples of the path once for the smile (#103), each pair with its weight, as inner_mean on antithetic pairs
 function lrm_interface_vec!(mu, sigma, received_args::LRMInterfaceArguments{<:Any, <:FinancialMonteCarlo.AbstractSmile}, mcBaseData, ::VibratoMonteCarloStratified)
     z, w = stratified_samples!(received_args.Z, mcBaseData)
     log_sigma = log(sigma)
     prices_p, weights_p = smile_node_terms(node_points(z, mu, sigma), mu, sigma, log_sigma)
     prices_m, weights_m = smile_node_terms(node_points(map(-, z), mu, sigma), mu, sigma, log_sigma)
-    return smile_node_sums(prices_p, weights_p, w, mu, received_args.option) .+ smile_node_sums(prices_m, weights_m, w, mu, received_args.option)
+    v_mu = innermost_value(mu)
+    return map_strikes(received_args.option) do strike
+        baseline = payout_f(v_mu, strike)
+        return sum(i -> w[i] * (smile_term(prices_p[i], weights_p[i], strike, baseline) + smile_term(prices_m[i], weights_m[i], strike, baseline)), eachindex(z, w))
+    end
 end
 
 function pricer(mcProcess::BlackScholesProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::Vibrato, eu_opt_::EuropeanLike)
