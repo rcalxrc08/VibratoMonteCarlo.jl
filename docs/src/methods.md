@@ -16,8 +16,9 @@ integration of the last step:
 <a href="#Choosing-a-method"><b>02</b>Choosing a method</a>
 <a href="#Smiles"><b>03</b>Smiles</a>
 <a href="#Error-estimates"><b>04</b>Error estimates</a>
-<a href="#American-options"><b>05</b>American options</a>
-<a href="#Limits"><b>06</b>Limits</a>
+<a href="#Plans"><b>05</b>Plans</a>
+<a href="#American-options"><b>06</b>American options</a>
+<a href="#Limits"><b>07</b>Limits</a>
 </nav>
 </div>
 ```
@@ -126,6 +127,21 @@ vibrato = Vibrato(mc, VibratoMonteCarloGaussLegendre())
 The interval covers the Monte Carlo noise only, at 99% by default, not the error of a quadrature nor the bias of the time
 steps on Heston. With `SobolMC` the points are not independent, so it is not an error estimate. `PureLRM`, which simulates
 no paths, American options, and inputs that carry derivatives throw an error.
+
+## Plans
+
+The pricing plans of FinancialMonteCarlo.jl take these methods too: `init` sets a method up for a model and a market,
+`solve` prices, `with_model` and `with_market` move the plan, with any AD number:
+
+```@example methods
+plan = init(vibrato, BlackScholesProcess(σ), flat, zero_rate)
+spot(S0) = with_market(plan, Underlying(S0, d), zero_rate)
+greeks = solve(spot(hyper(100.0, 1.0, 1.0, 0.0)), option)
+(price = solve(plan, option), delta = greeks.epsilon1, gamma = greeks.epsilon12, higher_volatility = solve(with_model(plan, BlackScholesProcess(σ + 0.05)), option))
+```
+
+The prices and the derivatives are those of `pricer`, bit for bit, and so is the cost: a plan of these methods keeps no
+paths yet.
 
 ## American options
 

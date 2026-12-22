@@ -162,3 +162,12 @@ were set at the same time.
   functions that were never compiled, and showed 99.9% instead of 87%. The rest is `CudaMode` code, but for one-line methods folded
   at compile time and the `segment_*` methods of vectors, kept for a `singular_points` that returns one.
 - **Status:** active
+
+## D-015 (2026-12-22, rcalxrc08/FinancialMonteCarlo.jl#94) Pricing plans through the generic one, for now
+
+- **Decision:** the methods have no `plan_structure` of their own: `solve(plan, payoff)` is `pricer`, and `test/plans.jl` checks
+  the prices and the derivatives. No code here, the compat floor of FinancialMonteCarlo goes to 0.12.2.
+- **Why:** the author's choice: one interface for every method now, the savings later. What could be kept (the normals of the
+  outer paths, the paths of a fixed model, the density of the last step) differs per method and holds the memory of the paths.
+- **Consequences:** a plan costs what `pricer` does. The specialised plans are #114.
+- **Status:** active

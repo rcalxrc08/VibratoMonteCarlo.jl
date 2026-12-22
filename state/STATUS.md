@@ -5,6 +5,10 @@ an agent reads first._ Updated: 2026-12-22
 
 ## Current focus
 
+Branch `claude/ecstatic-einstein-pxb4xu` (2026-12-22, for review, 0.10.1): FinancialMonteCarlo's pricing plans (its #94)
+tested and documented with these methods, through the generic plan (D-015). Needs FinancialMonteCarlo 0.12.2 and
+FinancialFFT 0.11.2 released first. Specialised plans, that keep the paths or the density of the last step: #114.
+
 0.10.0 (2026-12-22, LocalRegistry): #76 (European methods), #83, #99 below.
 
 0.9.0 (2026-12-22, LocalRegistry): #103, #97, #96, #106 below, HyperDualNumbers 4.2, FinancialToolbox 0.8.10. GPU suite 149/149.
