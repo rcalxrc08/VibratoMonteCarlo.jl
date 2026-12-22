@@ -1,4 +1,4 @@
-function pricer(mcProcess::FinancialMonteCarlo.FiniteActivityProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::VibratoSaltando, eu_opt_::EuropeanLike)
+function reduce_paths(reduction::F, mcProcess::FinancialMonteCarlo.FiniteActivityProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::VibratoSaltando, eu_opt_::EuropeanLike) where {F}
     # the single options of a smile are built on the host, in every mode: its strikes come to the host first
     eu_opt = FinancialMonteCarlo.to_mode(eu_opt_, FinancialMonteCarlo.SerialMode())
     mcBaseData, vb_mc = method.mc, method.vb_mc
@@ -16,12 +16,10 @@ function pricer(mcProcess::FinancialMonteCarlo.FiniteActivityProcess, und::Finan
     Z = init_lrm_vec(vb_mc, mcBaseData, mu_jump)
     args = LRMInterfaceArguments(Z, eu_opt)
     sigma_jump = @. σ * sqrt(T - T_jump)
-    result = path_mean(lrm_paths(mu_jump, sigma_jump, args, mcBaseData, vb_mc)) * discount_factor(r, T)
-
-    return result
+    return reduction(lrm_paths(mu_jump, sigma_jump, args, mcBaseData, vb_mc), true, discount_factor(r, T))
 end
 
-function pricer(mcProcess::FinancialMonteCarlo.InfiniteActivityProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::VibratoSaltando, eu_opt_::EuropeanLike)
+function reduce_paths(reduction::F, mcProcess::FinancialMonteCarlo.InfiniteActivityProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::VibratoSaltando, eu_opt_::EuropeanLike) where {F}
     # the single options of a smile are built on the host, in every mode: its strikes come to the host first
     eu_opt = FinancialMonteCarlo.to_mode(eu_opt_, FinancialMonteCarlo.SerialMode())
     # X is a Brownian motion subordinated to G: X_T = log(S0) + drift_rn * T + θ * G_T + σ * W(G_T).
@@ -43,11 +41,10 @@ function pricer(mcProcess::FinancialMonteCarlo.InfiniteActivityProcess, und::Fin
     Z = init_lrm_vec(vb_mc, mcBaseData, mu_jump)
     args = LRMInterfaceArguments(Z, eu_opt)
     discount = discount_factor(r, T)
-    result = subordinator_mean(lrm_paths(mu_jump, sigma_jump, args, mcBaseData, vb_mc) .* discount, weight)
-    return result
+    return reduction(lrm_paths(mu_jump, sigma_jump, args, mcBaseData, vb_mc) .* discount, weight)
 end
 
-function pricer(mcProcess::FinancialMonteCarlo.FiniteActivityProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::ConditionalSaltando, eu_opt::Union{EuropeanOption, BinaryEuropeanOption})
+function reduce_paths(reduction::F, mcProcess::FinancialMonteCarlo.FiniteActivityProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::ConditionalSaltando, eu_opt::Union{EuropeanOption, BinaryEuropeanOption}) where {F}
     mcBaseData = method.mc
     seed_paths!(mcBaseData)
     r = rfCurve.r
@@ -61,11 +58,10 @@ function pricer(mcProcess::FinancialMonteCarlo.FiniteActivityProcess, und::Finan
     # The jump part of the drift correction, paid as a dividend yield by the diffusion after the last jump.
     drift_rn = drift_correction(mcProcess) - σ^2 / 2
     # the step from T_jump to T is Black-Scholes with the mean rates of the step, per path (#68)
-    result = mean(@. analytic_pricer(S_jump, eu_opt, mean_rate($(Ref(r)), T_jump, T), T, T_jump, σ, mean_rate($(Ref(d)), T_jump, T), drift_rn) * discount_factor($(Ref(r)), T_jump))
-    return result
+    return reduction((@. analytic_pricer(S_jump, eu_opt, mean_rate($(Ref(r)), T_jump, T), T, T_jump, σ, mean_rate($(Ref(d)), T_jump, T), drift_rn) * discount_factor($(Ref(r)), T_jump)), true)
 end
 
-function pricer(mcProcess::FinancialMonteCarlo.InfiniteActivityProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::ConditionalSaltando, eu_opt::Union{EuropeanOption, BinaryEuropeanOption})
+function reduce_paths(reduction::F, mcProcess::FinancialMonteCarlo.InfiniteActivityProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::ConditionalSaltando, eu_opt::Union{EuropeanOption, BinaryEuropeanOption}) where {F}
     # Given G_T the price is Black-Scholes with total variance σ² * G_T and mean of log(S_T) as in VibratoSaltando,
     # on the same subordinator draws: σ * sqrt(G_T / T) is the volatility over T, the rest of the drift is a dividend yield.
     mcBaseData = method.mc
@@ -81,6 +77,5 @@ function pricer(mcProcess::FinancialMonteCarlo.InfiniteActivityProcess, und::Fin
     sigma_T = @. σ * sqrt(G_T / T)
     drift_rn = @muladd @. ψ - (θ + σ^2 / 2) * G_T / T
     r_T, d_T = mean_rate(r, zero(T), T), mean_rate(d, zero(T), T)
-    result = subordinator_mean((@. analytic_pricer(S0, eu_opt, r_T, T, 0, sigma_T, d_T, drift_rn)), weight)
-    return result
+    return reduction((@. analytic_pricer(S0, eu_opt, r_T, T, 0, sigma_T, d_T, drift_rn)), weight)
 end

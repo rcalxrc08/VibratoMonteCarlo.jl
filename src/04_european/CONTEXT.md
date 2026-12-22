@@ -9,6 +9,7 @@
 | `vibrato.jl` | `Vibrato` on Black–Scholes, Heston, other processes (FFT density), an `ArgumentError` for the other `ItoProcess`es (#99); `Conditional`; `LRMInterfaceArguments` |
 | `pure_lrm.jl` | `PureLRM`: Gaussian density at maturity, or the FFT one (`pure_lrm_fft`, Heston and Lévy) |
 | `vibrato_saltando.jl` | `VibratoSaltando` and `ConditionalSaltando`: after the last jump (Kou, Merton), given `G_T` (VG, NIG) |
+| `error_estimates.jl` | `variance` and `confinter` of the methods that simulate paths (#76) |
 | `references/european.md` | what each method conditions on, supported derivatives |
 | `references/public_api.md` | dispatch on `EuropeanLike`, unsupported payoffs |
 | `references/method_limits.md` | accuracy measured against Lewis |
@@ -19,12 +20,15 @@
 - A pricer: `set_seed!`, smile to the host, simulate (stage 02), integrate the last step (stage 03), mean over the
   paths, discount with `discount_factor(r, T)` (`exp(-r * T)` for a number, the integral of a curve, #68).
 - Drifts from `drift_correction`, never by hand; closed forms from FinancialToolbox.
+- A method that averages over paths defines `reduce_paths`, not `pricer`: it calls the reduction that it receives
+  with the value of each path, its weight and its discount, and the price and its error estimate are two reductions (#76). `PureLRM` defines `pricer`.
 - Every pricer must stay inferred (`test/quality.jl`).
 
 ## Outputs
 
-`pricer(process, rfCurve, method, option)`: a price (a vector for a smile) carrying the derivatives of the inputs.
-Checked by `test/vibrato_models.jl`, `test/levy.jl`, `test/conditional.jl`, `test/smiles.jl`, `test/forwarddiff.jl`,
+`pricer(process, rfCurve, method, option)`: a price (a vector for a smile) carrying the derivatives of the inputs;
+`variance` and `confinter`, plain numbers.
+Checked by `test/vibrato_models.jl`, `test/levy.jl`, `test/conditional.jl`, `test/smiles.jl`, `test/error_estimates.jl`, `test/forwarddiff.jl`,
 `test/mooncake.jl`, `test/check/accuracy.jl` (opt-in).
 
 ## Verify (Kaimon)

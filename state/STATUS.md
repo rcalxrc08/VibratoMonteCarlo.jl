@@ -7,6 +7,9 @@ an agent reads first._ Updated: 2026-12-22
 
 0.9.0 (2026-12-22, LocalRegistry): #103, #97, #96, #106 below, HyperDualNumbers 4.2, FinancialToolbox 0.8.10. GPU suite 149/149.
 
+#76 (2026-12-22, after 0.9.0): `variance` and `confinter` for the European methods that simulate paths, on the values that
+`pricer` averages (`reduce_paths`). Open: American options, `PureLRM` with random inner draws, the error of the Greeks.
+
 #103 (2026-12-22): `VibratoMonteCarloStratified`, score-adapted strata for the Gaussian inner integration, experimental and
 not exported (D-010). Open: a rule for its best inner count, which goes from 2 to 512; the GPU.
 

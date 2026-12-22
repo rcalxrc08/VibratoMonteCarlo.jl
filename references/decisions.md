@@ -139,3 +139,14 @@ were set at the same time.
   compares down to rounding asks for 48 nodes. `references/inner_integration.md` has the table,
   `bench/gauss_legendre_nodes.jl` reproduces it.
 - **Status:** active
+
+## D-013 (2026-12-22, #76) Error estimates of the price only, on the values of the paths
+
+- **Decision:** the methods that simulate paths define `reduce_paths(reduction, …)`; `pricer`, `variance` and `confinter` are reductions.
+  `variance` and `confinter` throw an `ArgumentError` for `PureLRM`, American options and inputs with derivatives.
+- **Why:** one simulation code for the price and its error. The number of a case without an estimate would look like one: `PureLRM`
+  has no paths, and the derivative of a variance through the score weights is wrong. `SobolMC` returns a number, documented as
+  no error estimate, because FinancialMonteCarlo's own functions do.
+- **Consequences:** prices and derivatives are bit for bit the same (900 cases, 2026-12-22); the error of a Greek, from the
+  partials of the same values, is not done.
+- **Status:** active
