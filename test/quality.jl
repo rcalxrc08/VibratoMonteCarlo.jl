@@ -45,6 +45,7 @@ end
     for model in (BachelierProcess(20.0), LogNormalMixture((0.2, 0.3), (0.6,))), method in (Vibrato(MonteCarloConfiguration(10, 2), VibratoMonteCarloGaussLegendre()), PureLRM(MonteCarloConfiguration(10, 2), VibratoMonteCarloGaussLegendre()))
         @test_throws ArgumentError pricer(model, Underlying(100.0, 0.01), ZeroRate(0.02), method, EuropeanOption(1.0, 100.0))
     end
+    @test_throws ArgumentError pricer(BachelierProcess(20.0), Underlying(100.0, 0.01), ZeroRate(0.02), Vibrato(MonteCarloConfiguration(10, 2), VibratoMonteCarloGaussLegendre()), AmericanOption(1.0, 100.0))
     model = HestonProcess(0.2, 0.2, 0.0, 0.2, 0.2, 0.2)
     # the FFT density takes one inner rule: a clear error before the paths, not a MethodError after them (#83)
     fft_cases = [(KouProcess(0.2, 5.0, 0.3, 30.0, 20.0), Vibrato, EuropeanOption(1.0, 100.0)), (KouProcess(0.2, 5.0, 0.3, 30.0, 20.0), PureLRM, EuropeanOption(1.0, 100.0)), (model, PureLRM, EuropeanOption(1.0, 100.0)), (KouProcess(0.2, 5.0, 0.3, 30.0, 20.0), Vibrato, AmericanOption(1.0, 100.0))]
@@ -52,8 +53,9 @@ end
         @test_throws "VibratoMonteCarloAnalytic" pricer(process, Underlying(100.0, 0.01), ZeroRate(0.02), method(MonteCarloConfiguration(10, 2), rule), option)
         @test_throws ArgumentError pricer(process, Underlying(100.0, 0.01), ZeroRate(0.02), method(MonteCarloConfiguration(10, 2), rule), option)
     end
-    for mc in (MonteCarloConfiguration(10, 2), MonteCarloConfiguration(10, 2; sampling = FinancialMonteCarlo.AntitheticMC()), MonteCarloConfiguration(10, 2; sampling = FinancialMonteCarlo.SobolMC()))
-        @test_throws DomainError VibratoMonteCarlo.simulate_with_vol(model, Underlying(100.0, 0.0), ZeroRate(0.01), mc, -1.0)
+    # one time step: no path before the last step to simulate
+    for mc in (MonteCarloConfiguration(10, 1), MonteCarloConfiguration(10, 1; sampling = FinancialMonteCarlo.AntitheticMC()), MonteCarloConfiguration(10, 1; sampling = FinancialMonteCarlo.SobolMC()))
+        @test_throws DomainError pricer(model, Underlying(100.0, 0.0), ZeroRate(0.01), Vibrato(mc, VibratoMonteCarloGaussLegendre()), EuropeanOption(1.0, 100.0))
     end
 end
 
@@ -79,12 +81,9 @@ end
         @test pricer(model, und, rf32, method, AmericanOption(1.0f0, 105.0f0, false)) isa Float32
     end
     # the log density of G_T, which weights the derivatives over κ and T of VG and NIG (#70)
-    @testset "log_gamma and the subordinator log density" begin
-        @test VibratoMonteCarlo.log_gamma(0.5f0) isa Float32
-        @test VibratoMonteCarlo.log_gamma(0.5f0) ≈ log(Float32(π)) / 2
-        @test VibratoMonteCarlo.log_gamma(20.0f0) isa Float32
-        @testset "$(nameof(typeof(model)))" for model in (VarianceGammaProcess(0.2f0, -0.1f0, 0.2f0), NormalInverseGaussianProcess(0.2f0, -0.1f0, 0.2f0))
-            @test @inferred(VibratoMonteCarlo.subordinator_log_density(model, 0.8f0, 1.0f0, model.κ)) isa Float32
-        end
+    @testset "derivatives over κ and T, $(nameof(Model))" for Model in (VarianceGammaProcess, NormalInverseGaussianProcess)
+        price(κ, T) = pricer(Model(0.2f0, -0.1f0, κ), und, rf32, VibratoMonteCarlo.ConditionalSaltando(mc), EuropeanOption(T, 105.0f0))
+        @test ForwardDiff.derivative(κ -> price(κ, 1.0f0), 0.2f0) isa Float32
+        @test ForwardDiff.derivative(T -> price(0.2f0, T), 1.0f0) isa Float32
     end
 end

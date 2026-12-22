@@ -27,6 +27,12 @@
         end
     end
 
+    # with derivatives the FFT density of a path is tabulated once for the smile (#74, #79)
+    @testset "derivatives, FFT density" begin
+        vega(opt) = ForwardDiff.derivative(x -> pricer(kou(x, S0, d)..., rfCurve, Vibrato(MonteCarloConfiguration(200, 2), analytic), opt), σ)
+        @test vega(eu_smile) ≈ vega.(eu_opts) rtol = 1e-8
+    end
+
     @testset "against the closed form, with derivatives" begin
         @test pricer(bs, und, rfCurve, PureLRM(mc, gl), bin_smile) ≈ blsbin.(S0, K, r, T, σ, d, isCall) rtol = 1e-9
         delta_smile = ForwardDiff.derivative(x -> pricer(BlackScholesProcess(σ), Underlying(x, d), rfCurve, PureLRM(mc, gl), eu_smile), S0)
