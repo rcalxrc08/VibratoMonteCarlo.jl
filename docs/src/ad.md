@@ -60,8 +60,18 @@ ratio weights of every order. An extension implements the value ``\mathrm{v}`` f
 Mooncake differentiates the plain `Float64` call instead: its extension makes ``\mathrm{v}`` a constant for
 differentiation and gives ``m`` its exponential form. Reverse mode works on the Gaussian methods and on `VibratoSaltando`
 (with ``\kappa`` and ``T``); the FFT `Vibrato` works in forward mode, with `Mooncake.Config(enable_nfwd = false)`. The
-first call compiles for minutes, so for few inputs ForwardDiff is the better choice. Hessians, forward over reverse, work on
-`PureLRM` and on `VibratoSaltando` on VG, from Julia 1.11; on the methods that simulate Brownian paths Mooncake throws an error.
+first call compiles for minutes, so for few inputs ForwardDiff is the better choice. For Hessians call Mooncake itself:
+
+```julia
+using Mooncake
+cache = Mooncake.prepare_hessian_cache(price, [100.0, 0.2])
+value, gradient, hessian = Mooncake.value_gradient_and_hessian!!(cache, price, [100.0, 0.2])
+```
+
+They match ForwardDiff on `PureLRM`, `Vibrato` and American options on Black-Scholes and on `VibratoSaltando` on VG, the
+cases checked; on the FFT `Vibrato` they throw an error. Avoid
+`DifferentiationInterface.hessian` with Mooncake: version 0.7 differentiates the gradient instead, which fails on the
+methods that simulate Brownian paths.
 
 Enzyme differentiates the `Float64` call too, in forward and in reverse mode, Hessians (forward over reverse) included. Its
 error about runtime activity, frequent on Julia 1.10 and 1.11, goes away with `Enzyme.set_runtime_activity`:

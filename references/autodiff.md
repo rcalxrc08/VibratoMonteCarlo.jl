@@ -34,7 +34,8 @@ a binary), and `carries_derivatives(::AbstractFloat) = false` the weight of `κ`
   call that is never inlined and is opaque to LLVM, with a zero-derivative rule in each of its extensions (its D-016,
   FinancialToolbox#120). A rule on the identity alone is lost once it is inlined, and the derivative goes through, **without an error**.
   Measured 2026-12-21: Enzyme on Julia 1.10 and 1.11 (not 1.13) gave the derivative 1 for `exp(x - innermost_value(x)) x` at 3,
-  exact 4, and Mooncake forward over reverse (Hessians) a zero second derivative of `v_mod` on every Julia. A rule on a
+  exact 4, and Mooncake a zero second derivative of `v_mod` on every Julia when its gradient is differentiated from outside
+  (DifferentiationInterface, below), not in its own Hessians. A rule on a
   function that returns its argument is not safe. Not fixed for Enzyme inside a CUDA kernel (FinancialToolbox#121).
 - A new function that draws or builds nodes from values gets a zero-derivative rule in the three places
   (`VibratoMonteCarloMooncakeExt`, `VibratoMonteCarloEnzymeCoreExt`, `src/03_inner_integration/chain_rules.jl`).
@@ -52,13 +53,18 @@ a binary), and `carries_derivatives(::AbstractFloat) = false` the weight of `κ`
 - Known gaps: forward mode on arrays of options, since removed, did not finish in 2 h (reverse worked), smiles were not
   measured, reverse and Hessians of `Vibrato` on American options on Lévy and Hessians of the FFT `Vibrato` failed on
   `copy(::TwicePrecision)` in Interpolations (forward worked), measured before the switch to FinancialFFT 0.4 and not
-  measured again, the Hessian with `VibratoMonteCarloStandard` fails.
+  measured again. The Hessian of the FFT `Vibrato` on Kou still throws (2026-12-22: no forward rule for the foreigncall
+  `jl_gc_disable_finalizers_internal`).
 - The first call compiles for 2-30 min on each case, so ForwardDiff stays the better choice for few parameters.
 
-- Hessians, forward over reverse (`DifferentiationInterface.hessian` with `SecondOrder(AutoMooncakeForward, AutoMooncake)`,
-  #96): exact on `PureLRM` and on `VibratoSaltando` on VG with `κ` and `T`. `init_lrm_vec`, `draw_subordinator` and
-  `set_seed!` have rules for it. Julia 1.11 at least: on 1.10 Mooncake throws on `log` at second order. The methods that simulate Brownian paths fail with an error: Mooncake 0.5.78 has no forward
-  rule for the `memmove` in the pullback of its own `randn!` rule (`@test_broken` in `test/hessians.jl`).
+- **Hessians (#96): `Mooncake.prepare_hessian_cache` and `value_gradient_and_hessian!!`.** Exact against ForwardDiff (1e-15,
+  Mooncake 0.5.78, 2026-12-22) on `PureLRM`, `Vibrato` on Black-Scholes (Gauss-Legendre and `Standard`), American options on
+  Black-Scholes and `VibratoSaltando` on VG with `κ` and `T`; the three of `test/hessians.jl` on Julia 1.10, 1.11 and 1.13.
+- Not `DifferentiationInterface.hessian` with `SecondOrder(AutoMooncakeForward, AutoMooncake)`: DifferentiationInterface
+  0.7.22 has the code that calls Mooncake's Hessians, commented out, and differentiates the gradient itself. By then the
+  rules are inlined and may be lost: the paths fail with an error (`memmove`, in the pullback of `randn!`), so does `log` on
+  Julia 1.10, and a rule on an inlined identity is lost **without an error**. FinancialToolbox 0.8.10 and the rules of
+  `init_lrm_vec`, `draw_subordinator` and `set_seed!` make it exact on `PureLRM` and VG from Julia 1.11.
 
 ## Enzyme (#97)
 

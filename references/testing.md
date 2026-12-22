@@ -54,7 +54,8 @@ about 4 min on an MX150.
   `T`), the FFT `PureLRM` and the American put, and two Hessians. About 3 min, all of it compilation.
 - `zygote.jl` (#97): `PureLRM` on every inner rule, a smile, the FFT density and a Hessian against ForwardDiff; the methods
   with paths throw our `ArgumentError`. About 1 min.
-- `hessians.jl` (#96): ReverseDiff and Mooncake (forward over reverse) against `ForwardDiff.hessian`. About 4 min.
+- `hessians.jl` (#96): ReverseDiff and Mooncake (its `prepare_hessian_cache`) against `ForwardDiff.hessian`, and `v_mod` through
+  DifferentiationInterface, which differentiates Mooncake's gradient (D-011). About 5 min.
 - `check/accuracy.jl`: checks against Lewis. **Opt-in** (`VIBRATO_TEST_ACCURACY=true`): `1e-3` for the deterministic
   `PureLRM` cases, the mean and spread over 16 seeds for `VibratoSaltando` (#34, `references/method_limits.md`).
 - `examples.jl`: README.md is up to date with the examples (`etc/readme.jl` copies `examples/<name>.jl` between
@@ -92,5 +93,4 @@ MersenneTwister stream differs between Julia 1.10 and 1.11+, so calibrate a tole
 size before loosening it.
 
 Known package bugs are pinned with `@test_broken`, which turns into an error once a bug is fixed. That is the signal to
-change it to `@test`. There is one: the Mooncake Hessian of a method that simulates Brownian paths (`hessians.jl`), and on Julia 1.10 the
-two other Mooncake Hessians.
+change it to `@test`. There is none now.

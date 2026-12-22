@@ -10,8 +10,8 @@ using Mooncake: @is_primitive, @mooncake_overlay, @zero_derivative, CoDual, Dual
 # The pivoted QR of the regressions of the exercise policy ends in a foreigncall, and it only sees values.
 @zero_derivative MinimalCtx Tuple{typeof(exercise_regions), Vararg}
 
-# The seeding, and the nodes and draws made from values: Mooncake has no forward rule for the foreigncalls of the generator,
-# and fails on the code of FastGaussQuadrature, when it differentiates its reverse rules (Hessians, #96). The rules of the
+# The seeding, and the nodes and draws made from values, for the same nested derivative: it reaches the foreigncalls of the
+# generator and the code of FastGaussQuadrature, which have no forward rule (#96). The rules of the
 # functions that return vectors are written by hand: zero_derivative fails there on a tuple of vectors.
 @zero_derivative MinimalCtx Tuple{typeof(set_seed!), Any}
 zero_tangents(z::Tuple) = map(zero_tangents, z)

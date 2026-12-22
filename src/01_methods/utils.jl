@@ -172,6 +172,6 @@ end
 
 # The seeding of every pricer, first. seed_paths! is the one of the methods that simulate paths: a function of its own,
 # so that Zygote, which does not support the mutation of the paths, stops there with a clear error (chain_rules.jl, #97).
-# This function, init_lrm_vec and draw_subordinator are never inlined, so that Mooncake finds their rules at second order.
+# This function, init_lrm_vec and draw_subordinator are never inlined, so that their Mooncake rules hold when its gradient is differentiated (#96).
 @noinline set_seed!(mc) = FinancialMonteCarlo.set_seed!(mc)
 seed_paths!(mc) = set_seed!(mc)
