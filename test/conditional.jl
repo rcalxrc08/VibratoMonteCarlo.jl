@@ -29,7 +29,7 @@
 
     # Split at the strike, Gauss-Legendre is exact: differences observed ≤ 4.4e-15.
     @testset "exact with Gauss-Legendre" begin
-        gl = VibratoMonteCarloGaussLegendre()
+        gl = VibratoMonteCarloGaussLegendre(48)
         for model in (kou(0.2, S0, 0.01), merton(0.2, S0, 0.01)), opt in (EuropeanOption(1.0, 105.0), BinaryEuropeanOption(1.0, 105.0))
             res = value_and_derivatives(pricer(model..., rfCurve, VibratoSaltando(mc, gl), opt))
             @test all(isapprox.(res, value_and_derivatives(pricer(model..., rfCurve, VibratoMonteCarlo.ConditionalSaltando(mc), opt)); atol = 1e-12))
@@ -42,7 +42,7 @@
 
     # The same G_T for both, also when κ or T carry derivatives. Differences observed ≤ 3.7e-14.
     @testset "Gauss-Legendre on Lévy models" begin
-        gl = VibratoMonteCarloGaussLegendre()
+        gl = VibratoMonteCarloGaussLegendre(48)
         hyper_of(x) = hyper(x, 1.0, 1.0, 0.0)
         var_gamma(S0, κ) = (VarianceGammaProcess(0.2, -0.15, κ), Underlying(S0, 0.0))
         nig(S0, κ) = (NormalInverseGaussianProcess(0.2, -0.1, κ), Underlying(S0, 0.0))

@@ -8,6 +8,7 @@ Timing scripts run by hand, not by CI nor the tests.
 |:--|:--|
 | `bench.jl` | `@btime` of `Vibrato`, `VibratoSaltando` and FinancialMonteCarlo's own pricer on Kou and Black–Scholes, hyper dual `S0`, a binary option and a smile of two |
 | `stratified.jl` | `VibratoMonteCarloStratified` against every other inner integration at fixed global RMSE, one model and input per run (#103, D-010); an optional third argument writes the raw numbers to a CSV |
+| `gauss_legendre_nodes.jl` | the quadrature error of `VibratoMonteCarloGaussLegendre(n)` against 128 nodes on the same paths, orders 0 to 3 (#106, D-012); not a timing, writes its cases to the CSV given as argument |
 | `Project.toml` | its environment: the package is added with `Pkg.develop(path = pwd())`, its compat follows the package's |
 | `references/workflows.md` | the command, compat bumps in every sub-environment |
 | `references/gpu.md` | the GPU timings live in `test/cuda/timings.jl`, not here |

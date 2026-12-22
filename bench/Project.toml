@@ -5,6 +5,7 @@ FinancialToolbox = "2edd74a5-e968-5e45-af77-76d29aa6a478"
 ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
 HyperDualNumbers = "50ceba7f-c3ee-5a84-a6e8-3ad40456ec97"
 BenchmarkTools = "6e4b80f9-dd63-53aa-95a3-0cdb28fa8baf"
+TaylorSeries = "6aa5eb33-94cf-58f4-a9d0-e4b2c4fc25ea"
 
 [compat]
 BenchmarkTools = "0.7, 1"
@@ -13,4 +14,5 @@ FinancialMonteCarlo = "0.11, 0.12"
 FinancialToolbox = "0.7, 0.8"
 ForwardDiff = "0.10, 1"
 HyperDualNumbers = "2, 3, 4"
+TaylorSeries = "0.15 - 0.23"
 julia = "1"

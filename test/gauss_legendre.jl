@@ -4,7 +4,7 @@ using ReverseDiff
 # PureLRM on Black-Scholes is a single inner integral, so with VibratoMonteCarloGaussLegendre it matches the closed form
 # up to the quadrature error, for every order and number type.
 @testset "Gauss-Legendre inner integration" begin
-    gl = VibratoMonteCarloGaussLegendre()
+    gl = VibratoMonteCarloGaussLegendre(48) # down to rounding: the default has fewer nodes (#106)
     mc = MonteCarloConfiguration(1, 1)
     r, d, σ = 0.02, 0.01, 0.2
     rfCurve = ZeroRate(r)
@@ -32,6 +32,19 @@ using ReverseDiff
         @test DualNumbers.epsilon(price([Dual(S0, 1.0), σ])) ≈ DualNumbers.epsilon(price_ref([Dual(S0, 1.0), σ])) atol = 1e-12
         S0_t = taylor_expand(identity, S0, order = 5)
         @test price([S0_t, σ]).coeffs ≈ price_ref([S0_t, σ]).coeffs atol = 1e-12
+    end
+
+    # The default count: the bounds of the docstring, on the closed forms (derivatives in S0 and σ up to the third order) (#106)
+    @testset "default nodes" begin
+        @test VibratoMonteCarloGaussLegendre() == VibratoMonteCarloGaussLegendre(32)
+        derivatives(x) = [getcoeff(x, q) * factorial(q) for q = 0:3]
+        S0_t, σ_t = taylor_expand(identity, 100.0; order = 3), taylor_expand(identity, σ; order = 3)
+        for T in (0.1, 1.0, 5.0), Option in (EuropeanOption, BinaryEuropeanOption), (S0, σ_) in ((S0_t, σ), (100.0, σ_t))
+            res = derivatives(pricer(bs(σ_, S0)..., rfCurve, PureLRM(mc, VibratoMonteCarloGaussLegendre()), Option(T, 105.0)))
+            closed_form = Option === EuropeanOption ? blsprice : blsbin
+            ref = derivatives(closed_form(S0, 105.0, r, T, σ_, d, true))
+            @test all(abs.(res .- ref) .<= (1e-10, 1e-8, 1e-6, 1e-5) .* abs.(ref))
+        end
     end
 
     @testset "smile" begin
