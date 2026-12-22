@@ -12,5 +12,7 @@ using Mooncake: @mooncake_overlay, @zero_derivative, MinimalCtx
 
 # The pivoted QR of the regressions of the exercise policy ends in a foreigncall, and it only sees values.
 @zero_derivative MinimalCtx Tuple{typeof(VibratoMonteCarlo.exercise_regions), Vararg}
+# The strata of VibratoMonteCarloStratified are constants, also when the method is built in the differentiated function (#103).
+@zero_derivative MinimalCtx Tuple{typeof(VibratoMonteCarlo.strata_survival), Vararg}
 
 end # module

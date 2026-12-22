@@ -63,7 +63,48 @@ All of this sits in `src/03_inner_integration/lrm.jl`:
   0.45), where Gauss–Hermite converges slowly across the kink or jump at the strike (13% of a binary's value per path
   with 200 nodes). It covers every `lrm_interface_vec!` caller, not the FFT density path (`lrm_interface_aug!`).
 - `VibratoMonteCarloGaussHermite`: Gauss–Hermite. It is not exported.
+- any host config × `VibratoMonteCarloStratified` (#103, experimental, not exported, `Nsim_lrm = 32`, `alpha = 0.5`,
+  `profile = (1, 1, 1, 1)`): `cld(Nsim_lrm, 2)` strata of `|Z|`, one new sample in each per path, paired with its
+  reflection and weighted by the probability of the stratum: unbiased for any payoff. Details below.
 - Both Gauss rules take their nodes from FastGaussQuadrature (`gausshermite`, `gausslegendre`), a regular dependency.
+
+## Score-adapted strata (`src/01_methods/stratification.jl`, #103)
+
+- The bounds `b_j` cut the half line in pieces of equal mass under `q(t) = 2φ(t) ((1 - α) + α g(t) / E[g(|Z|)])`, with
+  `g(t) = Σ_k λ_k |He_k(t)| / √(k!)`. `q` places the bounds only: the samples follow the normal law given their stratum,
+  so a bound off by rounding moves the variance, never the expectation. No derivative, payoff or AD backend enters.
+- `∫_t^∞ φ |He_k|` is in closed form between the roots of `He_k` (`d(φ He_{k-1})/dt = -φ He_k`), summed from the tail
+  (5e-16 relative against quadrature up to `k = 6`); the bounds are roots of the tail of `q`, by a bracketed Newton.
+- The design is a field of the method, `survival`: `P(|Z| > b_j)` in Float64, computed once in the constructor (20 µs
+  at 32 evaluations, 0.4 ms at 512), so there is no global cache; `init_lrm_vec` converts it to `rng_type(paths)`.
+- A sample is uniform on the image of its stratum in the lower tail `Φ(-|z|)`, where floats are dense, then
+  `normal_quantiles!`. The uniform is `1 - rand`, in `(0, 1]`, so the last stratum never gives an infinite normal.
+- The rule takes the same uniforms with every sampling of the configuration (always in pairs). `CudaMode` is refused in the
+  constructor of the method (`check_inner`). Under Mooncake `strata_survival` has a zero derivative.
+
+Time of another rule over the time of the strata (`α = 0.5`) at relative RMSE 1e-3, each rule at its best inner count
+(`bench/stratified.jl`, 2026-12-22, Julia 1.13; Black-Scholes, Heston, Merton, Kou, VG, NIG × derivatives in `S0` or `σ`,
+hyper duals): median [worst, best] over the 12 cases, above 1 the strata win. "Random" is `Standard` with the best of
+plain, antithetic and Sobol; "any" adds the quadratures.
+
+| Payoff | Order | against random | against any |
+|:--|:--|:--|:--|
+| call | 0 / 1 / 2 | 1.13 [0.81, 2.7] / 1.48 [1.08, 3.2] / 3.61 [1.06, 20.8] | 1.01 [0.31, 1.2] / 1.05 [0.36, 1.6] / 0.36 [0.03, 1.1] |
+| binary | 0 / 1 / 2 | 1.10 [0.73, 1.7] / 1.69 [1.10, 2.2] / 1.82 [1.29, 4.6] | 1.03 [0.69, 1.2] / 1.10 [0.77, 1.8] / 0.72 [0.24, 1.4] |
+| window, known jumps | 0 / 1 / 2 | 1.24 [1.03, 1.8] / 1.32 [0.99, 2.9] / 2.35 [1.21, 12.1] | 0.74 [0.28, 1.3] / 1.09 [0.32, 1.6] / 0.97 [0.09, 1.7] |
+| window, unknown jumps | 0 / 1 / 2 | 1.18 [0.82, 1.4] / 1.20 [0.83, 2.9] / 2.35 [1.11, 11.7] | the same: no quadrature reaches the target |
+
+- Worth it for second derivatives of payoffs whose jumps the package does not know. With known jumps a quadrature wins at
+  second order, above all on VG and NIG.
+- The best inner count goes from 2 to 512 with the model and the order. At the default 32 the strata against the random
+  rules *at their best count* are at 0.59-0.90 (order 0), 0.96-1.02 (order 1) and 1.27-1.62 (order 2, medians).
+- The gain on plain `Standard` at second order was checked on independent replications of the whole pricer: within a factor
+  of about 2 of the prediction on most cases. **Not on Heston**, whose second derivatives have heavy tails (paths with a
+  variance near zero): its order 2 numbers are not reliable for any rule.
+- On fixed counts `VibratoMonteCarloGaussLegendre()` pays for an accuracy that Monte Carlo cannot use: its default 48 nodes
+  take a median 1.8-3.1 times the time of the strata at 32, on the same table.
+- Smiles take one pass per strike over the pairs: 2000 paths, hyper duals, 2 / 5 / 20 / 100 strikes 2.4 / 3.7 / 10 / 51 ms,
+  antithetic `Standard` 3.3 / 5.2 / 15 / 70 ms at the same 32 evaluations.
 
 ## Smiles and inference
 

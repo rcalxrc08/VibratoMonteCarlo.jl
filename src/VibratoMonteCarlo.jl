@@ -6,6 +6,7 @@ using FastGaussQuadrature: gausshermite, gausslegendre
 # the value of a number without its derivatives, every AD number type, zero derivative in reverse mode (FinancialToolbox#81)
 using FinancialToolbox.PrimalValues: innermost_value
 include("01_methods/utils.jl")
+include("01_methods/stratification.jl")
 include("01_methods/methods.jl")
 include("02_simulation/simulate_with_jump_times.jl")
 include("02_simulation/simulate_with_last_vol.jl")
