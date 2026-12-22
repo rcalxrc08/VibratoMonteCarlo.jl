@@ -5,14 +5,18 @@ an agent reads first._ Updated: 2026-12-22
 
 ## Current focus
 
+0.9.0 (2026-12-22, LocalRegistry): #103, #97, #96, #106 below, HyperDualNumbers 4.2, FinancialToolbox 0.8.10. GPU suite 149/149.
+
 #103 (2026-12-22): `VibratoMonteCarloStratified`, score-adapted strata for the Gaussian inner integration, experimental and
-not exported (D-010). Open: a rule for its best inner count, which goes from 2 to 512; the GPU; the default node count of
-Gauss-Legendre (48, where 24 are enough at Monte Carlo accuracy, #106).
+not exported (D-010). Open: a rule for its best inner count, which goes from 2 to 512; the GPU.
+
+#106 (2026-12-22, D-012): Gauss-Legendre takes 32 nodes by default instead of 48; 24 were not enough on third derivatives nor on
+second ones at 1e-4.
 
 #97 and #96 (2026-12-22): Enzyme (every method, forward and reverse, Hessians) and Zygote (`PureLRM`, a clear error on the
 rest) no longer drop the score terms (D-011). Mooncake's own Hessians are exact, `DifferentiationInterface.hessian` with
-Mooncake is not (`references/autodiff.md`). FinancialToolbox 0.8.10 has the same fix of `innermost_value` (its D-016): once
-it is registered, `detached_value` here can go; Enzyme inside a CUDA kernel is still wrong there (FinancialToolbox#121).
+Mooncake is not (`references/autodiff.md`). The value that stops the derivatives of floats is FinancialToolbox's from 0.8.10
+(FinancialToolbox#120): the copy of this package is gone; Enzyme inside a CUDA kernel is still wrong (FinancialToolbox#121).
 
 0.8.0 (2026-12-08, LocalRegistry): #89 (Float32 VG/NIG subordinator) and FinancialMonteCarlo 0.11 (compat floor;
 its #67 changes the StandardMC jump stream of Kou and Merton).

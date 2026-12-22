@@ -5,15 +5,6 @@ using FinancialToolbox
 # the extensions of Enzyme and Mooncake make it true in the code that they compile, and only there (#97).
 differentiates_floats(::Any) = false
 
-# The value of a number without its derivatives, every AD number type, zero derivative in reverse mode: the function of
-# FinancialToolbox (FinancialToolbox#81), except on the floats that Enzyme and Mooncake differentiate. Its identity on
-# floats is optimized away before their rule is looked for, by Enzyme on Julia 1.10 and 1.11 (#97) and by Mooncake when its
-# gradient is differentiated by hand, as DifferentiationInterface does (#96), and the derivative goes through, without an error.
-innermost_value(x) = PrimalValues.innermost_value(x)
-innermost_value(x::Base.IEEEFloat) = differentiates_floats(nothing) ? detached_value(x) : PrimalValues.innermost_value(x)
-# x itself, through an xor with a zero that the compiler cannot know: the call stays, with its rule in the extensions.
-const ZERO_BITS = Ref(0x0000000000000000)
-@noinline detached_value(x::T) where {T <: Base.IEEEFloat} = reinterpret(T, reinterpret(Unsigned, x) ⊻ (ZERO_BITS[] % Base.uinttype(T)))
 # Validation of the inputs (#58): explicit exceptions, never @assert, which throws a generic AssertionError (not to be told
 # apart from a bug) and may be disabled. DomainError for a value out of its domain (FinancialCalibrator turns it into an
 # infinite loss), ArgumentError for a misconfigured method, checked in its constructor so it fails before any pricing.
@@ -94,16 +85,18 @@ end
 # (singular_points), with Npoints nodes per piece. Every piece has a smooth integrand, so the rule converges exponentially:
 # Gauss-Hermite instead converges slowly across the kink or the jump of the payoff.
 """
-    VibratoMonteCarloGaussLegendre(Npoints = 48)
+    VibratoMonteCarloGaussLegendre(Npoints = 32)
 
 Inner integration by Gauss-Legendre quadrature on `[-8.5, 8.5 + σ]` standard deviations, split at the singular points of
 the payoff (the strikes) with `Npoints` nodes on each piece. Every piece has a smooth integrand, so the rule converges
-exponentially: about 1e-14 per path. Gaussian inner laws only (Black and Scholes, Heston, `VibratoSaltando`, `PureLRM`
+exponentially. With the default 32 nodes the price is within 1e-10 of its converged value, and its first, second and third
+derivatives within 1e-8, 1e-6 and 1e-5 (relative), far below any Monte Carlo error; ask for 48 nodes for results down to
+rounding (about 1e-14 per path). Gaussian inner laws only (Black and Scholes, Heston, `VibratoSaltando`, `PureLRM`
 on Black and Scholes, American options on Black and Scholes).
 """
 struct VibratoMonteCarloGaussLegendre <: AbstractVibrato
     Npoints::Int
-    function VibratoMonteCarloGaussLegendre(Npoints::Int = 48)
+    function VibratoMonteCarloGaussLegendre(Npoints::Int = 32)
         check_argument(Npoints > 0, "number of integration points of VibratoMonteCarloGaussLegendre must be positive, got $Npoints")
         return new(Npoints)
     end

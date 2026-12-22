@@ -115,8 +115,9 @@ were set at the same time.
 ## D-011 (2026-12-22, #97, #96) The back-ends that differentiate floats stop at a function that is never inlined
 
 - **Decision:** Enzyme and Mooncake share one hook, `differentiates_floats(nothing)`, true only in the code they compile:
-  `v_mod` of a float takes its `exp` form, `carries_derivatives` is true, and `innermost_value` of a float is
-  `detached_value`, opaque to the compiler, with a zero-derivative rule in each extension. Zygote takes ChainRules rules,
+  `v_mod` of a float takes its `exp` form and `carries_derivatives` is true. `innermost_value` of a float is then a call that
+  is never inlined, opaque to the compiler, with a zero-derivative rule: here at first, in FinancialToolbox from 0.8.10
+  (its D-016), which this package requires and whose function it imports. Zygote takes ChainRules rules,
   on `PureLRM` only; the methods with paths call `seed_paths!`, whose rule throws an `ArgumentError`.
 - **Why:** Enzyme and Zygote dropped every score term without an error. Rules on `v_mod` and `carries_derivatives` do not
   reach Enzyme (constants, folded first), and a rule on an identity is lost once it is inlined: wrong gradients with Enzyme
@@ -124,5 +125,17 @@ were set at the same time.
   silent. Mooncake's own Hessians (`prepare_hessian_cache`) were right without it: first blamed on Mooncake, corrected
   2026-12-22 (#96).
 - **Consequences:** `references/autodiff.md`; prices do not change; Julia 1.10 stays supported; a rule that must stop a
-  derivative is tested at second order too (`test/hessians.jl`).
+  derivative is tested at second order too (`test/hessians.jl`). `differentiates_floats` stays here: `v_mod` and
+  `carries_derivatives` need it.
+- **Status:** active
+
+## D-012 (2026-12-22, #106) Gauss-Legendre: 32 nodes by default instead of 48
+
+- **Decision:** `VibratoMonteCarloGaussLegendre()` has 32 nodes per piece. The bridge of the American options keeps 48.
+- **Why:** 48 nodes reach rounding, which no Monte Carlo error needs, at about 1.5 times the cost. 24 nodes, the proposal of
+  #106, were enough at a relative RMSE of 1e-3 up to second order, but not at 1e-4 (14 of 318 second derivatives above it) nor on
+  third derivatives (20 of 318 above 1e-3). With 32 every case stays below 1e-5 up to third order.
+- **Consequences:** prices and derivatives with the default move below 1e-5 (relative), hence a minor release; a test that
+  compares down to rounding asks for 48 nodes. `references/inner_integration.md` has the table,
+  `bench/gauss_legendre_nodes.jl` reproduces it.
 - **Status:** active

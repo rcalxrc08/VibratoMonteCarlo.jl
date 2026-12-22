@@ -7,8 +7,6 @@ using VibratoMonteCarlo
 using EnzymeCore: EnzymeRules, within_autodiff
 
 VibratoMonteCarlo.differentiates_floats(::Nothing) = within_autodiff()
-# innermost_value of a float under Enzyme
-EnzymeRules.inactive(::typeof(VibratoMonteCarlo.detached_value), args...) = nothing
 
 # The draws, made from values: the samples of the inner integration and of the subordinator
 EnzymeRules.inactive(::typeof(VibratoMonteCarlo.inner_samples!), args...) = nothing

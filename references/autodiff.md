@@ -30,12 +30,13 @@ a binary), and `carries_derivatives(::AbstractFloat) = false` the weight of `κ`
 - `differentiates_floats(nothing)` (`src/01_methods/utils.jl`) is `false`, and `true` only in the code that Enzyme
   (`EnzymeCore.within_autodiff`) or Mooncake (an overlay) compiles. `v_mod` and `carries_derivatives` of a float ask it:
   the `exp` form, and `true`. It folds to a constant, so a plain price pays nothing.
-- **`innermost_value` of a float is then `detached_value`**, never inlined and opaque to LLVM, with a zero-derivative rule in
-  each extension. The rules of FinancialToolbox's `innermost_value` are not enough: the function is the identity, and once
-  it is inlined the derivative goes through, **without an error**. Measured 2026-12-21: Enzyme on Julia 1.10 and 1.11 (not
-  1.13) gave the derivative 1 for `exp(x - innermost_value(x)) x` at 3, exact 4, and
-  Mooncake a zero second derivative of `v_mod` on every Julia when its gradient is differentiated from outside
-  (DifferentiationInterface, below), not in its own Hessians. A rule on a function that returns its argument is not safe.
+- **`innermost_value` of a float** is FinancialToolbox's: from 0.8.10, in the code that Enzyme or Mooncake compile, it is a
+  call that is never inlined and is opaque to LLVM, with a zero-derivative rule in each of its extensions (its D-016,
+  FinancialToolbox#120). A rule on the identity alone is lost once it is inlined, and the derivative goes through, **without an error**.
+  Measured 2026-12-21: Enzyme on Julia 1.10 and 1.11 (not 1.13) gave the derivative 1 for `exp(x - innermost_value(x)) x` at 3,
+  exact 4, and Mooncake a zero second derivative of `v_mod` on every Julia when its gradient is differentiated from outside
+  (DifferentiationInterface, below), not in its own Hessians. A rule on a
+  function that returns its argument is not safe. Not fixed for Enzyme inside a CUDA kernel (FinancialToolbox#121).
 - A new function that draws or builds nodes from values gets a zero-derivative rule in the three places
   (`VibratoMonteCarloMooncakeExt`, `VibratoMonteCarloEnzymeCoreExt`, `src/03_inner_integration/chain_rules.jl`).
 
@@ -62,7 +63,7 @@ a binary), and `carries_derivatives(::AbstractFloat) = false` the weight of `κ`
 - Not `DifferentiationInterface.hessian` with `SecondOrder(AutoMooncakeForward, AutoMooncake)`: DifferentiationInterface
   0.7.22 has the code that calls Mooncake's Hessians, commented out, and differentiates the gradient itself. By then the
   rules are inlined and may be lost: the paths fail with an error (`memmove`, in the pullback of `randn!`), so does `log` on
-  Julia 1.10, and a rule on an inlined identity is lost **without an error**. `detached_value` and the rules of
+  Julia 1.10, and a rule on an inlined identity is lost **without an error**. FinancialToolbox 0.8.10 and the rules of
   `init_lrm_vec`, `draw_subordinator` and `set_seed!` make it exact on `PureLRM` and VG from Julia 1.11.
 
 ## Enzyme (#97)

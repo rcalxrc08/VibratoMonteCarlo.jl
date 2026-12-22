@@ -37,7 +37,7 @@ about 4 min on an MX150.
 - `conditional.jl`: `ConditionalSaltando` (Kou, Merton, VG, NIG; European and binary) against `VibratoSaltando` on the
   same paths (Gauss–Hermite within its quadrature error, Gauss–Legendre to 1e-12, on VG and NIG also over `κ` and `T`),
   `Conditional` against `Vibrato` on BS, and the warning when differentiating over `λ`.
-- `gauss_legendre.jl`: `VibratoMonteCarloGaussLegendre` through `PureLRM` on BS against `blsprice`/`blsbin` to 1e-9
+- `gauss_legendre.jl`: `VibratoMonteCarloGaussLegendre(48)` (the default 32 nodes in a testset of their own, #106) through `PureLRM` on BS against `blsprice`/`blsbin` to 1e-9
   (calls, puts, binaries, short and long maturities, strikes outside the bounds), with ForwardDiff Hessians, ReverseDiff,
   DualNumbers, `Taylor1` and a smile.
 - `stratified.jl` (#103): `VibratoMonteCarloStratified`: the strata have equal mass under the design density (a fine
