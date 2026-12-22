@@ -160,5 +160,5 @@ were set at the same time.
 - **Consequences:** the bugs of the replaced tests were put back one by one, and the new tests fail on each (2026-12-22). To
   look for dead code, run the coverage through CoverageTools (`amend_coverage_from_src!`): the raw trace of Julia omits the
   functions that were never compiled, and showed 99.9% instead of 87%. The rest is `CudaMode` code, but for one-line methods folded
-  at compile time and the few without a caller (`state/STATUS.md`).
+  at compile time and the `segment_*` methods of vectors, kept for a `singular_points` that returns one.
 - **Status:** active

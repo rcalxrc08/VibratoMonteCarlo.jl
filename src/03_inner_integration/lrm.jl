@@ -133,11 +133,10 @@ end
 inner_samples!(Z, mcBaseData::FinancialMonteCarlo.MonteCarloConfiguration) = (randn!(FinancialMonteCarlo.host_rng(mcBaseData), Z), integrand_lrm_vec)
 inner_samples!(Z, mcBaseData::FinancialMonteCarlo.MonteCarloConfiguration{<:FinancialMonteCarlo.AntitheticMC}) = (randn!(FinancialMonteCarlo.host_rng(mcBaseData), Z), integrand_lrm_vec_anti)
 
-# A mean of the integrand at the samples, without an array of its values (#74); one per option for a smile.
+# A mean of the integrand at the samples, without an array of its values (#74).
 inner_mean(integrand::F, Z, mu, sigma, option) where {F} = mean(Base.Fix2(integrand, IntegrandArguments(mu, sigma, option)), Z)
-inner_mean(integrand::F, Z, mu, sigma, smile::FinancialMonteCarlo.AbstractSmile) where {F} = map_strikes(strike -> inner_mean(integrand, Z, mu, sigma, strike), smile)
-# The terms of the samples once for the smile (#87): as integrand_lrm_vec, and as integrand_lrm_vec_anti, with the
-# reflected samples v_mu - v_sigma z and the mean of each pair.
+# One per option for a smile, with the terms of the samples computed once (#87): as integrand_lrm_vec, and as
+# integrand_lrm_vec_anti, with the reflected samples v_mu - v_sigma z and the mean of each pair.
 function inner_mean(::typeof(integrand_lrm_vec), Z, mu, sigma, smile::FinancialMonteCarlo.AbstractSmile)
     prices, weights = smile_node_terms(node_points(Z, mu, sigma), mu, sigma, log(sigma))
     return smile_node_means(prices, weights, mu, smile)
