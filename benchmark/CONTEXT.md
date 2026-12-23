@@ -15,7 +15,7 @@ The suite that AirspeedVelocity.jl compares on every pull request (D-017), and t
 ## Process
 
 - **On a pull request** (`.github/workflows/Benchmark.yml`, the same file in every package of the author) AirspeedVelocity runs the suite of the branch
-  on master and on the branch, one process each, and keeps one comment. Against any other version, by hand:
+  on master and on the branch, one process each, and keeps one comment. The ratio is master over the branch: above one, the branch is faster. Against any other version, by hand:
   `gh workflow run Benchmark.yml --ref <branch> -f base=v0.10.1`, tables in the summary of the job.
 - **A ratio beyond 20%** is measured again before it is believed: a version is one process on a shared runner, and processes differ by up to a third on
   the same code (rcalxrc08/FinancialFFT.jl#162). Locally `ab_bench.py` of the kaimon-workflow tools runs the same suite, or a part of it, on
