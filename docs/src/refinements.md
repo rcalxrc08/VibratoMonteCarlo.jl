@@ -9,11 +9,12 @@ The estimators of [Conditioning: Vibrato and Vibrato Saltando](@ref) are exact i
 In all of them the inner law is Gaussian, ``X_T | X_{\tau} \sim \mathcal{N}(\mu, s^2)``, and the inner expectation is computed on the standardized variable ``Z = (X_T - \mu)/s``.
 
 ```@raw html
-<div class="fc-meta"><span>centering</span><span>inner samples</span><span>quadrature</span></div>
+<div class="fc-meta"><span>centering</span><span>inner samples</span><span>quadrature</span><span>moments</span></div>
 <nav class="fc-toc">
 <a href="#Payoff-Centering"><b>01</b>Payoff Centering</a>
 <a href="#Independent-Inner-Samples"><b>02</b>Independent Inner Samples</a>
 <a href="#Quadrature"><b>03</b>Quadrature</a>
+<a href="#Payoff-Moments"><b>04</b>Payoff Moments</a>
 </nav>
 </div>
 ```
@@ -52,3 +53,16 @@ With quasi Monte Carlo inner samples, the same Sobol points are randomly shifted
 ## Quadrature
 Alternatively, the inner expectation can be computed as a deterministic integral on a uniform grid in ``Z``.
 The grid must reach far enough in the tails: for a call the payoff grows exponentially in the upper tail, and truncating at ``\pm 5`` standard deviations loses enough of the second order score terms to bias the volga by 3% to 45% on Variance Gamma. The default grid spans ``\pm 7`` standard deviations.
+
+## Payoff Moments
+The log density of a Gaussian is a quadratic polynomial in ``Z``, so the weight that carries the derivatives of order up to ``n`` is a polynomial in ``Z`` of degree ``2n``, whose coefficients depend on ``\mu`` and ``s`` but not on the node.
+With nodes ``z_i`` and weights ``w_i``, the inner expectation and all its derivatives up to order ``n`` then come from ``2n + 1`` moments of the centred payoff:
+
+```math
+M_k = \sum_i w_i (\Phi(\mu + s z_i) - \Phi(\mu)) z_i^k, \qquad k = 0, \dots, 2n
+```
+
+The moments are plain floating point sums, computed on many paths at once, and the derivatives of ``\mu`` and ``s`` enter only in the coefficients, once per path instead of once per node.
+This is an identity, not an approximation: the numbers are those of the sum over the nodes, up to rounding.
+
+For the Lévy processes integrated against the FFT density, the nodes lie at fixed distances from ``X_{\tau}``, so the density at the nodes is the same on every path and is computed once per price; each path adds only its payoff and the derivatives of ``X_{\tau}``.

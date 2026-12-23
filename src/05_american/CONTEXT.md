@@ -6,7 +6,7 @@
 
 | Load | Why |
 |:--|:--|
-| `vibrato_am.jl` | the frozen-decision pricer (Lévy, Heston: `frozen_laws`, `FrozenFFT`, `FrozenHeston`, `step_payoffs`), the Black–Scholes bridge (`exercise_regions`, `positive_intervals`, `bridge_vibrato`, `bridge_step`, `lrm_segment`) |
+| `vibrato_am.jl` | the frozen-decision pricer (Lévy, Heston: `frozen_laws`, `FrozenFFT`, `FrozenHeston`, `step_payoffs`), the Black–Scholes bridge (`exercise_regions`, `positive_intervals`, `bridge_step`: `host_bridge` on blocks of paths, `bridge_vibrato` path by path when the order of the derivatives is unknown, `lrm_segment`) |
 | `references/american.md` | the two methods, the half steps, the bridge |
 | `references/method_limits.md` | the gamma of the frozen method, the bridge variance in `Nstep` |
 | `references/gpu.md` | regressions on the host, the rest on the device |

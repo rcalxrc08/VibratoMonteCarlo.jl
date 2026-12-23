@@ -30,14 +30,16 @@
     # Split at the strike, Gauss-Legendre is exact: differences observed ≤ 4.4e-15.
     @testset "exact with Gauss-Legendre" begin
         gl = VibratoMonteCarloGaussLegendre(48)
-        for model in (kou(0.2, S0, 0.01), merton(0.2, S0, 0.01)), opt in (EuropeanOption(1.0, 105.0), BinaryEuropeanOption(1.0, 105.0))
+        # calls and puts: the closed form took every option for a call up to 0.10.0
+        for model in (kou(0.2, S0, 0.01), merton(0.2, S0, 0.01)), opt in (EuropeanOption(1.0, 105.0), BinaryEuropeanOption(1.0, 105.0), EuropeanOption(1.0, 105.0, false), BinaryEuropeanOption(1.0, 105.0, false))
             res = value_and_derivatives(pricer(model..., rfCurve, VibratoSaltando(mc, gl), opt))
             @test all(isapprox.(res, value_and_derivatives(pricer(model..., rfCurve, VibratoMonteCarlo.ConditionalSaltando(mc), opt)); atol = 1e-12))
         end
         bs_model = BlackScholesProcess(0.2)
-        opt = EuropeanOption(1.0, 105.0)
-        res = value_and_derivatives(pricer(bs_model, Underlying(S0, 0.01), rfCurve, Vibrato(mc, gl), opt))
-        @test all(isapprox.(res, value_and_derivatives(pricer(bs_model, Underlying(S0, 0.01), rfCurve, VibratoMonteCarlo.Conditional(mc), opt)); atol = 1e-12))
+        for opt in (EuropeanOption(1.0, 105.0), EuropeanOption(1.0, 105.0, false), BinaryEuropeanOption(1.0, 105.0, false))
+            res = value_and_derivatives(pricer(bs_model, Underlying(S0, 0.01), rfCurve, Vibrato(mc, gl), opt))
+            @test all(isapprox.(res, value_and_derivatives(pricer(bs_model, Underlying(S0, 0.01), rfCurve, VibratoMonteCarlo.Conditional(mc), opt)); atol = 1e-12))
+        end
     end
 
     # The same G_T for both, also when κ or T carry derivatives. Differences observed ≤ 3.7e-14.

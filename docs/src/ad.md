@@ -57,6 +57,11 @@ evaluated at the log density ``g``: it has value one and, by Faà di Bruno's for
 ratio weights of every order. An extension implements the value ``\mathrm{v}`` for each number type, see
 [Why automatic differentiation works](@ref).
 
+With DualNumbers, HyperDualNumbers and ForwardDiff, whose types tell the order of the derivatives, the CPU code does not
+evaluate the factor ``m`` at every node: it accumulates a few moments of the payoff in plain floats and brings the derivatives
+in once per path, see [Payoff Moments](@ref). TaylorSeries, ReverseDiff and the packages below, which differentiate the
+floats, evaluate ``m`` node by node and give the same numbers, up to rounding.
+
 Mooncake differentiates the plain `Float64` call instead: its extension makes ``\mathrm{v}`` a constant for
 differentiation and gives ``m`` its exponential form. Reverse mode works on the Gaussian methods and on `VibratoSaltando`
 (with ``\kappa`` and ``T``); the FFT `Vibrato` works in forward mode, with `Mooncake.Config(enable_nfwd = false)`. The

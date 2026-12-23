@@ -6,12 +6,15 @@ using FastGaussQuadrature: gausshermite, gausslegendre
 # the value of a number without its derivatives, every AD number type and the floats that Enzyme and Mooncake differentiate,
 # with a zero derivative (FinancialToolbox#81, #120)
 using FinancialToolbox.PrimalValues: innermost_value
+# exp without a branch, so that the loops over the paths vectorize (FinancialToolbox#94)
+using FinancialToolbox: BranchFreeMath
 include("01_methods/utils.jl")
 include("01_methods/stratification.jl")
 include("01_methods/methods.jl")
 include("02_simulation/simulate_with_jump_times.jl")
 include("02_simulation/simulate_with_last_vol.jl")
 include("02_simulation/subordinator.jl")
+include("03_inner_integration/path_blocks.jl")
 include("03_inner_integration/lrm.jl")
 include("03_inner_integration/lrm_aug.jl")
 include("03_inner_integration/chain_rules.jl")

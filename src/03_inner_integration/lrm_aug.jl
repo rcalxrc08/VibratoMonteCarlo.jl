@@ -1,4 +1,4 @@
-using FinancialFFT
+using FinancialFFT, LinearAlgebra
 
 # The law of one step of the log price for the processes without a closed form density: the FFT density of FinancialFFT
 # (FFTDensityInverter), with the mean and the standard deviation of the log increment, values only, used to place the
@@ -41,87 +41,102 @@ value_law(f::FinancialFFT.FFTDensity) = fft_step_law(FinancialFFT.FFTDensity(inn
 check_fft_rule(::VibratoMonteCarloAnalytic, mcProcess) = nothing
 check_fft_rule(vb_mc, mcProcess) = throw(ArgumentError("the density of $(nameof(typeof(mcProcess))) comes from the FFT here, which takes VibratoMonteCarloAnalytic as inner integration only, not $(nameof(typeof(vb_mc)))."))
 
-# The inner integral of one path. As for Gaussian processes, x_min and x_max are in standard deviations of the log
-# increment around its mean, and the grid is built from values only, so it carries no derivative.
-# Node by node only when the density or the path carries derivatives (#79): with AD numbers the arrays of density_values
-# cost more than the scalar evaluation (ForwardDiff 0.45-0.70, hyper duals 0.75-0.83 of the time), with floats the
-# vectorized density_values is faster (the scalar path was 1.15-1.30 times slower).
-lrm_interface_aug!(law::FFTStepLaw, eu_opt, mc::VibratoMonteCarloAnalytic, St) = carries_derivatives(first(law.density.values)) || carries_derivatives(St) ? lrm_interface_aug_nodes!(law, eu_opt, mc, St) : lrm_interface_aug_arrays!(law, eu_opt, mc, St)
-
-function lrm_interface_aug_arrays!(law::FFTStepLaw, eu_opt, mc::VibratoMonteCarloAnalytic, St)
-    z = analytic_grid(mc, St)
-    centre = innermost_value(log(St)) + law.mean
-    # a vector, not a range: shifting a range by an AD number makes a range of AD numbers, which TaylorSeries cannot index
-    x = collect(centre .+ law.std .* z)
-    # FinancialFFT.density_values is vectorized: all the nodes in one call, shifted by log(St) itself, which carries the
-    # pathwise derivatives. The density is zero outside its range: the floor keeps the logarithm finite there.
-    dens = FinancialFFT.density_values(law.density, x .- log(St))
-    density_val = floor_density.(dens, eps_value(first(dens)))
-    log_dens = log.(density_val)
-    # trapezoid: weights 1, 2, ..., 2, 1 times dx / 2
-    return law.std * step(z) * trapezoid_sum(x, density_val, log_dens, trapezoid_weights(mc.Npoints), centre, eu_opt) / 2
-end
-# The weighted sum of the integrand at the nodes, without an array of its values; a smile shares the density of the path
-# and is summed strike by strike (#74).
-function trapezoid_sum(x, density_val, log_dens, weights, centre, option)
-    baseline = payout_f(centre, option)
-    return sum(i -> weights[i] * innermost_value(density_val[i]) * integrand_lrm_base(x[i], log_dens[i], option, baseline), eachindex(x, density_val, log_dens))
-end
-trapezoid_sum(x, density_val, log_dens, weights, centre, smile::FinancialMonteCarlo.AbstractSmile) = map_strikes(strike -> trapezoid_sum(x, density_val, log_dens, weights, centre, strike), smile)
-
-function lrm_interface_aug_nodes!(law::FFTStepLaw, eu_opt, mc::VibratoMonteCarloAnalytic, St)
-    centre = innermost_value(log(St)) + law.mean
-    # The nodes are values only (centre and std carry no derivative), a range indexed node by node: never shifted by an AD
-    # number as a whole (a range of AD numbers, which TaylorSeries cannot index).
-    x, half_step = aug_grid(mc, St, centre, law.std)
-    nodes = AugNodes(law.density, x, log(St), eps_value(innermost_value(log(St)) + innermost_value(first(law.density.values))))
-    # trapezoid: weights 1, 2, ..., 2, 1 times dx / 2
-    return half_step * trapezoid_sum(nodes, trapezoid_weights(mc.Npoints), centre, eu_opt)
-end
-# The nodes and half their step: constants for the back-ends that differentiate floats, which fail on a range (#97).
-function aug_grid(mc, St, centre, std)
-    z = analytic_grid(mc, St)
-    return centre .+ std .* z, std * step(z) / 2
+# The density of the step at the nodes, tabulated once per price: the nodes are x_i = log(S_t) + y_i in values,
+# y_i = mean + std z_i with z_i the uniform grid of the rule in standard deviations, so the density f(y_i) is the same on
+# every path. What changes with the path is the payoff at x_i and the derivatives that log(S_t) carries: with
+# δ = log(S_t) - its value, of value zero, the density at the node is f(y_i - δ), and the interpolant of FinancialFFT is a cubic
+# on each cell of its grid, hence f(y_i - δ) = Σ_{k ≤ 3} f_k(y_i) δ^k exactly, at every order of derivatives.
+#
+# The weight of a node is value(f) v_mod(log f) = f, so with the baseline b the integral of a path is
+#     Σ_i w_i ((p_i - b) f(y_i - δ) + b value(f(y_i))) = Σ_k δ^k (Σ_i p_i F_ki - b Σ_i F_ki) + b value(Σ_i F_0i),
+# F_ki = w_i f_k(y_i): the payoffs p_i are values, the derivatives of the parameters are in the table and those of S_t in δ.
+struct DensityNodes{V, W <: Tuple, T <: Tuple, F}
+    growth::V    # exp(y_i): the price at the node over S_t
+    weights::W   # the vectors F_k, k = 0, 1, ...
+    totals::T    # Σ_i F_ki
+    centre::F    # exp(mean), the price at the centre over S_t, for the baseline
 end
 
-# The density of one path at its nodes, evaluated node by node with the scalar method of FinancialFFT (f(y), the same
-# values as density_values): no array per path. Shifted by log(St) itself, which carries the pathwise derivatives; the
-# density is zero outside its range, and the floor at eps keeps the logarithm finite there. density_values builds about
-# ten arrays of the nodes per path, which were half of the time and 260 MB per price of FFT Vibrato on 10000 paths (#79).
-struct AugNodes{D, X, L, E}
-    density::D
-    x::X
-    log_St::L
-    density_eps::E
+function DensityNodes(law::FFTStepLaw, mc::VibratoMonteCarloAnalytic, St)
+    f = law.density
+    y, half_step = density_grid(law, mc)
+    trapezoid = trapezoid_weights(mc.Npoints)
+    nodes = map((y_i, w_i) -> node_density(f, y_i, w_i * half_step), y, trapezoid)
+    weights = map(k -> map(node -> node[k], nodes), shift_powers(derivative_order(St)))
+    return DensityNodes(exp.(y), weights, map(sum, weights), exp(law.mean))
 end
-function node_density(nodes::AugNodes, i)
-    density_val = floor_density(nodes.density(nodes.x[i] - nodes.log_St), nodes.density_eps)
-    return density_val, log(density_val)
+# The nodes and half their step, values only: constants for the back-ends that differentiate floats (#97).
+function density_grid(law, mc)
+    z = analytic_grid(mc, law.mean)
+    return collect(@. law.mean + law.std * z), law.std * step(z) / 2
 end
-# A smile shares the density of the path: tabulated once, then summed strike by strike (#74).
-struct TabulatedNodes{X, V}
-    x::X
-    values::V
-end
-node_density(nodes::TabulatedNodes, i) = nodes.values[i]
-tabulate(nodes::AugNodes) = TabulatedNodes(nodes.x, map(i -> node_density(nodes, i), eachindex(nodes.x)))
+# The powers of δ that a path needs, plus one: the first without derivatives on S_t, all four when the order is unknown.
+shift_powers(::Nothing) = (1, 2, 3, 4)
+shift_powers(order::Int) = order == 0 ? (1,) : order == 1 ? (1, 2) : order == 2 ? (1, 2, 3) : (1, 2, 3, 4)
 
-# The weighted sum of the integrand at the nodes, without an array of its values (#74).
-function trapezoid_sum(nodes, weights, centre, option)
-    baseline = payout_f(centre, option)
-    return sum(eachindex(nodes.x, weights)) do i
-        density_val, log_dens = node_density(nodes, i)
-        weights[i] * innermost_value(density_val) * integrand_lrm_base(nodes.x[i], log_dens, option, baseline)
+# w f_k(y), k = 0, ..., 3, the coefficients of f(y - δ) in δ: FinancialFFT's cubic through four nodes of the density grid
+# around y, in powers of its position t in the cell, expanded there. Outside the range of the density, and where the
+# cubic is below eps, the density is the constant eps (the floor that keeps a logarithm finite), without derivatives.
+@muladd function node_density(f::FinancialFFT.FFTDensity, y, w)
+    v = f.values
+    i, t, h, in_range = density_cell(f, y)
+    v_m1, v_0, v_1, v_2 = v[i], v[i+1], v[i+2], v[i+3]
+    c_1 = v_1 - v_0 / 2 - v_m1 / 3 - v_2 / 6
+    c_2 = (v_m1 + v_1) / 2 - v_0
+    c_3 = (v_2 - v_m1) / 6 + (v_0 - v_1) / 2
+    f_0 = v_0 + t * (c_1 + t * (c_2 + t * c_3))
+    f_1 = c_1 + t * (2 * c_2 + 3 * t * c_3)
+    f_2 = c_2 + 3 * t * c_3
+    floor_value = eps_value(f_0)
+    inside = in_range & (innermost_value(f_0) >= floor_value)
+    return map((c, w_k) -> ifelse(inside, w_k * c, zero(c)), (f_0, f_1, f_2, c_3), (w, w * h, w * h^2, w * h^3)) .+ (ifelse(inside, zero(w), w * floor_value), zero(w), zero(w), zero(w))
+end
+
+# The cell of the density grid that holds y: its first node, the position in it, the derivative of the position with
+# respect to δ and whether y is in the range of the density. Values only, constants for Zygote (chain_rules.jl).
+function density_cell(f, y)
+    a, b, dx = innermost_value(f.a), innermost_value(f.b), innermost_value(f.dx)
+    s = (clamp(y, a, b) - a) / dx
+    i = clamp(floor(Int, s), 1, length(f.values) - 3)
+    return i, s - i, -inv(dx), a <= y <= b
+end
+
+# The payoffs of a path at its nodes, values only.
+function node_payoffs!(p, growth, St, option)
+    @inbounds @simd for i in eachindex(p, growth)
+        p[i] = payout_s(St * growth[i], option)
     end
+    return p
 end
-trapezoid_sum(nodes, weights, centre, smile::FinancialMonteCarlo.AbstractSmile) = (tabulated = tabulate(nodes); map_strikes(strike -> trapezoid_sum(tabulated, weights, centre, strike), smile))
+# A new vector for the back-ends that differentiate floats, which keep it for the reverse pass.
+node_payoffs(growth, St, option) = node_payoffs!(similar(growth), growth, St, option)
 
-# The inner integrals of the paths S_end: one lrm_interface_aug! per path on the host, a vector (of vectors for a smile).
-# map for an option: Julia 1.10 gives up on the inference of a broadcast around the broadcasts of a path, unless they were
-# inferred before (#97). A broadcast for a smile: map over its paths (a vector per path) is inferred as an abstract Vector (#81).
-aug_paths(law, option, vb_mc, S_end, mcBaseData) = aug_host_paths(law, option, vb_mc, S_end)
-aug_host_paths(law, option, vb_mc, S_end) = map(St -> lrm_interface_aug!(law, option, vb_mc, St), S_end)
-aug_host_paths(law, option::FinancialMonteCarlo.AbstractSmile, vb_mc, S_end) = lrm_interface_aug!.(Ref(law), Ref(option), Ref(vb_mc), S_end)
+# Σ_i p_i F_i, p floats
+weighted_sum(p, F::AbstractVector{<:AbstractFloat}) = dot(p, F)
+function weighted_sum(p, F)
+    total = zero(eltype(F)) * zero(eltype(p))
+    @inbounds @simd for i in eachindex(p, F)
+        total += p[i] * F[i]
+    end
+    return total
+end
+
+# The inner integral of one path, given the payoffs at its nodes.
+function density_integral(nodes::DensityNodes, p, St, option)
+    baseline = payout_s(innermost_value(St) * nodes.centre, option)
+    sums = map(F -> weighted_sum(p, F), nodes.weights)
+    log_St = log(St)
+    return first(sums) - baseline * derivative_part(first(nodes.totals)) + shift_sum(derivative_part(log_St), baseline, Base.tail(sums), Base.tail(nodes.totals))
+end
+# Σ_{k ≥ 1} δ^k (sums_k - b totals_k)
+shift_sum(δ, baseline, ::Tuple{}, ::Tuple{}) = false
+@muladd shift_sum(δ, baseline, sums::Tuple, totals::Tuple) = δ * (first(sums) - baseline * first(totals) + shift_sum(δ, baseline, Base.tail(sums), Base.tail(totals)))
+density_integral(nodes::DensityNodes, St, option) = density_integral(nodes, node_payoffs(nodes.growth, innermost_value(St), option), St, option)
+
+# The inner integrals of the paths S_end on the host: a vector, or a matrix of paths × strikes for a smile, as on the device.
+aug_paths(law, option, vb_mc, S_end, mcBaseData) = host_density_paths(DensityNodes(law, vb_mc, first(S_end)), option, S_end)
+host_density_paths(nodes, option, S_end) = map(St -> density_integral(nodes, St, option), S_end)
+host_density_paths(nodes, smile::FinancialMonteCarlo.AbstractSmile, S_end) = [density_integral(nodes, St, strike) for St in S_end, strike in option_strikes(smile)]
 
 # On the GPU the density and the paths are on the device: the same trapezoid on a matrix of paths × nodes, evaluated with
 # FinancialFFT.density_values (broadcasts and gathers) and reduced along the nodes, as lrm_paths does for the Gaussian
@@ -129,7 +144,9 @@ aug_host_paths(law, option::FinancialMonteCarlo.AbstractSmile, vb_mc, S_end) = l
 # paths go in blocks of AUG_BLOCK_NODES nodes (32 MB per array with hyper duals), which keeps the memory bounded.
 const AUG_BLOCK_NODES = 2^20
 # One point (PureLRM, #84): the scalar S0, on the host or broadcast against the row of nodes on the device.
-aug_point(law, option, vb_mc, St::Number, mcBaseData) = lrm_interface_aug!(law, option, vb_mc, St)
+aug_point(law, option, vb_mc, St::Number, mcBaseData) = host_density_point(DensityNodes(law, vb_mc, St), option, St)
+host_density_point(nodes, option, St) = density_integral(nodes, St, option)
+host_density_point(nodes, smile::FinancialMonteCarlo.AbstractSmile, St) = map_strikes(strike -> density_integral(nodes, St, strike), smile)
 function aug_point(law::FFTStepLaw, option, mc::VibratoMonteCarloAnalytic, St::Number, mcBaseData::CudaConfig)
     z = analytic_grid(mc, St)
     trapezoid = trapezoid_weights(mc.Npoints) .* (law.std * step(z) / 2)
@@ -158,7 +175,7 @@ aug_columns(x, centre, dens, w_row, smile::FinancialMonteCarlo.AbstractSmile) = 
 # The density floored at eps (a float), in the type of the density: max(::Hyper, ::Float64) returns either argument
 # unconverted, so it is not inferred (#52), and a broadcast on the GPU needs a concrete type.
 floor_density(dens, density_eps) = ifelse(innermost_value(dens) < density_eps, zero(dens) + density_eps, dens)
-# The integrand of lrm_interface_aug! at one node: the density floored at eps, the baseline at the centre.
+# The integrand of one node: the density floored at eps, the baseline at the centre.
 function aug_integrand(x, centre, dens, density_eps, option)
     density_val = floor_density(dens, density_eps)
     return innermost_value(density_val) * integrand_lrm_base(x, log(density_val), option, payout_f(centre, option))

@@ -10,8 +10,9 @@ _What each of the author's packages provides, the registry, and what each Financ
 - **FinancialFFT.jl**: the transition densities of the non-Ito processes (`density` with `FFTDensityInverter`, evaluated
   by `density_values`), `characteristic_exponent_i` for the drifts, and `LewisMethod` reference prices.
 - **FinancialToolbox.jl** (0.8: `d` is a required argument of `blsprice`, `normcdf` uses `erfc`): `blsprice`/`blsbin`,
-  used for closed-form checks and `analytic_pricer`.
-- **PatternVectors.jl**: the trapezoid weights of the FFT density path (`lrm_aug.jl`).
+  used for closed-form checks and for the conditional methods (`closed_form`); `BranchFreeMath.exp`, an `exp` without
+  branches, for the loops that must vectorize (`src/03_inner_integration/path_blocks.jl`).
+- **PatternVectors.jl**: the trapezoid weights of the Analytic rule and of the FFT density path (`lrm_aug.jl`).
 - External: FastGaussQuadrature (`gausshermite`, `gausslegendre`), Distributions, Sobol, MuladdMacro,
   IrrationalConstants. ChainRulesCore for the Zygote rules (dropped in #71, back in #97). Interpolations and FFTW are no longer
   dependencies; ForwardDiff and EnzymeCore are weak ones (`references/autodiff.md`).

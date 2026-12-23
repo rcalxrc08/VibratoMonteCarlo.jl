@@ -20,9 +20,9 @@ weight, so a derivative of the variance would be wrong without an error.
   `ArgumentError`: neither a Gaussian last step in log S nor a FinancialFFT exponent (#99).
 - `HestonProcess`: uses `simulate_with_last_vol` to get the last-step variance (stage 02).
 - any other process: the FFT density of the last step, `FinancialFFT.density(process, rfCurve, FFTDensityInverter(),
-  dt)` wrapped by `fft_step_law`, then `aug_paths` (`src/03_inner_integration/lrm_aug.jl`): `lrm_interface_aug!` path by
-  path on the host, a matrix of paths × nodes on the device. The density does not depend on `S_t`: it is evaluated at
-  `x - log(S_t)`. This path covers Lévy processes. It takes `VibratoMonteCarloAnalytic` only: `check_fft_rule` throws an
+  dt)` wrapped by `fft_step_law`, then `aug_paths` (`src/03_inner_integration/lrm_aug.jl`): a table of
+  the density at the nodes, shared by the paths, on the host, a matrix of paths × nodes on the device. The density does not
+  depend on `S_t`: it is evaluated at `x - log(S_t)`. This path covers Lévy processes. It takes `VibratoMonteCarloAnalytic` only: `check_fft_rule` throws an
   `ArgumentError` for another inner rule before the paths, here, in `PureLRM` and in the American method (#83). Interpolations and FFTW are no longer dependencies.
 - `VibratoMonteCarlo.Conditional(mc)` (not exported) is an analytic-pricer baseline (BS only).
 - `LRMInterfaceArguments(Z, option)` is defined here (`references/inner_integration.md`).
@@ -35,9 +35,9 @@ weight, so a derivative of the variance would be wrong without an error.
 - `InfiniteActivityProcess` (VG, NIG): conditions on the whole subordinator path, i.e. on `G_T`
   (`simulate_subordinator`, stage 02), with derivatives over `κ` and `T` through the weight on its law.
 - `VibratoMonteCarlo.ConditionalSaltando(mc)` (not exported): same paths as `VibratoSaltando`, but prices what the
-  conditioning leaves in closed form (`analytic_pricer`, European and binary only) and differentiates pathwise, with the
-  same weight on the law of `G_T` for infinite activity. After the last jump for `FiniteActivityProcess`; for
-  `InfiniteActivityProcess` Black-Scholes with volatility `σ √(G_T / T)` and the drift as a dividend yield. It is the
+  conditioning leaves in closed form (`closed_form`, European and binary only, calls and puts; up to 0.10.0 a put was priced
+  as a call, here and in `Conditional`) and differentiates pathwise, with the same weight on the law of `G_T` for infinite
+  activity. After the last jump for `FiniteActivityProcess`; for `InfiniteActivityProcess` Black-Scholes with volatility `σ √(G_T / T)` and the drift as a dividend yield. It is the
   exact inner-integration limit of `VibratoSaltando`. For infinite activity the price is then a 1-D integral over `G_T`
   (Madan-Carr-Chang for VG), so it is a test oracle more than a pricer: Lewis is the better European pricer.
 

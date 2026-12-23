@@ -47,7 +47,8 @@ the generic plan, which calls `pricer` at every `solve` (D-015).
   `payout(S, smile)` is a TODO of FinancialMonteCarlo, tracked in its CLAUDE.md.
 - `Vibrato` on American options takes one FinancialMonteCarlo `AmericanPayoff` (`AmericanOption`,
   `BinaryAmericanOption`); the integrands call `FinancialMonteCarlo.payout`, so any payoff that defines it works.
-- `analytic_pricer` (`src/01_methods/utils.jl`) exists only for European and Binary European options.
+- `closed_form` (`src/01_methods/utils.jl`), what the conditional methods price, exists only for European and Binary European
+  options, calls and puts.
 - The European pricers take a smile to the host first (`to_mode(…, SerialMode())`): its single options are built there
   in every mode.
 
