@@ -10,7 +10,7 @@ _They are not bugs: keep them in mind when choosing test settings or a method._ 
   last step has a standard deviation near 1e-9, and the rounding of payoff minus baseline is divided by its square.
   The rounding of `mu + sigma z` is the same on all these paths, so the errors add up. Against a BigFloat sum on the
   same paths (2026-12-23): 1e-15 without these paths; up to 1e-3 with 0 to 7 of them in 500 (the model of the tests);
-  with 10 to 27 in 300 (vol of variance 0.4, mean reversion 1.5, level 0.04) 1e-3 to 2e-2 on most step counts and 0.2
+  with 10 to 27 in 300 (vol of variance 0.4, mean reversion 1.5, level 0.04) 2e-3 to 4e-2 on most step counts and 0.2
   at 10 steps with Gauss-Legendre, more on the cross derivative with the initial variance. Blocks and node by node
   alike: over 12 step counts the median error of the gamma is 7e-3 against 4e-2 with Gauss-Legendre, 6e-3 against 7e-3
   with Analytic. Values and first derivatives are not affected (1e-8), nor binaries, whose payoff is 0 or 1 (1e-14).
