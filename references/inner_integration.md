@@ -27,7 +27,7 @@ All of this sits in `src/03_inner_integration/lrm.jl`:
 - `eps_value(x)`, not `eps(typeof(x))`: TaylorSeries does not define `eps`. `carries_derivatives(x)` is false on floats
   and integers.
 
-## Blocks of paths and payoff moments (`src/03_inner_integration/path_blocks.jl`, D-015)
+## Blocks of paths and payoff moments (`src/03_inner_integration/path_blocks.jl`, D-016)
 
 On the host the Gaussian rules do not evaluate the integrand node by node when the number type tells the order `N` of its
 derivatives (`derivative_order`: 0 for floats, 1 for duals, 2 for hyper duals, the sum of the levels for nested numbers).
@@ -100,7 +100,7 @@ derivatives (`derivative_order`: 0 for floats, 1 for duals, 2 for hyper duals, t
 ## The FFT density of the last step (`src/03_inner_integration/lrm_aug.jl`)
 
 The nodes sit at fixed distances `y_i` from `log S_t`, so the density there is the same on every path: `DensityNodes` tabulates it
-once per price (D-015). What a path adds is the payoff at its nodes, `S_t exp(y_i)`, and the derivatives of `log S_t`: with
+once per price (D-016). What a path adds is the payoff at its nodes, `S_t exp(y_i)`, and the derivatives of `log S_t`: with
 `δ = log S_t - v(log S_t)` the density at a node is `f(y_i - δ)`, FinancialFFT's interpolant is a cubic on each cell of its
 grid, and `f(y_i - δ) = Σ_{k ≤ 3} f_k(y_i) δ^k` exactly, at every order. The weight of a node, `v(f) v_mod(log f)`, is `f` itself,
 so no logarithm or exponential is left per node. The table keeps `min(N, 3) + 1` powers when `derivative_order` knows the

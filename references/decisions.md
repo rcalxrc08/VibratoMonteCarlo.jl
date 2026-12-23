@@ -79,7 +79,7 @@ the reference each entry points to.
 - **Consequences:** prices bit-identical; a few AD derivatives move in the last ulp, because `muladd` may or may not fuse
   depending on the inlining context. Timings on this laptop scatter by up to ±30% between rounds: changes of a few percent
   (#77) cannot be measured here.
-- **Status:** active; on the host the FFT density is no longer evaluated per path but tabulated once per price (D-015).
+- **Status:** active; on the host the FFT density is no longer evaluated per path but tabulated once per price (D-016).
 
 ## Search visibility (2026-12-02)
 
@@ -163,7 +163,7 @@ were set at the same time.
   at compile time and the `segment_*` methods of vectors, kept for a `singular_points` that returns one.
 - **Status:** active
 
-## D-015 (2026-12-23, #77) On the host: blocks of paths with payoff moments, and the FFT density tabulated once per price
+## D-016 (2026-12-23, #77) On the host: blocks of paths with payoff moments, and the FFT density tabulated once per price
 
 - **Decision:** when the number type tells the order of its derivatives (`derivative_order`: floats, DualNumbers, ForwardDiff,
   HyperDualNumbers), the Gaussian inner rules and the bridge of the American options sum moments of the payoff in plain floats over

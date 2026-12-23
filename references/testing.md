@@ -41,7 +41,7 @@ about 4 min on an MX150.
 - `gauss_legendre.jl`: `VibratoMonteCarloGaussLegendre(48)` (the default 32 nodes in a testset of their own, #106) through `PureLRM` on BS against `blsprice`/`blsbin` to 1e-9
   (calls, puts, binaries, short and long maturities, strikes outside the bounds), with ForwardDiff Hessians, ReverseDiff,
   DualNumbers, `Taylor1` and a smile.
-- `path_blocks.jl` (D-015): the blocks of paths (hyper duals) against the node by node code (TaylorSeries) on the same paths,
+- `path_blocks.jl` (D-016): the blocks of paths (hyper duals) against the node by node code (TaylorSeries) on the same paths,
   more than two blocks of them: the five Gaussian rules, plain, antithetic and Sobol, a call, a put, a binary and a smile, on
   Black-Scholes and Kou, to 1e-10; the price without derivatives; a third derivative with nested ForwardDiff; the bridge of
   the American put; no weight below `floatmin` in Float32 and Float64 (#77).

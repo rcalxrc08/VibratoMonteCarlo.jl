@@ -23,7 +23,7 @@ The vibrato step: the payoff integrated against the density of the last step, de
   node (D-008, #78).
 - `LRMInterfaceArguments`/`IntegrandArguments` keep `@.` broadcasting over the paths only.
 - The host loop and the device matrix of a rule must agree (tested to ≤ 4e-11): change both together.
-- Two host codes per Gaussian rule, tested against each other (`test/path_blocks.jl`), D-015: `moment_paths` when
+- Two host codes per Gaussian rule, tested against each other (`test/path_blocks.jl`), D-016: `moment_paths` when
   `derivative_order` knows the order of the number type, `lrm_interface_vec!` node by node when it does not (TaylorSeries,
   ReverseDiff, the floats of Mooncake, Enzyme and Zygote) and for `PureLRM`. A new rule implements both, or stays out of `BlockRule`.
 - A loop of `path_blocks.jl` stays vectorized: no branch, `BranchFreeMath.exp` called directly (a wrapper is not inlined),
