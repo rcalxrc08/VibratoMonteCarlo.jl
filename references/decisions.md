@@ -205,4 +205,6 @@ were set at the same time.
   rounding (5e-14 relative at most). `lrm_paths` returns a matrix of paths × strikes for a smile on the host too. D-009
   stands: no `@inline` was added to the node by node code; the coefficients of a path are inlined (48 → 3 ns for a
   gradient). The first price of a session compiles for about 0.3 s longer (1.2 → 1.5 s).
+  With `Float32` inputs that carry derivatives the price is `Float32` on the host (`Hyper{Float32}` in and out), where 0.10.0
+  gave `Float64`, the type of the nodes of AD numbers (`rng_type`); the device keeps the node by node code and `Float64`.
 - **Status:** active
