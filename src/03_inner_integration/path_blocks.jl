@@ -24,13 +24,21 @@ moment_count(order::Int) = Val(2 * order + 1)
 
 const BlockRule = Union{VibratoMonteCarloStandard, VibratoMonteCarloAnalytic, VibratoMonteCarloGaussHermite, VibratoMonteCarloGaussLegendre, VibratoMonteCarloStratified}
 
-# Paths per block: long enough for the vectorized loops, short enough for the buffers to stay in the cache.
+# Paths per block: long enough for the vectorized loops, short enough for the buffers to stay in the cache. The random rules
+# store the samples of a block, one per path and node: their blocks hold SAMPLE_BYTES of samples, and at least the paths
+# that fit in a cache line (64 bytes), because the samples are written path by path and read node by node.
 const PATH_BLOCK = 512
+const SAMPLE_BYTES = 2^18
+paths_per_block(::Type, ::BlockRule) = PATH_BLOCK
+function paths_per_block(::Type{F}, vb_mc::Union{VibratoMonteCarloStandard, VibratoMonteCarloStratified}) where {F}
+    return clamp(SAMPLE_BYTES ÷ (sizeof(F) * vb_mc.Nsim_lrm), 64 ÷ sizeof(F), PATH_BLOCK)
+end
 
 # The coefficients c_0, ..., c_{K-1} of the weight of a path: the series of exp(α + β z + γ z²) satisfies
 # k c_k = β c_{k-1} + 2γ c_{k-2}, from its derivative (β + 2γ z) times itself. What depends on sigma only comes from
-# sigma_terms, once per block when the paths share sigma.
-@muladd function score_coefficients(mu, (sigma, log_sigma, ρ, two_γ), ::Val{K}) where {K}
+# sigma_terms, once per block when the paths share sigma. Inlined: the calls and their tuples of AD numbers took 48 ns per path
+# instead of 3 (gradient in two inputs, 2026-12-23).
+@inline @muladd function score_coefficients(mu, (sigma, log_sigma, ρ, two_γ), ::Val{K}) where {K}
     δ = (innermost_value(mu) - mu) / sigma
     c_0 = v_mod(-log_sigma - δ * δ / 2)
     return (c_0, score_terms(zero(c_0), c_0, -δ * ρ, two_γ, 1, Val(K - 1))...)
@@ -39,8 +47,8 @@ function sigma_terms(sigma)
     ρ = innermost_value(sigma) / sigma
     return sigma, log(sigma), ρ, derivative_part(-ρ * ρ)
 end
-score_terms(c_2, c_1, β, two_γ, k, ::Val{0}) = ()
-@muladd function score_terms(c_2, c_1, β, two_γ, k, ::Val{n}) where {n}
+@inline score_terms(c_2, c_1, β, two_γ, k, ::Val{0}) = ()
+@inline @muladd function score_terms(c_2, c_1, β, two_γ, k, ::Val{n}) where {n}
     c = (β * c_1 + two_γ * c_2) / k
     return (c, score_terms(c_1, c, β, two_γ, k + 1, Val(n - 1))...)
 end
@@ -223,7 +231,7 @@ function moment_paths(mu, sigma, args, mcBaseData, vb_mc::BlockRule, count::Val)
     F = promote_type(eltype(v_mu), eltype(v_sigma))
     strikes = option_strikes(args.option)
     values = path_values(promote_type(eltype(mu), eltype(sigma)), args.option, length(mu))
-    for paths in Iterators.partition(eachindex(mu), PATH_BLOCK)
+    for paths in Iterators.partition(eachindex(mu), paths_per_block(F, vb_mc))
         block = BlockBuffers{F}(view(v_mu, paths), block_of(v_sigma, paths))
         sums = map(_ -> BlockMoments{F}(count, length(paths)), strikes)
         foreach((sum, strike) -> start_block!(sum, block.mu, strike), sums, strikes)

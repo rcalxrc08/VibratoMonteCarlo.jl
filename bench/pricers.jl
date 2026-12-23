@@ -3,7 +3,7 @@
 #
 #   julia --project=bench bench/pricers.jl [group] [out.csv]
 #
-# group: gaussian, heston, saltando, fft, american or all. Each line of the CSV: case, number type, milliseconds. The number types:
+# group: gaussian, samples, heston, saltando, fft, american or all. Each line of the CSV: case, number type, milliseconds. The number types:
 # Float64 and Float32 prices, the gradient in (S0, σ, r) with ForwardDiff, the second derivative in S0 with hyper duals.
 using VibratoMonteCarlo, FinancialMonteCarlo, ForwardDiff, HyperDualNumbers, Printf
 const FMC = FinancialMonteCarlo
@@ -49,6 +49,12 @@ mc = MonteCarloConfiguration(20_000, 10)
 if wanted("gaussian")
     for (rule_name, rule) in (("Gauss-Legendre", GL), ("Analytic 50", AN), ("Gauss-Hermite 200", GH), ("Standard 20", MC20), ("Stratified 32", ST32)), (payoff_name, payoff) in PAYOFFS
         measure("BS $rule_name $payoff_name", priced(black_scholes, Vibrato(mc, rule), payoff))
+    end
+end
+if wanted("samples") # many samples per path: the blocks of paths are shorter
+    mc_few = MonteCarloConfiguration(2_000, 10)
+    for (payoff_name, payoff) in PAYOFFS
+        measure("BS Standard 2000 $payoff_name", priced(black_scholes, Vibrato(mc_few, VibratoMonteCarloStandard(2000)), payoff))
     end
 end
 if wanted("heston")

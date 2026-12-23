@@ -43,7 +43,11 @@ derivatives (`derivative_order`: 0 for floats, 1 for duals, 2 for hyper duals, t
 - The loops run over the paths of a block (`PATH_BLOCK = 512`) at a fixed node, so they vectorize, with `BranchFreeMath.exp`
   of FinancialToolbox: Base's `exp` has branches and kept them scalar, which is why Float32 took the time of Float64 (#77).
   Along the nodes of one path the loop is too short.
-- The random rules draw their samples path by path as before (`draw_block`): the same random numbers.
+- The random rules draw their samples path by path as before (`draw_block`): the same random numbers. They store the samples of
+  a block, written by path and read by node, so with many samples per path the block is shorter (`paths_per_block`: 256 kB of
+  samples, at least the paths of a cache line). With 512 paths for every count, `Standard(20_000)` was 3 times slower than node by
+  node (2026-12-23); with these the prices take 0.45-0.97 of the time from 2000 to 20 000 samples, options and
+  smiles, every sampling.
 - TaylorSeries (its order is in the value), ReverseDiff and the floats that Mooncake, Enzyme and Zygote differentiate have no
   known order and keep `lrm_interface_vec!`, as does `PureLRM`, which has one point.
 

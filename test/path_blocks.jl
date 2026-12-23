@@ -29,6 +29,14 @@
         end
     end
 
+    # Many samples per path: the blocks of the random rules are shorter, 32 paths here.
+    @testset "1000 samples, $(nameof(typeof(sampling)))" for sampling in (FinancialMonteCarlo.StandardMC(), FinancialMonteCarlo.AntitheticMC(), FinancialMonteCarlo.SobolMC())
+        method = Vibrato(MonteCarloConfiguration(70, 2; sampling = sampling), VibratoMonteCarloStandard(1000))
+        for (block, node) in zip(bs(hyper_one, method, smile), bs(taylor_one, method, smile))
+            @test all(isapprox.(value_and_derivatives(block), value_and_derivatives(node); rtol = 1e-10, atol = 1e-10))
+        end
+    end
+
     @testset "third derivative" begin
         price(x) = bs(x, Vibrato(standard, VibratoMonteCarloGaussLegendre()), binary)
         D(f) = x -> ForwardDiff.derivative(f, x)

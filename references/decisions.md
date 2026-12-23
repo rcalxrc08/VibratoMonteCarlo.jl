@@ -167,7 +167,7 @@ were set at the same time.
 
 - **Decision:** when the number type tells the order of its derivatives (`derivative_order`: floats, DualNumbers, ForwardDiff,
   HyperDualNumbers), the Gaussian inner rules and the bridge of the American options sum moments of the payoff in plain floats over
-  blocks of 512 paths, and the AD numbers enter once per path, in the coefficients of the moments (`path_blocks.jl`,
+  blocks of 512 paths (fewer when a random rule has many samples per path), and the AD numbers enter once per path, in the coefficients of the moments (`path_blocks.jl`,
   `host_bridge`). Every other number type keeps the node by node code. The FFT density at the nodes is tabulated once per
   price for every number type (`DensityNodes`).
 - **Why:** a profile (2026-12-22) showed the time in one scalar `exp` per node and path, in the AD weight of each node, and in the
