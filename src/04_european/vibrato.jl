@@ -85,7 +85,8 @@ function reduce_paths(reduction::F, mcProcess::BlackScholesProcess, und::Financi
     S_jump_T = @views S_jump[:, end]
     # the step from T_jump to T is Black-Scholes with the mean rates of the step (#68)
     r_step, d_step = mean_rate(r, T_jump, T), mean_rate(d, T_jump, T)
-    return reduction(analytic_prices(S_jump_T, eu_opt, r_step, T - T_jump, σ, d_step), true, discount_factor(r, T_jump))
+    price = closed_form(eu_opt)
+    return reduction(price.(S_jump_T, eu_opt.K, r_step, T - T_jump, σ, d_step, eu_opt.isCall), true, discount_factor(r, T_jump))
 end
 
 # The other Itô processes (BachelierProcess, LogNormalMixture): their last step is not Gaussian in log S, and FinancialFFT

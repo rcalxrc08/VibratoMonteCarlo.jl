@@ -6,6 +6,11 @@ _They are not bugs: keep them in mind when choosing test settings or a method._ 
   paths, `Nstep = 300` (values and deltas within 2e-3).
 - `VibratoMonteCarloAnalytic` bounds must reach far enough in the upper tail, where a call payoff is large: at ±5σ the
   VG volga was 3-45% off, at ±7σ (the default) it is within noise. Finer spacing does not help.
+- Second derivatives of a Heston call: on the paths whose variance is at its floor (0 to 4 of 500 with the model of the
+  tests) the last step has a standard deviation near 1e-9, and the rounding of payoff minus baseline is divided by its
+  square. Against a BigFloat sum on the same paths the gamma is up to 6e-4 off, more on models that violate the Feller
+  condition, in blocks and node by node alike (2026-12-22). Values and first derivatives are not affected (5e-11), nor
+  binaries, whose payoff is 0 or 1 (4e-15).
 - `Vibrato` on American options on Lévy and Heston freezes the exercise decisions when differentiating (as Pagès,
   Pironneau, Sall do): value and delta are accurate, but the gamma misses the exercise boundary term and is biased low,
   below even the European gamma (-23% to -61% on the American put of Longstaff-Schwartz, K = 40, with Black-Scholes).

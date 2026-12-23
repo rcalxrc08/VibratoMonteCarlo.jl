@@ -36,23 +36,32 @@
     end
 
     # TaylorSeries has no eps: the floors of the Heston variance and of the FFT density go through eps_value.
-    # On the same paths the derivatives are exact, differences observed ≤ 3.1e-12 on gamma ≈ 0.02.
+    # On the same paths the derivatives are exact, differences observed on 8 seeds ≤ 4.4e-14, but for the second derivatives of
+    # a Heston call: hyper duals take the payoff moments and TaylorSeries the nodes one by one, and on the paths whose variance
+    # is at its floor (0 to 4 of 500) the rounding of payoff minus baseline is divided by that variance. Both are up to 6e-4 off
+    # a BigFloat sum on the same paths, 9.3e-5 from each other. A binary, 0 or 1, has no such rounding.
     @testset "same as hyper duals" begin
         analytic = VibratoMonteCarloAnalytic()
         am_opt = AmericanOption(T, K, false)
-        cases = (("vibrato, Heston", x -> pricer(heston(σ, x, d)..., rfCurve, Vibrato(MonteCarloConfiguration(500, 4), vb_mc), eu_opt)), ("vibrato, Heston, antithetic", x -> pricer(heston(σ, x, d)..., rfCurve, Vibrato(MonteCarloConfiguration(500, 4; sampling = FinancialMonteCarlo.AntitheticMC()), vb_mc), eu_opt)), ("Vibrato (American), Heston", x -> pricer(heston(σ, x, d)..., rfCurve, Vibrato(MonteCarloConfiguration(500, 4), vb_mc), am_opt)), ("vibrato, FFT density", x -> pricer(kou(σ, x, d)..., rfCurve, Vibrato(MonteCarloConfiguration(200, 2), analytic), eu_opt)), ("PureLRM, FFT density", x -> pricer(kou(σ, x, d)..., rfCurve, PureLRM(MonteCarloConfiguration(200, 2), analytic), eu_opt)), ("Vibrato (American), FFT density", x -> pricer(kou(σ, x, d)..., rfCurve, Vibrato(MonteCarloConfiguration(200, 4), analytic), am_opt)))
-        @testset "$name" for (name, price) in cases
-            test_value_and_derivatives(price(taylor_expand(identity, S0_v, order = 2)), price(S0_h); rtol = 1e-9)
+        bin_opt = BinaryEuropeanOption(T, K)
+        heston_price(sampling, opt) = x -> pricer(heston(σ, x, d)..., rfCurve, Vibrato(MonteCarloConfiguration(500, 4; sampling = sampling), vb_mc), opt)
+        plain, antithetic = FinancialMonteCarlo.StandardMC(), FinancialMonteCarlo.AntitheticMC()
+        cases = (("vibrato, Heston", heston_price(plain, eu_opt), 1e-3), ("vibrato, Heston, antithetic", heston_price(antithetic, eu_opt), 1e-3), ("vibrato, Heston, binary", heston_price(plain, bin_opt), 1e-9), ("vibrato, Heston, antithetic, binary", heston_price(antithetic, bin_opt), 1e-9), ("Vibrato (American), Heston", heston_price(plain, am_opt), 1e-9), ("vibrato, FFT density", x -> pricer(kou(σ, x, d)..., rfCurve, Vibrato(MonteCarloConfiguration(200, 2), analytic), eu_opt), 1e-9), ("PureLRM, FFT density", x -> pricer(kou(σ, x, d)..., rfCurve, PureLRM(MonteCarloConfiguration(200, 2), analytic), eu_opt), 1e-9), ("Vibrato (American), FFT density", x -> pricer(kou(σ, x, d)..., rfCurve, Vibrato(MonteCarloConfiguration(200, 4), analytic), am_opt), 1e-9))
+        @testset "$name" for (name, price, rtol_second) in cases
+            test_value_and_derivatives(price(taylor_expand(identity, S0_v, order = 2)), price(S0_h); rtol = 1e-9, rtol_second = rtol_second)
         end
     end
 
     @testset "TaylorN against ForwardDiff, Heston" begin
         mc = MonteCarloConfiguration(500, 4)
-        price(x) = pricer(heston(x[2], x[1], d)..., rfCurve, Vibrato(mc, vb_mc), eu_opt)
         x0 = [S0_v, σ]
-        res = price(taylor_expand(x -> x, x0; order = 2))
-        @test [res[1][1], res[1][2]] ≈ ForwardDiff.gradient(price, x0) rtol = 1e-10
-        @test [2*res[2][1] res[2][2]; res[2][2] 2*res[2][3]] ≈ ForwardDiff.hessian(price, x0) rtol = 1e-9
+        # the call: the rounding of the paths at the floor, as above
+        @testset "$(nameof(typeof(opt)))" for (opt, rtol, rtol_second) in ((BinaryEuropeanOption(T, K), 1e-10, 1e-9), (eu_opt, 1e-8, 1e-3))
+            price(x) = pricer(heston(x[2], x[1], d)..., rfCurve, Vibrato(mc, vb_mc), opt)
+            res = price(taylor_expand(x -> x, x0; order = 2))
+            @test [res[1][1], res[1][2]] ≈ ForwardDiff.gradient(price, x0) rtol = rtol
+            @test [2*res[2][1] res[2][2]; res[2][2] 2*res[2][3]] ≈ ForwardDiff.hessian(price, x0) rtol = rtol_second
+        end
     end
 
     # FinancialFFT ≥ 0.2.1 transforms TaylorN and nested ForwardDiff duals. Hessian entries observed ≤ 8e-11 relative to hyper duals.

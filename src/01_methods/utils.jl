@@ -170,10 +170,10 @@ end
 constant_rate(x::Number, _) = x
 constant_rate(x, what) = throw(ArgumentError("$what supports constant rates and dividends only, not curves (#68)"))
 
-# Closed form prices of the paths. The broadcast of blsprice itself, not of a function that calls it: FinancialToolbox
-# vectorizes that one (FinancialToolbox#95).
-analytic_prices(S, option::EuropeanOption, r, τ, σ, d) = blsprice.(S, option.K, r, τ, σ, d, option.isCall)
-analytic_prices(S, option::BinaryEuropeanOption, r, τ, σ, d) = blsbin.(S, option.K, r, τ, σ, d, option.isCall)
+# The closed form of an option, f(S, K, r, τ, σ, d, isCall). Broadcast it itself, not a function that calls it, with its
+# arguments fused in the same broadcast: FinancialToolbox vectorizes that one (FinancialToolbox#95).
+closed_form(::EuropeanOption) = blsprice
+closed_form(::BinaryEuropeanOption) = blsbin
 
 # The seeding of every pricer, first. seed_paths! is the one of the methods that simulate paths: a function of its own,
 # so that Zygote, which does not support the mutation of the paths, stops there with a clear error (chain_rules.jl, #97).

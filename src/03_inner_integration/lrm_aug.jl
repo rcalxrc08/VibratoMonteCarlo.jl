@@ -62,7 +62,7 @@ function DensityNodes(law::FFTStepLaw, mc::VibratoMonteCarloAnalytic, St)
     y, half_step = density_grid(law, mc)
     trapezoid = trapezoid_weights(mc.Npoints)
     nodes = map((y_i, w_i) -> node_density(f, y_i, w_i * half_step), y, trapezoid)
-    weights = map(k -> map(node -> node[k], nodes), shift_powers(derivative_order(typeof(St))))
+    weights = map(k -> map(node -> node[k], nodes), shift_powers(derivative_order(St)))
     return DensityNodes(exp.(y), weights, map(sum, weights), exp(law.mean))
 end
 # The nodes and half their step, values only: constants for the back-ends that differentiate floats (#97).
@@ -78,11 +78,8 @@ shift_powers(order::Int) = order == 0 ? (1,) : order == 1 ? (1, 2) : order == 2 
 # around y, in powers of its position t in the cell, expanded there. Outside the range of the density, and where the
 # cubic is below eps, the density is the constant eps (the floor that keeps a logarithm finite), without derivatives.
 @muladd function node_density(f::FinancialFFT.FFTDensity, y, w)
-    a, b, dx = innermost_value(f.a), innermost_value(f.b), innermost_value(f.dx)
     v = f.values
-    s = (clamp(y, a, b) - a) / dx
-    i = clamp(floor(Int, s), 1, length(v) - 3)
-    t = s - i
+    i, t, h, in_range = density_cell(f, y)
     v_m1, v_0, v_1, v_2 = v[i], v[i+1], v[i+2], v[i+3]
     c_1 = v_1 - v_0 / 2 - v_m1 / 3 - v_2 / 6
     c_2 = (v_m1 + v_1) / 2 - v_0
@@ -91,9 +88,17 @@ shift_powers(order::Int) = order == 0 ? (1,) : order == 1 ? (1, 2) : order == 2 
     f_1 = c_1 + t * (2 * c_2 + 3 * t * c_3)
     f_2 = c_2 + 3 * t * c_3
     floor_value = eps_value(f_0)
-    inside = (a <= y <= b) & (innermost_value(f_0) >= floor_value)
-    h = -inv(dx)
+    inside = in_range & (innermost_value(f_0) >= floor_value)
     return map((c, w_k) -> ifelse(inside, w_k * c, zero(c)), (f_0, f_1, f_2, c_3), (w, w * h, w * h^2, w * h^3)) .+ (ifelse(inside, zero(w), w * floor_value), zero(w), zero(w), zero(w))
+end
+
+# The cell of the density grid that holds y: its first node, the position in it, the derivative of the position with
+# respect to δ and whether y is in the range of the density. Values only, constants for Zygote (chain_rules.jl).
+function density_cell(f, y)
+    a, b, dx = innermost_value(f.a), innermost_value(f.b), innermost_value(f.dx)
+    s = (clamp(y, a, b) - a) / dx
+    i = clamp(floor(Int, s), 1, length(f.values) - 3)
+    return i, s - i, -inv(dx), a <= y <= b
 end
 
 # The payoffs of a path at its nodes, values only.
@@ -139,11 +144,9 @@ host_density_paths(nodes, smile::FinancialMonteCarlo.AbstractSmile, S_end) = [de
 # paths go in blocks of AUG_BLOCK_NODES nodes (32 MB per array with hyper duals), which keeps the memory bounded.
 const AUG_BLOCK_NODES = 2^20
 # One point (PureLRM, #84): the scalar S0, on the host or broadcast against the row of nodes on the device.
-aug_point(law, option, vb_mc, St::Number, mcBaseData) = density_integral(DensityNodes(law, vb_mc, St), St, option)
-function aug_point(law, smile::FinancialMonteCarlo.AbstractSmile, vb_mc, St::Number, mcBaseData)
-    nodes = DensityNodes(law, vb_mc, St)
-    return map_strikes(strike -> density_integral(nodes, St, strike), smile)
-end
+aug_point(law, option, vb_mc, St::Number, mcBaseData) = host_density_point(DensityNodes(law, vb_mc, St), option, St)
+host_density_point(nodes, option, St) = density_integral(nodes, St, option)
+host_density_point(nodes, smile::FinancialMonteCarlo.AbstractSmile, St) = map_strikes(strike -> density_integral(nodes, St, strike), smile)
 function aug_point(law::FFTStepLaw, option, mc::VibratoMonteCarloAnalytic, St::Number, mcBaseData::CudaConfig)
     z = analytic_grid(mc, St)
     trapezoid = trapezoid_weights(mc.Npoints) .* (law.std * step(z) / 2)

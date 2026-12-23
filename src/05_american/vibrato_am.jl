@@ -252,6 +252,7 @@ function host_bridge(W, m, s, region, am_opt, discount, count::Val)
     Z = convert(eltype(v_m), BRIDGE_Z)
     reached = findall(x -> any(((lo, hi),) -> max((lo - x) / v_s, -Z) < min((hi - x) / v_s, Z), region), v_m)
     values = copy(W)
+    terms = sigma_terms(s)
     rule = (convert(Vector{eltype(v_m)}, BRIDGE_NODES), convert(Vector{eltype(v_m)}, BRIDGE_WEIGHTS))
     for paths in Iterators.partition(reached, PATH_BLOCK)
         block = BlockBuffers{eltype(v_m)}(v_m[paths], v_s)
@@ -264,7 +265,7 @@ function host_bridge(W, m, s, region, am_opt, discount, count::Val)
             add_bridge_piece!(payoff, one_, am_opt, block, rule)
         end
         @inbounds for (j, i) in enumerate(paths)
-            c = score_coefficients(m[i], s, count)
+            c = score_coefficients(m[i], terms, count)
             values[i] = discount * moment_sum(c, payoff.moments, j) + W[i] * (1 - moment_sum(c, one_.moments, j))
         end
     end

@@ -19,7 +19,8 @@ about 4 min on an MX150.
   strikes; the gradient in `S0` and the vol of vol on ±10 standard deviations, 1e-5).
 - `forwarddiff.jl`: multi-partial ForwardDiff duals (Merton, BS).
 - `taylor.jl`: `Taylor1` inputs with Gauss–Hermite integration, against references; on Heston and the FFT density
-  against hyper duals on the same paths; `TaylorN` on Heston against ForwardDiff; `TaylorN` and
+  against hyper duals on the same paths (1e-9; 1e-3 on the second derivatives of a Heston call,
+  `references/method_limits.md`); `TaylorN` on Heston against ForwardDiff; `TaylorN` and
   `ForwardDiff.hessian` through the FFT density (Kou) against hyper duals.
 - `regressions.jl`: one case per fixed bug (Heston antithetic correlation sign, Sobol ignored on Heston and on `G_T`,
   antithetic ignored on `G_T` (#29), Sobol and antithetic ignored on the Kou and Merton jumps (#30), `PureLRM` default
@@ -35,11 +36,15 @@ about 4 min on an MX150.
   Bermudan with the same dates (`bermudan_pde`, defined in the file); calls without dividends against the European price
   (BS and Kou with gamma, Heston value and delta against the MC pricer); all AD backends agree.
 - `conditional.jl`: `ConditionalSaltando` (Kou, Merton, VG, NIG; European and binary) against `VibratoSaltando` on the
-  same paths (Gauss–Hermite within its quadrature error, Gauss–Legendre to 1e-12, on VG and NIG also over `κ` and `T`),
+  same paths, calls and puts (Gauss–Hermite within its quadrature error, Gauss–Legendre to 1e-12, on VG and NIG also over `κ` and `T`),
   `Conditional` against `Vibrato` on BS, and the warning when differentiating over `λ`.
 - `gauss_legendre.jl`: `VibratoMonteCarloGaussLegendre(48)` (the default 32 nodes in a testset of their own, #106) through `PureLRM` on BS against `blsprice`/`blsbin` to 1e-9
   (calls, puts, binaries, short and long maturities, strikes outside the bounds), with ForwardDiff Hessians, ReverseDiff,
   DualNumbers, `Taylor1` and a smile.
+- `path_blocks.jl` (D-015): the blocks of paths (hyper duals) against the node by node code (TaylorSeries) on the same paths,
+  more than two blocks of them: the five Gaussian rules, plain, antithetic and Sobol, a call, a put, a binary and a smile, on
+  Black-Scholes and Kou, to 1e-10; the price without derivatives; a third derivative with nested ForwardDiff; the bridge of
+  the American put; no weight below `floatmin` in Float32 and Float64 (#77).
 - `stratified.jl` (#103): `VibratoMonteCarloStratified`: the strata have equal mass under the design density (a fine
   trapezoid), the mean over seeds against Gauss-Legendre and `blsbin` within 5 standard errors (value, delta, gamma, vega,
   volga; a call, a binary and a digital window without `singular_points`; three `alpha`), the same on six models and three

@@ -76,8 +76,7 @@ converge slowly:
 
 Gauss-Legendre is therefore the default choice on Gaussian laws. The FFT density of the Lévy processes, through
 `Vibrato`, `PureLRM` and American options, and of Heston through `PureLRM`, needs `VibratoMonteCarloAnalytic`: it comes
-from `FFTDensityInverter` of [FinancialFFT.jl](https://github.com/rcalxrc08/FinancialFFT.jl), evaluated by
-`FinancialFFT.density_values` at all the nodes of a path in one call. Its trapezoid is not split at the strike, so a
+from `FFTDensityInverter` of [FinancialFFT.jl](https://github.com/rcalxrc08/FinancialFFT.jl). Its trapezoid is not split at the strike, so a
 binary payoff converges only linearly in the node spacing (2-3% on the value of a binary with the 200 default nodes on
 Kou and Heston, ten times less with 2000), and derivatives that live in the tails of the density, as the one over the
 vol of vol of Heston, need wider bounds than ±7 standard deviations (±10 for 1e-6).

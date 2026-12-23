@@ -13,6 +13,8 @@
 # is in the value, ReverseDiff, the floats that Enzyme and Mooncake differentiate): those keep lrm_interface_vec!.
 derivative_order(::Type) = nothing
 derivative_order(::Type{<:AbstractFloat}) = differentiates_floats(nothing) ? nothing : 0
+# of a number of the differentiated code: Zygote, which sees a plain float too, has a rule for it (chain_rules.jl)
+derivative_order(x::Number) = derivative_order(typeof(x))
 raise_order(order::Int, k) = order + k
 raise_order(::Nothing, _) = nothing
 # The number of moments: 1 for a price, 3 for a gradient, 5 for a hessian.
@@ -26,12 +28,16 @@ const BlockRule = Union{VibratoMonteCarloStandard, VibratoMonteCarloAnalytic, Vi
 const PATH_BLOCK = 512
 
 # The coefficients c_0, ..., c_{K-1} of the weight of a path: the series of exp(α + β z + γ z²) satisfies
-# k c_k = β c_{k-1} + 2γ c_{k-2}, from its derivative (β + 2γ z) times itself.
-@muladd function score_coefficients(mu, sigma, ::Val{K}) where {K}
+# k c_k = β c_{k-1} + 2γ c_{k-2}, from its derivative (β + 2γ z) times itself. What depends on sigma only comes from
+# sigma_terms, once per block when the paths share sigma.
+@muladd function score_coefficients(mu, (sigma, log_sigma, ρ, two_γ), ::Val{K}) where {K}
     δ = (innermost_value(mu) - mu) / sigma
+    c_0 = v_mod(-log_sigma - δ * δ / 2)
+    return (c_0, score_terms(zero(c_0), c_0, -δ * ρ, two_γ, 1, Val(K - 1))...)
+end
+function sigma_terms(sigma)
     ρ = innermost_value(sigma) / sigma
-    c_0 = v_mod(-log(sigma) - δ * δ / 2)
-    return (c_0, score_terms(zero(c_0), c_0, -δ * ρ, derivative_part(-ρ * ρ), 1, Val(K - 1))...)
+    return sigma, log(sigma), ρ, derivative_part(-ρ * ρ)
 end
 score_terms(c_2, c_1, β, two_γ, k, ::Val{0}) = ()
 @muladd function score_terms(c_2, c_1, β, two_γ, k, ::Val{n}) where {n}
@@ -231,12 +237,17 @@ function finish_block!(values, sums, mu, sigma, ::Val{1})
     foreach((k, sum) -> copyto!(view(values, :, k), only(sum.moments)), eachindex(sums), sums)
 end
 function finish_block!(values, sums, mu, sigma, count::Val)
+    shared = shared_terms(sigma)
     @inbounds for j in eachindex(mu)
-        c = score_coefficients(mu[j], at(sigma, j), count)
+        c = score_coefficients(mu[j], path_terms(shared, sigma, j), count)
         for (k, sum) in enumerate(sums)
             values[j, k] = moment_sum(c, sum.moments, j) + sum.baseline[j] * sum.mass[j]
         end
     end
 end
+shared_terms(sigma::Number) = sigma_terms(sigma)
+shared_terms(::AbstractVector) = nothing
+path_terms(shared::Tuple, sigma, j) = shared
+Base.@propagate_inbounds path_terms(::Nothing, sigma, j) = sigma_terms(sigma[j])
 Base.@propagate_inbounds moment_sum(c::Tuple{Any}, moments, j) = c[1] * moments[1][j]
 Base.@propagate_inbounds moment_sum(c::Tuple, moments, j) = muladd(c[1], moments[1][j], moment_sum(Base.tail(c), Base.tail(moments), j))

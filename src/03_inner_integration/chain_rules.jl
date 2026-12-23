@@ -13,6 +13,10 @@ function ChainRulesCore.rrule(::typeof(carries_derivatives), x::AbstractFloat)
     carries_derivatives_pullback(_) = (NoTangent(), ZeroTangent())
     return true, carries_derivatives_pullback
 end
+function ChainRulesCore.rrule(::typeof(derivative_order), x::AbstractFloat)
+    derivative_order_pullback(_) = (NoTangent(), ZeroTangent())
+    return nothing, derivative_order_pullback
+end
 
 # the nodes and the draws, built from values
 @non_differentiable init_lrm_vec(::Any, ::Any, ::Any)
@@ -20,6 +24,7 @@ end
 @non_differentiable stratified_samples!(::Any, ::Any)
 @non_differentiable strata_survival(::Any, ::Any, ::Any)
 @non_differentiable density_grid(::Any, ::Any)
+@non_differentiable density_cell(::Any, ::Any)
 @non_differentiable node_payoffs(::Any, ::Any, ::Any)
 @non_differentiable trapezoid_weights(::Any)
 @non_differentiable singular_points(::Any)

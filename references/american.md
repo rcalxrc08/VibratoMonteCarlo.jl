@@ -15,8 +15,11 @@ _Stage 05 reference._ (Layer 3 reference: stable facts, loaded only when a stage
   `σ √dt / 2`). The configuration is rebuilt with the field constructor
   `MonteCarloConfiguration(Nsim, 2Nstep, sampling, mode, rng, reseed)`, which keeps the random state; if
   FinancialMonteCarlo ever hides it, use `Accessors.@set`.
-- Backwards over the dates for all the paths at once (`bridge_step`: `bridge_vibrato` path by path on the host, a
-  broadcast per piece on the device), `bridge_vibrato` integrates "exercise if in the region, else continue with the path
+- Backwards over the dates for all the paths at once (`bridge_step`): a broadcast per piece on the device; on the host
+  `host_bridge`, in blocks of paths with the moments of `references/inner_integration.md`, or `bridge_vibrato` path by path
+  when the number type does not tell its order (D-015). With `P_k` and `E_k` the moments of the payoff and of 1 over the
+  exercise region, a path becomes `discount Σ c_k P_k + W (1 - Σ c_k E_k)`: the density integrates to one, so the
+  continuation region has no nodes, and a path that cannot reach the exercise region keeps `W`. `bridge_vibrato` integrates "exercise if in the region, else continue with the path
   value" against the bridge density (`lrm_segment`: Gauss–Legendre on each region piece, points from values,
   derivatives in `v_mod`); the payoff at `T` gets the usual vibrato over the last half step.
 - Since the optimal boundary does not depend on `S0`, a policy fixed in price space gives the `S0` derivatives of every
