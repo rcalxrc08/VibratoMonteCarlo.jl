@@ -10,8 +10,12 @@ _Read before touching `innermost_value`, `v_mod`, an extension, or the element t
 - To support a new number type:
   1. Add `ext/VibratoMonteCarlo<Pkg>Ext.jl` that does `import VibratoMonteCarlo: v_mod` and adds methods
      (`innermost_value` is `FinancialToolbox.PrimalValues.innermost_value`: a new number type gets its `primal_value` method in FinancialToolbox, `references/inner_integration.md`).
-  2. Register the package in `[weakdeps]`, `[extensions]` and `[compat]`.
-  3. Add it to `test/Project.toml`.
+  2. When the type tells the order of its derivatives, add a method to `derivative_order(::Type)`: the Gaussian rules then
+     integrate in blocks of paths, several times faster (`raise_order` adds to the order of the inner type, which may be
+     unknown). A wrong order **drops derivatives without an error**: test the type against TaylorSeries, which never takes
+     the blocks (`test/path_blocks.jl`). Without a method the type is integrated node by node, right and slower.
+  3. Register the package in `[weakdeps]`, `[extensions]` and `[compat]`.
+  4. Add it to `test/Project.toml`.
 - `v_mod(x) = exp(x - innermost_value(x))` has a closed form where the type allows it, with the same bits as the `exp`: DualNumbers
   `dual(1, ε)`, hyper duals `hyper(1, ε₁, ε₂, ε₁₂ + ε₁ε₂)`, ForwardDiff `Dual(1, partials)` and, nested, the inner closed
   form `w` with outer partials `w * partials` (ForwardDiff's own `exp` rule). Measured 2026-12-01: ForwardDiff gradients
@@ -29,7 +33,9 @@ a binary), and `carries_derivatives(::AbstractFloat) = false` the weight of `κ`
 
 - `differentiates_floats(nothing)` (`src/01_methods/utils.jl`) is `false`, and `true` only in the code that Enzyme
   (`EnzymeCore.within_autodiff`) or Mooncake (an overlay) compiles. `v_mod` and `carries_derivatives` of a float ask it:
-  the `exp` form, and `true`. It folds to a constant, so a plain price pays nothing.
+  the `exp` form, and `true`. It folds to a constant, so a plain price pays nothing. `derivative_order` of a float asks it too:
+  0 in a plain price, unknown in the code of Enzyme and Mooncake. For Zygote `derivative_order(x)` of a value has a rule, as
+  `carries_derivatives`: in the code of `PureLRM` call it on a value, not on a type, which gives a zero delta without an error.
 - **`innermost_value` of a float** is FinancialToolbox's: from 0.8.10, in the code that Enzyme or Mooncake compile, it is a
   call that is never inlined and is opaque to LLVM, with a zero-derivative rule in each of its extensions (its D-016,
   FinancialToolbox#120). A rule on the identity alone is lost once it is inlined, and the derivative goes through, **without an error**.

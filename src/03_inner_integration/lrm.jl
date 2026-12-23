@@ -28,9 +28,9 @@ function v_mod(x)
 end
 v_mod(x::AbstractFloat) = differentiates_floats(nothing) ? exp(x - innermost_value(x)) : one(x)
 
-payout_f_base_v_value(s, eu_opt) = innermost_value(FinancialMonteCarlo.payout(s, eu_opt))
-
-payout_f(z, eu_opt) = payout_f_base_v_value(exp(z), eu_opt)
+# the payoff at a price s (a value), and at a log price z
+payout_s(s, eu_opt) = innermost_value(FinancialMonteCarlo.payout(s, eu_opt))
+payout_f(z, eu_opt) = payout_s(exp(z), eu_opt)
 
 # One strike of a smile. Its payoff is FinancialMonteCarlo's payout_strike, the formula a smile and its single options
 # share: a smile is integrated strike by strike, without a vector of options per path nor the payoffs of the whole smile
@@ -43,8 +43,6 @@ end
 Base.broadcastable(strike::SmileStrike) = Ref(strike)
 # f of every strike of the smile, in a vector: the only allocation of a smile per path
 map_strikes(f::F, smile::FinancialMonteCarlo.AbstractSmile{O}) where {F, O} = map((K, isCall) -> f(SmileStrike{O, typeof(K)}(K, isCall)), smile.K, smile.isCall)
-payout_f(z, strike::SmileStrike{O}) where {O} = payout_s(exp(z), strike)
-# the payoff of a strike at a price s (a value)
 payout_s(s, strike::SmileStrike{O}) where {O} = innermost_value(FinancialMonteCarlo.payout_strike(s, strike.K, strike.isCall, O))
 # The density integrates to one for any parameter, so the score terms in v_mod have zero mean and a constant baseline
 # (the payoff at the centre of the density, with no derivative) can be subtracted from the payoff and added back:
@@ -252,8 +250,11 @@ function inner_samples!((U, Z, V), mcBaseData::FinancialMonteCarlo.SobolConfig)
     return FinancialMonteCarlo.normal_quantiles!(Z, V), integrand_lrm_vec_anti
 end
 
-# Inner expectation of every outer path, one lrm_interface_vec! per path.
-lrm_paths(mu, sigma, args, mcBaseData, vb_mc) = @. lrm_interface_vec!(mu, sigma, args, mcBaseData, vb_mc)
+# Inner expectation of every outer path: on blocks of paths when the number type tells the order of its derivatives
+# (path_blocks.jl), otherwise one lrm_interface_vec! per path.
+lrm_paths(mu, sigma, args, mcBaseData, vb_mc) = host_paths(mu, sigma, args, mcBaseData, vb_mc, moment_count(promote_type(eltype(mu), eltype(sigma))))
+host_paths(mu, sigma, args, mcBaseData, vb_mc, _) = @. lrm_interface_vec!(mu, sigma, args, mcBaseData, vb_mc)
+host_paths(mu, sigma, args, mcBaseData, vb_mc::BlockRule, count::Val) = moment_paths(mu, sigma, args, mcBaseData, vb_mc, count)
 
 # On the GPU a path cannot run the loops of lrm_interface_vec!, and the configuration (with its CPU rng) cannot enter a
 # kernel: the integrand is evaluated on a matrix of paths × nodes in one broadcast, then reduced along the nodes. The

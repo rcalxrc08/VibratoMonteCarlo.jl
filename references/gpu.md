@@ -49,6 +49,9 @@ take the configuration (CPU rng). A smile is a matrix with one column per option
 - AD numbers must be isbits on the device: hyper duals and ForwardDiff (nested too) are tested, DualNumbers is isbits
   but untested, TaylorSeries and ReverseDiff cannot run there.
 
+- The blocks of paths and the table of the FFT density (D-016) are host code: the device evaluates the integrand on its
+  matrices, as before.
+
 ## Timings
 
 On the MX150 (`test/cuda/timings.jl`, hyper dual `S0`, best of 3), 0.5.0 (host parts) → #51:

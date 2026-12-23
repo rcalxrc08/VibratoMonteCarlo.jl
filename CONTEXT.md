@@ -13,7 +13,7 @@ Find the task, open the contract it points to, and load only the inputs listed t
 | Adding or running tests, seeds, tolerances, the GPU tests | `test/CONTEXT.md` |
 | Documentation pages, formulas, figures | `docs/CONTEXT.md` |
 | README examples, `etc/readme.jl`, the logo | `etc/CONTEXT.md` |
-| The benchmark script | `bench/CONTEXT.md` |
+| The benchmark scripts, comparing the speed of two versions | `bench/CONTEXT.md` |
 | Commands, CI, compat bumps, sub-environments, untracked files | `references/workflows.md` |
 | What is being worked on, open issues by priority, known problems | `state/STATUS.md` |
 | Whether a change fits the package's goals; why a rule or structure exists | `references/mission.md`, `references/decisions.md` |
