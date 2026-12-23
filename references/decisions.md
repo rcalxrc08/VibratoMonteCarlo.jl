@@ -163,6 +163,15 @@ were set at the same time.
   at compile time and the `segment_*` methods of vectors, kept for a `singular_points` that returns one.
 - **Status:** active
 
+## D-015 (2026-12-22, rcalxrc08/FinancialMonteCarlo.jl#94) Pricing plans through the generic one, for now
+
+- **Decision:** the methods have no `plan_structure` of their own: `solve(plan, payoff)` is `pricer`, and `test/plans.jl` checks
+  the prices and the derivatives. No code here, the compat floor of FinancialMonteCarlo goes to 0.12.2.
+- **Why:** the author's choice: one interface for every method now, the savings later. What could be kept (the normals of the
+  outer paths, the paths of a fixed model, the density of the last step) differs per method and holds the memory of the paths.
+- **Consequences:** a plan costs what `pricer` does. The specialised plans are #114.
+- **Status:** active
+
 ## D-016 (2026-12-23, #77) On the host: blocks of paths with payoff moments, and the FFT density tabulated once per price
 
 - **Decision:** when the number type tells the order of its derivatives (`derivative_order`: floats, DualNumbers,
@@ -196,4 +205,6 @@ were set at the same time.
   rounding (5e-14 relative at most). `lrm_paths` returns a matrix of paths × strikes for a smile on the host too. D-009
   stands: no `@inline` was added to the node by node code; the coefficients of a path are inlined (48 → 3 ns for a
   gradient). The first price of a session compiles for about 0.3 s longer (1.2 → 1.5 s).
+  With `Float32` inputs that carry derivatives the price is `Float32` on the host (`Hyper{Float32}` in and out), where 0.10.0
+  gave `Float64`, the type of the nodes of AD numbers (`rng_type`); the device keeps the node by node code and `Float64`.
 - **Status:** active

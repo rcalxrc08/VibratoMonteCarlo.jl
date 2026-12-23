@@ -5,11 +5,16 @@ an agent reads first._ Updated: 2026-12-23
 
 ## Current focus
 
-Performance on the host (2026-12-23, D-016, unreleased; D-015 is taken by the open PR #115): the Gaussian inner rules
+Branch `claude/ecstatic-einstein-pxb4xu` (2026-12-22, for review, 0.10.1): FinancialMonteCarlo's pricing plans (its #94)
+tested and documented with these methods, through the generic plan (D-015). Needs FinancialMonteCarlo 0.12.2
+released first. Specialised plans, that keep the paths or the density of the last step: #114.
+
+Performance on the host (2026-12-23, D-016, unreleased, for 0.10.1 too): the Gaussian inner rules
 and the bridge of the American options sum payoff moments over blocks of paths, the FFT density is tabulated once per
 price. Gauss-Legendre 0.3 of the time, 0.15 in Float32 (#77), FFT density 0.15, American 0.1-0.4; `PureLRM` unchanged.
-Fixed on the way: the closed forms (`Conditional`, `ConditionalSaltando`) priced a put as a call. Open: the GPU suite
-on this change (the device code is unchanged). Not touched: the simulation of the whole matrix of paths
+Fixed on the way: the closed forms (`Conditional`, `ConditionalSaltando`) priced a put as a call. For the notes of 0.10.1:
+on the host a price of `Float32` inputs that carry derivatives is `Float32` now, it was `Float64`; on the device it still is
+`Float64`. GPU suite 197/197 (2026-12-23, with FinancialMonteCarlo 0.12.1). Not touched: the simulation of the whole matrix of paths
 (FinancialMonteCarlo#28), now most of the cheap cases.
 
 0.10.0 (2026-12-22, LocalRegistry): #76 (European methods), #83, #99 below.

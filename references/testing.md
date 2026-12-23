@@ -35,6 +35,8 @@ about 4 min on an MX150.
 - `american.jl`: `Vibrato` on American options. BS put value, delta and gamma against a Crank–Nicolson PDE of the
   Bermudan with the same dates (`bermudan_pde`, defined in the file); calls without dividends against the European price
   (BS and Kou with gamma, Heston value and delta against the MC pricer); all AD backends agree.
+- `plans.jl`: `init`/`solve`/`with_model`/`with_market` of FinancialMonteCarlo with every method: the prices and the
+  ForwardDiff derivatives of `pricer` bit for bit; the score terms of a binary under Mooncake and Enzyme.
 - `conditional.jl`: `ConditionalSaltando` (Kou, Merton, VG, NIG; European and binary) against `VibratoSaltando` on the
   same paths, calls and puts (Gauss–Hermite within its quadrature error, Gauss–Legendre to 1e-12, on VG and NIG also over `κ` and `T`),
   `Conditional` against `Vibrato` on BS, and the warning when differentiating over `λ`.

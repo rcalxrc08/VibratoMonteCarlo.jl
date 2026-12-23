@@ -31,6 +31,9 @@ errors there).
 `variance` and `confinter` (FinancialMonteCarlo's functions, #76) take every method but `PureLRM`, with European payoffs and
 smiles and inputs without derivatives; the rest throws an `ArgumentError`.
 
+FinancialMonteCarlo's pricing plans (`init`, `solve`, `with_model`, `with_market`, from 0.12.2) work with every method through
+the generic plan, which calls `pricer` at every `solve` (D-015).
+
 ## Payoffs
 
 - European methods take `EuropeanLike` (an `EuropeanPayoff` or an `AbstractSmile`), so that `Vibrato` on an
