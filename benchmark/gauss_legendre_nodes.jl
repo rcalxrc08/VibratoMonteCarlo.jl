@@ -1,5 +1,5 @@
 # VibratoMonteCarloGaussLegendre(n) (#106), a few minutes:
-#   julia --project=bench bench/gauss_legendre_nodes.jl [raw.csv]
+#   julia --project=benchmark benchmark/gauss_legendre_nodes.jl [raw.csv]
 # The bias against 128 nodes on the same outer paths (same seed), relative to the
 # result, orders 0 to 3 in S0 and in σ, with small and large σ√T. The outer paths are equal, so the difference is the
 # quadrature error alone.

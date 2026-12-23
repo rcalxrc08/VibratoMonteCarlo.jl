@@ -85,7 +85,7 @@ derivatives (`derivative_order`: 0 for floats, 1 for duals, 2 for hyper duals, t
   smiles, none for other payoffs). Each piece is smooth, so with 48 nodes it is exact to about 1e-14 (1e-10 for call volgas at `σ√τ` ≈
   0.45; the default: table below), where Gauss–Hermite converges slowly across the kink or jump at the strike (13% of a binary's value per path
   with 200 nodes). It covers every Gaussian law, not the FFT density path.
-  Worst relative error against 128 nodes on the same paths, by order of the derivative (`bench/gauss_legendre_nodes.jl`,
+  Worst relative error against 128 nodes on the same paths, by order of the derivative (`benchmark/gauss_legendre_nodes.jl`,
   2026-12-22: six models, derivatives in `S0` or `σ`, call, binary and window, `T` 0.1-5, `σ` 0.1-0.5, 1284 cases; 12 left
   out, Heston calls at orders 2 and 3, whose derivatives do not settle with any count):
 
@@ -127,7 +127,7 @@ matrix and `floor_density`.
   constructor of the method (`check_inner`). Under Mooncake `strata_survival` has a zero derivative.
 
 Time of another rule over the time of the strata (`α = 0.5`) at relative RMSE 1e-3, each rule at its best inner count
-(`bench/stratified.jl`, 2026-12-22, Julia 1.13; Black-Scholes, Heston, Merton, Kou, VG, NIG × derivatives in `S0` or `σ`,
+(`benchmark/stratified.jl`, 2026-12-22, Julia 1.13; Black-Scholes, Heston, Merton, Kou, VG, NIG × derivatives in `S0` or `σ`,
 hyper duals): median [worst, best] over the 12 cases, above 1 the strata win. "Random" is `Standard` with the best of
 plain, antithetic and Sobol; "any" adds the quadratures.
 
