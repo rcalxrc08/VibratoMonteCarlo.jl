@@ -1,5 +1,5 @@
 # VibratoMonteCarloStratified against the other inner integrations at fixed global RMSE (#103), on one model:
-#   julia --project=bench bench/stratified.jl [bs|heston|merton|kou|vg|nig] [S0|σ] [raw.csv]
+#   julia --project=benchmark benchmark/stratified.jl [bs|heston|merton|kou|vg|nig] [S0|σ] [raw.csv]
 # The inner samples are independent over the paths, so N paths with E inner evaluations have the variance
 # (V_outer + V_inner(E)) / N and the cost N c(E): the time at a given RMSE is (V_outer + V_inner(E)) c(E) / RMSE², which
 # gives the best E of every rule without a search over N. V_inner is measured per path against the exact inner integral

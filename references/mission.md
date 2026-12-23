@@ -32,7 +32,7 @@ quadrature, so AD numbers that go in as model or market inputs come out as exact
   tolerances of `references/testing.md`; the CUDA tests (`test/cuda/`) agree with the host.
 - `references/method_limits.md` states, per model and method, which derivatives are supported and why the others are
   not.
-- Hot-path changes carry before/after timings (`bench/`).
+- Hot-path changes carry before/after timings (`benchmark/`).
 
 ## Non-goals
 

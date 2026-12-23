@@ -5,6 +5,9 @@ an agent reads first._ Updated: 2026-12-23
 
 ## Current focus
 
+Benchmarks on AirspeedVelocity.jl (2026-12-24, D-017): `bench/` is now `benchmark/`, `pricers.jl` its suite, compared with master in a
+comment on every pull request, the same workflow in every package of the author.
+
 0.10.1 (2026-12-23, LocalRegistry): FinancialMonteCarlo's pricing plans (its #94, PR #115) tested and documented with these methods,
 through the generic plan (D-015), and the performance on the host below (PR #116). Needs FinancialMonteCarlo 0.12.2. GPU
 suite 197/197 with FinancialMonteCarlo 0.12.2 and FinancialFFT 0.11.4. Specialised plans, that keep the paths or the density of the last step: #114.

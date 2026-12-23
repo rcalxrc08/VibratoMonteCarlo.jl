@@ -52,7 +52,7 @@ the reference each entry points to.
 - **Decision:** the Analytic rule precomputes nodes and `trapezoid weights × φ(z) × step/2` once per price.
 - **Why:** 4b8d89f cut allocations 20000 → 24 but made the Analytic binary 2x slower (an `exp` per node and path);
   allocation counts are not a proxy for speed.
-- **Consequences:** hot-loop changes are timed before and after in fresh processes (`bench/CONTEXT.md`).
+- **Consequences:** hot-loop changes are timed before and after in fresh processes (`benchmark/CONTEXT.md`).
 - **Status:** active
 
 ## D-007 (2026-11-22, #68) Rates and dividends through their integrals
@@ -109,7 +109,7 @@ were set at the same time.
   1.1-1.7 at orders 0 and 1, where it loses on some cases; the 2 times of #103 against the *best* rule is met only at second order on
   payoffs whose jumps the package does not know. With known jumps a quadrature is as good or better. `α = 0` (equal
   probabilities) loses a median 2 times at second order, `α = 1` up to 1.65 times on values.
-- **Consequences:** `references/inner_integration.md` has the table, `bench/stratified.jl` reproduces it.
+- **Consequences:** `references/inner_integration.md` has the table, `benchmark/stratified.jl` reproduces it.
 - **Status:** active
 
 ## D-011 (2026-12-22, #97, #96) The back-ends that differentiate floats stop at a function that is never inlined
@@ -137,7 +137,7 @@ were set at the same time.
   third derivatives (20 of 318 above 1e-3). With 32 every case stays below 1e-5 up to third order.
 - **Consequences:** prices and derivatives with the default move below 1e-5 (relative), hence a minor release; a test that
   compares down to rounding asks for 48 nodes. `references/inner_integration.md` has the table,
-  `bench/gauss_legendre_nodes.jl` reproduces it.
+  `benchmark/gauss_legendre_nodes.jl` reproduces it.
 - **Status:** active
 
 ## D-013 (2026-12-22, #76) Error estimates of the price only, on the values of the paths
@@ -184,7 +184,7 @@ were set at the same time.
   Float32 took the time of Float64 (#77); FinancialToolbox's `BranchFreeMath.exp` over the paths of a block does. Both
   reformulations are exact: the series of the weight ends at the power `2N` for derivatives of order `N`, and the
   interpolant is a cubic on each cell.
-- **Measured** (`bench/pricers.jl`, 2026-12-23, Julia 1.13, 4 cores, fresh processes, best of 2 rounds, 20 000 paths × 10
+- **Measured** (`bench/pricers.jl`, now the suite of `benchmark/benchmarks.jl`, 2026-12-23, Julia 1.13, 4 cores, fresh processes, best of 2 rounds, 20 000 paths × 10
   steps, American 5 000 × 20; new time over old, over the options and smiles of the group):
 
   | Methods | Float64 | Float32 | Gradient | Second derivative |
@@ -207,4 +207,15 @@ were set at the same time.
   gradient). The first price of a session compiles for about 0.3 s longer (1.2 → 1.5 s).
   With `Float32` inputs that carry derivatives the price is `Float32` on the host (`Hyper{Float32}` in and out), where 0.10.0
   gave `Float64`, the type of the nodes of AD numbers (`rng_type`); the device keeps the node by node code and `Float64`.
+- **Status:** active
+
+## D-017 (2026-12-24) The benchmarks run with AirspeedVelocity.jl
+
+- **Decision:** `benchmark/benchmarks.jl` defines `SUITE`, and AirspeedVelocity.jl's GitHub action compares it with the default branch on every
+  pull request, in one comment. The same layout and the same workflow file in every package of the author. The scripts whose numbers are in the
+  docs or in the references stay in `benchmark/`, run by hand.
+- **Why:** the packages had five runners of their own, and this one had scripts run by hand and no comparison on a pull request. An established library replaces them (the author's choice, 2026-12-24).
+- **Consequences:** the folder is `benchmark/`, as in the other packages; `bench.jl` (seven prices printed) is gone and `pricers.jl` became the suite; each version is measured once, in one process, on a shared runner, so a ratio beyond 20% is measured again in
+  alternating processes before it is believed (rcalxrc08/FinancialFFT.jl#162). No timings on the pushes to the default branch.
+- **Alternatives:** a package of the author with alternating processes (one more repository); identical scripts copied in every package.
 - **Status:** active
