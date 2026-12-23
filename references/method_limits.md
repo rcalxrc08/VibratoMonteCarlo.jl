@@ -6,12 +6,15 @@ _They are not bugs: keep them in mind when choosing test settings or a method._ 
   paths, `Nstep = 300` (values and deltas within 2e-3).
 - `VibratoMonteCarloAnalytic` bounds must reach far enough in the upper tail, where a call payoff is large: at ±5σ the
   VG volga was 3-45% off, at ±7σ (the default) it is within noise. Finer spacing does not help.
-- Second derivatives of a Heston call or put, European or American: on the paths whose variance is at its floor (0 to
-  7 of 500 with the model of the tests) the last step has a standard deviation near 1e-9, and the rounding of payoff
-  minus baseline is divided by its square. Against a BigFloat sum on the same paths the gamma is up to 1e-3 off (1e-15
-  without these paths, 20 seeds, 2026-12-23), more on models that violate the Feller condition, in blocks and node by
-  node alike (2026-12-22). Values and first derivatives are not affected (5e-11), nor binaries, whose payoff is 0 or 1
-  (4e-15).
+- Second derivatives of a Heston call or put, European or American: on the paths whose variance is at its floor the
+  last step has a standard deviation near 1e-9, and the rounding of payoff minus baseline is divided by its square.
+  The rounding of `mu + sigma z` is the same on all these paths, so the errors add up. Against a BigFloat sum on the
+  same paths (2026-12-23): 1e-15 without these paths; up to 1e-3 with 0 to 7 of them in 500 (the model of the tests);
+  with 10 to 27 in 300 (vol of variance 0.4, mean reversion 1.5, level 0.04) 1e-3 to 2e-2 on most step counts and 0.2
+  at 10 steps with Gauss-Legendre, more on the cross derivative with the initial variance. Blocks and node by node
+  alike: over 12 step counts the median error of the gamma is 7e-3 against 4e-2 with Gauss-Legendre, 6e-3 against 7e-3
+  with Analytic. Values and first derivatives are not affected (1e-8), nor binaries, whose payoff is 0 or 1 (1e-14).
+  Prices as `S + S expm1(sigma z)` do not share the rounding (0.2 becomes 7e-3): not done.
 - `Vibrato` on American options on Lévy and Heston freezes the exercise decisions when differentiating (as Pagès,
   Pironneau, Sall do): value and delta are accurate, but the gamma misses the exercise boundary term and is biased low,
   below even the European gamma (-23% to -61% on the American put of Longstaff-Schwartz, K = 40, with Black-Scholes).

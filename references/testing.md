@@ -19,8 +19,8 @@ about 4 min on an MX150.
   strikes; the gradient in `S0` and the vol of vol on ±10 standard deviations, 1e-5).
 - `forwarddiff.jl`: multi-partial ForwardDiff duals (Merton, BS).
 - `taylor.jl`: `Taylor1` inputs with Gauss–Hermite integration, against references; on Heston and the FFT density
-  against hyper duals on the same paths (1e-9; 1e-3 on the second derivatives of a Heston call,
-  `references/method_limits.md`); `TaylorN` on Heston against ForwardDiff; `TaylorN` and
+  against hyper duals on the same paths (1e-9; 2e-3 on the second derivatives of a Heston call or American put when paths
+  reach the variance floor, `references/method_limits.md`, and 1e-9 on a model where none does); `TaylorN` on Heston against ForwardDiff; `TaylorN` and
   `ForwardDiff.hessian` through the FFT density (Kou) against hyper duals.
 - `regressions.jl`: one case per fixed bug (Heston antithetic correlation sign, Sobol ignored on Heston and on `G_T`,
   antithetic ignored on `G_T` (#29), Sobol and antithetic ignored on the Kou and Merton jumps (#30), `PureLRM` default
