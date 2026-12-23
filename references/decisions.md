@@ -79,7 +79,7 @@ the reference each entry points to.
 - **Consequences:** prices bit-identical; a few AD derivatives move in the last ulp, because `muladd` may or may not fuse
   depending on the inlining context. Timings on this laptop scatter by up to ±30% between rounds: changes of a few percent
   (#77) cannot be measured here.
-- **Status:** active
+- **Status:** active; on the host the FFT density is no longer evaluated per path but tabulated once per price (D-015).
 
 ## Search visibility (2026-12-02)
 
@@ -161,4 +161,35 @@ were set at the same time.
   look for dead code, run the coverage through CoverageTools (`amend_coverage_from_src!`): the raw trace of Julia omits the
   functions that were never compiled, and showed 99.9% instead of 87%. The rest is `CudaMode` code, but for one-line methods folded
   at compile time and the `segment_*` methods of vectors, kept for a `singular_points` that returns one.
+- **Status:** active
+
+## D-015 (2026-12-23, #77) On the host: blocks of paths with payoff moments, and the FFT density tabulated once per price
+
+- **Decision:** when the number type tells the order of its derivatives (`derivative_order`: floats, DualNumbers, ForwardDiff,
+  HyperDualNumbers), the Gaussian inner rules and the bridge of the American options sum moments of the payoff in plain floats over
+  blocks of 512 paths, and the AD numbers enter once per path, in the coefficients of the moments (`path_blocks.jl`,
+  `host_bridge`). Every other number type keeps the node by node code. The FFT density at the nodes is tabulated once per
+  price for every number type (`DensityNodes`).
+- **Why:** a profile (2026-12-22) showed the time in one scalar `exp` per node and path, in the AD weight of each node, and in the
+  interpolation of the same density on every path. Base's `exp` has branches, so the loops did not vectorize and Float32 took the
+  time of Float64 (#77); FinancialToolbox's `BranchFreeMath.exp` over the paths of a block does. Both reformulations are exact:
+  the series of the weight ends at the power `2N` for derivatives of order `N`, and the interpolant is a cubic on each cell.
+- **Measured** (`bench/pricers.jl`, 2026-12-22, Julia 1.13, 4 cores, fresh processes, best of 2 rounds, 20 000 paths × 10 steps, American
+  5 000 × 20; new time over old, over the options and smiles of the group):
+
+  | Methods | Float64 | Float32 | Gradient | Second derivative |
+  |:--|:--|:--|:--|:--|
+  | fixed nodes (Gauss-Legendre, Analytic, Gauss-Hermite) | 0.28-0.56 | 0.08-0.41 | 0.05-0.40 | 0.09-0.46 |
+  | random nodes (Standard 20, Stratified 32) | 0.35-0.87 | 0.29-0.70 | 0.26-0.77 | 0.23-0.86 |
+  | FFT density (Kou, VG) | 0.14-0.17 | 0.10-0.12 | 0.11-0.16 | 0.09-0.15 |
+  | American put | 0.08-0.38 | 0.06-0.21 | 0.08-0.40 | 0.06-0.38 |
+  | closed forms, one broadcast for every option | 0.64-0.82 | 0.51-0.79 | 0.48-0.91 | 0.84-1.04 |
+
+  `PureLRM` and the gradients of Enzyme and Mooncake take the same time as before, within the noise. The simulation of the paths is now
+  most of the time of the cheap cases; storing the whole matrix of paths is FinancialMonteCarlo#28, not touched here.
+- **Consequences:** two host codes per Gaussian rule, compared in `test/path_blocks.jl`; a back-end that knows its order defines
+  `derivative_order`, one that forgets is slower, not wrong; one that claims too low an order loses derivatives, so the test
+  compares every type with a Taylor series. Prices move by rounding (5e-14 relative at most). `lrm_paths` returns a matrix
+  of paths × strikes for a smile on the host too. D-009 stands: no `@inline` was added to the node by node code. The first
+  price of a session compiles for about 0.3 s longer (1.2 → 1.5 s).
 - **Status:** active

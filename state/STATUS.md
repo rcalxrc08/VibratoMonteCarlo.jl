@@ -1,9 +1,15 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth, this file is the index
-an agent reads first._ Updated: 2026-12-22
+an agent reads first._ Updated: 2026-12-23
 
 ## Current focus
+
+Performance on the host (2026-12-23, D-015, unreleased): the Gaussian inner rules and the bridge of the American options sum payoff
+moments over blocks of paths, the FFT density is tabulated once per price. Gauss-Legendre 0.3 of the time, 0.15 in
+Float32 (#77), FFT density 0.15, American 0.1-0.4; `PureLRM` unchanged. Fixed on the way: the closed forms
+(`Conditional`, `ConditionalSaltando`) priced a put as a call. Open: the GPU suite on this change (the device code is
+unchanged). Not touched: the simulation of the whole matrix of paths (FinancialMonteCarlo#28), now most of the cheap cases.
 
 0.10.0 (2026-12-22, LocalRegistry): #76 (European methods), #83, #99 below.
 
@@ -46,7 +52,7 @@ the way: PatternVectors#27 (Analytic under Mooncake, fixed in PatternVectors 0.1
 0.7.3 (2026-12-01), performance pass: per-path invariants once per path (#78, 0.35-0.90 of the time on
 the Gaussian rules), FFT density node by node with AD numbers (#79, 0.51-0.89), smiles on the FFT path inferred (#81),
 `PureLRM` with a scalar point (#84), ForwardDiff `v_mod` in closed form (0.78-0.97 of a gradient, 0.84-0.98 of a
-hessian). #85 closed 2026-12-10 without a change: `@inline` on the per-node integrand measured, not taken (D-009). Not merged: #77 (below the noise of this laptop); #89 (continues #67) is in 0.8.0. Found: #80 (ReverseDiff Kou saltando fails), #82 (ReverseDiff not inferred), #83 (validation).
+hessian). #85 closed 2026-12-10 without a change: `@inline` on the per-node integrand measured, not taken (D-009). Not merged: #77 (below the noise of this laptop; done by D-015); #89 (continues #67) is in 0.8.0. Found: #80 (ReverseDiff Kou saltando fails), #82 (ReverseDiff not inferred), #83 (validation).
 
 #80 (2026-12-13, PR #92): ReverseDiff over `σ`, `r` or `d` of `VibratoSaltando`
 and `ConditionalSaltando` on Kou and Merton failed in `last_jumps`, not in `drifted_brownian!`: ReverseDiff's
@@ -87,6 +93,7 @@ in Float32 (#70), ChainRulesCore dropped (#71), FinancialFFT 0.7, American price
 | — | Hessians of the FFT `Vibrato` with Mooncake throw (a foreigncall without a forward rule); `DifferentiationInterface.hessian` with Mooncake throws on simulated Brownian paths | ForwardDiff, ReverseDiff or Enzyme; `Mooncake.prepare_hessian_cache` for the second |
 | — | Heston Vibrato and American methods refuse rate or dividend curves (`ArgumentError`, #68) | constant rates |
 | #54 | FFT density path: binaries converge only O(dx) | finer grid |
+| — | Heston calls, second derivatives: on the paths whose variance is at the floor they are rounding noise (up to 6e-4 relative against BigFloat, 2026-12-22; the same before D-015). Binaries do not have it | — |
 | #28 | FFT vibrato cannot differentiate κ of VG and NIG | — |
 
 ## Technical debt and enhancements
