@@ -8,7 +8,7 @@ _How to run things and where they run._ (Layer 3 reference: stable facts, loaded
 julia --project -e 'import Pkg; Pkg.instantiate()'
 julia --project -e 'import Pkg; Pkg.test()'                     # runs test/runtests.jl (~12 min on Julia 1.11)
 VIBRATO_TEST_ACCURACY=true julia --project -e 'import Pkg; Pkg.test()'   # also runs test/check/accuracy.jl
-gh workflow run Benchmark.yml --ref <branch> -f base=v0.10.1     # the suite against any version (benchmark/CONTEXT.md)
+gh workflow run Benchmark.yml --ref <branch> -f base=v0.10.2     # the suite against any version (benchmark/CONTEXT.md)
 julia --project=benchmark -e 'import Pkg; Pkg.instantiate()'; julia --project=benchmark benchmark/stratified.jl   # the studies
 julia -e 'using JuliaFormatter; format(".")'                      # uses .JuliaFormatter.toml
 julia --project=test/cuda -e 'import Pkg; Pkg.instantiate(); include("test/cuda/runtests.jl")'   # GPU tests, needs an NVIDIA GPU (~4 min on an MX150)

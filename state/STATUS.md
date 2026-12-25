@@ -1,11 +1,11 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth, this file is the index
-an agent reads first._ Updated: 2026-12-23
+an agent reads first._ Updated: 2026-12-25
 
 ## Current focus
 
-FinancialMonteCarlo.jl#145 (unreleased): the FFT density of the last step (`Vibrato`, European and American) takes a `LevyProcess` of FinancialMonteCarlo
+0.10.2 (2026-12-25, LocalRegistry), FinancialMonteCarlo.jl#145 (PR #120): the FFT density of the last step (`Vibrato`, European and American) takes a `LevyProcess` of FinancialMonteCarlo
 0.12.4, any other model but Black–Scholes and Heston throws; nothing here dispatches on `ItoProcess` any more.
 
 Benchmarks on AirspeedVelocity.jl (2026-12-24, D-017): `bench/` is now `benchmark/`, `pricers.jl` its suite, compared with master in a
