@@ -5,6 +5,9 @@ an agent reads first._ Updated: 2026-12-23
 
 ## Current focus
 
+FinancialMonteCarlo.jl#145 (unreleased): the FFT density of the last step (`Vibrato`, European and American) takes a `LevyProcess` of FinancialMonteCarlo
+0.12.4, any other model but Black–Scholes and Heston throws; nothing here dispatches on `ItoProcess` any more.
+
 Benchmarks on AirspeedVelocity.jl (2026-12-24, D-017): `bench/` is now `benchmark/`, `pricers.jl` its suite, compared with master in a
 comment on every pull request, the same workflow in every package of the author.
 
@@ -39,7 +42,7 @@ Mooncake is not (`references/autodiff.md`). The value that stops the derivatives
 (FinancialToolbox#120): the copy of this package is gone; Enzyme inside a CUDA kernel is still wrong (FinancialToolbox#121).
 
 #83 (2026-12-22, 0.10.0): the FFT density with an inner rule other than `VibratoMonteCarloAnalytic` throws an `ArgumentError`
-before the paths (`check_fft_rule`). #33 closed: the mixtures and Bachelier throw one already (`unsupported_ito`).
+before the paths (`check_fft_rule`). #33 closed: the mixtures and Bachelier throw one already (`unsupported_model`).
 
 0.8.0 (2026-12-08, LocalRegistry): #89 (Float32 VG/NIG subordinator) and FinancialMonteCarlo 0.11 (compat floor;
 its #67 changes the StandardMC jump stream of Kou and Merton).

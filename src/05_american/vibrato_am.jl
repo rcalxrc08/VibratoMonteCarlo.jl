@@ -83,7 +83,7 @@ function step_payoffs(laws::FrozenHeston, values, S, paths, cols, args, mcBaseDa
 end
 
 # Paths and laws of one step for the frozen method, on the device of the configuration.
-function frozen_laws(mcProcess, und, rfCurve, mcBaseData, vb_mc, T)
+function frozen_laws(mcProcess::FinancialMonteCarlo.LevyProcess, und, rfCurve, mcBaseData, vb_mc, T)
     check_fft_rule(vb_mc, mcProcess)
     f = FinancialFFT.density(mcProcess, und, rfCurve, FinancialMonteCarlo.with_mode(FFTDensityInverter(), mcBaseData.mode), T / mcBaseData.Nstep)
     S = FinancialMonteCarlo.simulate(mcProcess, und, rfCurve, mcBaseData, T)
@@ -95,7 +95,7 @@ function frozen_laws(mcProcess::FinancialMonteCarlo.HestonProcess, und::Financia
     (V, S) = simulate_with_vol(mcProcess, und, rfCurve, mcBaseData, T)
     return S, FrozenHeston(rd, V, innermost_value.(V), dt)
 end
-frozen_laws(::FinancialMonteCarlo.ItoProcess, und, rfCurve, mcBaseData, vb_mc, T) = throw(ArgumentError("Vibrato on American options supports BlackScholesProcess, HestonProcess and Lévy processes."))
+frozen_laws(::FinancialMonteCarlo.BaseProcess, und, rfCurve, mcBaseData, vb_mc, T) = throw(ArgumentError("Vibrato on American options supports BlackScholesProcess, HestonProcess and Lévy processes."))
 
 function pricer(mcProcess::BlackScholesProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::Vibrato, am_opt::FinancialMonteCarlo.AmericanPayoff)
     mcBaseData, vb_mc = method.mc, method.vb_mc

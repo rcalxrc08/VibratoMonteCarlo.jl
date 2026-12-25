@@ -34,7 +34,7 @@ The decision to exercise at `t_k` is taken at `t_{k-1}` and the cash flow is the
 `E[payoff(S_{t_k}) | S_{t_{k-1}}]` over one step (`frozen_laws` returns the paths and the laws of one step: `FrozenFFT`,
 the FFT `FFTStepLaw` and its `value_law` for the values only regressions, which needs `VibratoMonteCarloAnalytic`, for
 Lévy; `FrozenHeston`, Gaussian with the variance of the path from `simulate_with_vol`, for Heston; `step_payoffs`
-smooths a set of paths at once). One AD cash flow per path at its exercise date. Other `ItoProcess`es throw.
+smooths a set of paths at once). One AD cash flow per path at its exercise date. Any other model throws.
 
 ## Limits
 

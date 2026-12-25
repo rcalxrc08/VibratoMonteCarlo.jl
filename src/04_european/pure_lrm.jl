@@ -17,15 +17,13 @@ function pricer(mcProcess::BlackScholesProcess, und::FinancialMonteCarlo.Abstrac
     return result
 end
 
-# The other Itô processes: a clear error (vibrato.jl), not the FieldError of σ (#99).
-pricer(mcProcess::FinancialMonteCarlo.ItoProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::PureLRM, eu_opt_::EuropeanLike) = throw(unsupported_ito(mcProcess, method))
+# The models of FinancialMonteCarlo without a characteristic exponent in FinancialFFT: a clear error (vibrato.jl, #99).
+pricer(mcProcess::Union{BachelierProcess, LogNormalMixture, ShiftedProcess}, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::PureLRM, ::EuropeanLike) = throw(unsupported_model(mcProcess, method))
 
 # The FFT density of log(S_T / S0): Lévy processes, and Heston, whose marginal density at T is not Gaussian (FinancialFFT
 # computes it from its characteristic function; the Gaussian method above needs σ and the drift correction of a Lévy
 # exponent, which Heston has not).
-pricer(mcProcess::FinancialMonteCarlo.BaseProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::PureLRM, eu_opt_::EuropeanLike) = pure_lrm_fft(mcProcess, und, rfCurve, method, eu_opt_)
-pricer(mcProcess::FinancialMonteCarlo.HestonProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::PureLRM, eu_opt_::EuropeanLike) = pure_lrm_fft(mcProcess, und, rfCurve, method, eu_opt_)
-function pure_lrm_fft(mcProcess, und, rfCurve, method::PureLRM, eu_opt_)
+function pricer(mcProcess::FinancialMonteCarlo.BaseProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::PureLRM, eu_opt_::EuropeanLike)
     # the single options of a smile are built on the host, in every mode: its strikes come to the host first
     eu_opt = FinancialMonteCarlo.to_mode(eu_opt_, FinancialMonteCarlo.SerialMode())
     mcBaseData, vb_mc = method.mc, method.vb_mc
