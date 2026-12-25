@@ -19,9 +19,9 @@ where there is one, the inner integration (`vb_mc`). The free functions `vibrato
 
 | Method | Payoffs | Processes | File |
 |:--|:--|:--|:--|
-| `Vibrato(mc, vb_mc)` | European, binary, smiles | Black–Scholes, Heston, any process with a FinancialFFT exponent (FFT density of the last step); other `ItoProcess`es throw | `src/04_european/vibrato.jl` |
+| `Vibrato(mc, vb_mc)` | European, binary, smiles | Black–Scholes, Heston, a `LevyProcess` (FFT density of the last step); the other models throw | `src/04_european/vibrato.jl` |
 | `VibratoSaltando(mc, vb_mc)` | European, binary, smiles | Kou, Merton (last jump time), VG, NIG (subordinator) | `src/04_european/vibrato_saltando.jl` |
-| `PureLRM(mc, vb_mc)` | European, binary, smiles | Black–Scholes, Heston and Lévy through the FFT density; other `ItoProcess`es throw | `src/04_european/pure_lrm.jl` |
+| `PureLRM(mc, vb_mc)` | European, binary, smiles | Black–Scholes; Heston and Lévy through the FFT density; a model without an exponent throws | `src/04_european/pure_lrm.jl` |
 | `Vibrato(mc, vb_mc)` | one `AmericanPayoff` | Black–Scholes (bridge vibrato), Lévy and Heston (frozen decisions) | `src/05_american/vibrato_am.jl` |
 
 `execution_mode`/`with_mode` of a Vibrato method are those of its `mc` (end of `methods.jl`). The batched modes

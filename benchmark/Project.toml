@@ -11,7 +11,7 @@ VibratoMonteCarlo = {path = ".."}
 
 [compat]
 BenchmarkTools = "1"
-FinancialMonteCarlo = "0.12.2"
+FinancialMonteCarlo = "0.12.4"
 ForwardDiff = "0.10, 1"
 HyperDualNumbers = "4.2"
 TaylorSeries = "0.15 - 0.23"

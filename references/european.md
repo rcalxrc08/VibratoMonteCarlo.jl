@@ -16,14 +16,15 @@ weight, so a derivative of the variance would be wrong without an error.
 
 ## `src/04_european/vibrato.jl`: `pricer(process, rfCurve, Vibrato(mc, vb_mc), option)`
 
-- `BlackScholesProcess`: Gaussian last step. Other `ItoProcess`es (Bachelier, the log-normal mixtures) throw an
-  `ArgumentError`: neither a Gaussian last step in log S nor a FinancialFFT exponent (#99).
+- `BlackScholesProcess`: Gaussian last step.
 - `HestonProcess`: uses `simulate_with_last_vol` to get the last-step variance (stage 02).
-- any other process: the FFT density of the last step, `FinancialFFT.density(process, rfCurve, FFTDensityInverter(),
+- a `LevyProcess` (FinancialMonteCarlo 0.12.4, its #145): the FFT density of the last step, `FinancialFFT.density(process, rfCurve, FFTDensityInverter(),
   dt)` wrapped by `fft_step_law`, then `aug_paths` (`src/03_inner_integration/lrm_aug.jl`): a table of
   the density at the nodes, shared by the paths, on the host, a matrix of paths × nodes on the device. The density does not
-  depend on `S_t`: it is evaluated at `x - log(S_t)`. This path covers Lévy processes. It takes `VibratoMonteCarloAnalytic` only: `check_fft_rule` throws an
+  depend on `S_t`: it is evaluated at `x - log(S_t)`. It takes `VibratoMonteCarloAnalytic` only: `check_fft_rule` throws an
   `ArgumentError` for another inner rule before the paths, here, in `PureLRM` and in the American method (#83). Interpolations and FFTW are no longer dependencies.
+- any other model (Bachelier, the log-normal mixtures, a shifted model, a user's) throws an `ArgumentError` (#99): the law of its last step is neither
+  Gaussian in log S nor independent of the path. An exponent in FinancialFFT is not enough.
 - `VibratoMonteCarlo.Conditional(mc)` (not exported) is an analytic-pricer baseline (BS only).
 - `LRMInterfaceArguments(Z, option)` is defined here (`references/inner_integration.md`).
 
@@ -43,10 +44,9 @@ weight, so a derivative of the variance would be wrong without an error.
 
 ## `src/04_european/pure_lrm.jl`: `pricer(process, rfCurve, PureLRM(mc, vb_mc), option)`
 
-No path simulation. Pure LRM over the full-maturity density: Gaussian for Black-Scholes (other `ItoProcess`es throw an
-`ArgumentError`, #99), the FFT density otherwise and for Heston, whose marginal density at `T` FinancialFFT
-computes (`pure_lrm_fft`). The log-normal mixtures have no characteristic exponent in FinancialFFT (FinancialFFT.jl#82),
-so `PureLRM`, `Vibrato` and Lewis throw on them. On the device `PureLRM` passes `S0` (FFT) or `mu` (Ito) as a one element
+No path simulation. Pure LRM over the full-maturity density: Gaussian for Black-Scholes, the FFT density for any other model with
+a characteristic exponent in FinancialFFT, Heston included. Bachelier, the log-normal mixtures (FinancialFFT.jl#82) and the shifted models have none:
+an `ArgumentError` (#99). On the device `PureLRM` passes `S0` (FFT) or `mu` (Ito) as a one element
 device vector.
 
 ## Rates

@@ -40,9 +40,9 @@ end
     @test_throws ArgumentError VibratoMonteCarloAnalytic(100, 3.0, -3.0)
     @test_throws ArgumentError VibratoMonteCarlo.VibratoMonteCarloGaussHermite(-1)
     @test_throws ArgumentError VibratoMonteCarloGaussLegendre(0)
-    # Itô processes with neither a Gaussian last step in log S nor a FinancialFFT exponent: a clear error, not the
-    # FieldError of σ or the MethodError of the Lévy drift (#99)
-    for model in (BachelierProcess(20.0), LogNormalMixture((0.2, 0.3), (0.6,))), method in (Vibrato(MonteCarloConfiguration(10, 2), VibratoMonteCarloGaussLegendre()), PureLRM(MonteCarloConfiguration(10, 2), VibratoMonteCarloGaussLegendre()))
+    # neither a Gaussian last step in log S nor a Lévy process, no FinancialFFT exponent: a clear error, not the FieldError of σ
+    # or the MethodError of the Lévy drift (#99)
+    for model in (BachelierProcess(20.0), LogNormalMixture((0.2, 0.3), (0.6,)), ShiftedProcess(KouProcess(0.2, 5.0, 0.3, 30.0, 20.0), 0.1)), method in (Vibrato(MonteCarloConfiguration(10, 2), VibratoMonteCarloGaussLegendre()), PureLRM(MonteCarloConfiguration(10, 2), VibratoMonteCarloGaussLegendre()))
         @test_throws ArgumentError pricer(model, Underlying(100.0, 0.01), ZeroRate(0.02), method, EuropeanOption(1.0, 100.0))
     end
     @test_throws ArgumentError pricer(BachelierProcess(20.0), Underlying(100.0, 0.01), ZeroRate(0.02), Vibrato(MonteCarloConfiguration(10, 2), VibratoMonteCarloGaussLegendre()), AmericanOption(1.0, 100.0))

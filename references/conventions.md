@@ -12,8 +12,9 @@ _Rules for every change._ (Layer 3 reference: stable facts, loaded only when a s
 - Drifts come from FinancialFFT: `drift_correction(process) = FinancialFFT.characteristic_exponent_i(1, process)`, i.e.
   `log E[e^{X_1}]` of the driftless log price, and the risk neutral drift of `log S` is `r - d - drift_correction`.
   Never write `σ² / 2` or `λ * compute_drift` by hand. A process without the two-argument `characteristic_exponent_i`
-  (Bachelier, the log-normal mixtures) gets an `ArgumentError` from the generic `ItoProcess` methods (`unsupported_ito`,
-  #99); Heston has methods of its own.
+  (Bachelier, the log-normal mixtures, a shifted model) gets an `ArgumentError` (`unsupported_model`, #99); Heston has methods of its own.
+- The FFT density of one step is for a `FinancialMonteCarlo.LevyProcess` only, whose increments do not depend on the path; at the maturity (`PureLRM`)
+  any model with an exponent in FinancialFFT will do.
 - Write `a * b + c` under `@muladd` (or `muladd`) in new code.
 - The code uses `@muladd` (MuladdMacro), `@views`, and broadcast-heavy `@.` style. Constants come from
   IrrationalConstants (`log2π`, `sqrt2`, `sqrtπ`).
@@ -26,7 +27,7 @@ _Rules for every change._ (Layer 3 reference: stable facts, loaded only when a s
   `check_argument` (`ArgumentError`) for a misconfigured method, in its constructor, so it fails before any pricing (and
   before a FinancialCalibrator run, whose loss turns every `DomainError` into `Inf`); `check_domain` (`DomainError`) for
   a value out of its domain (`T > 0` in the Heston simulations). What depends on the process too is checked by the
-  pricer, before the paths: `unsupported_ito` (#99), `check_fft_rule` (the inner rule of the FFT density, #83). Local copies of FinancialMonteCarlo's helpers
+  pricer, before the paths: `unsupported_model` (#99), `check_fft_rule` (the inner rule of the FFT density, #83). Local copies of FinancialMonteCarlo's helpers
   (`src/01_methods/utils.jl`), not imports of its internals.
 - Number types: build arrays in the type of the inputs (`references/autodiff.md`, #45); `eps_value(x)`, not
   `eps(typeof(x))`.

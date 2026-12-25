@@ -89,11 +89,10 @@ function reduce_paths(reduction::F, mcProcess::BlackScholesProcess, und::Financi
     return reduction(price.(S_jump_T, eu_opt.K, r_step, T - T_jump, σ, d_step, eu_opt.isCall), true, discount_factor(r, T_jump))
 end
 
-# The other Itô processes (BachelierProcess, LogNormalMixture): their last step is not Gaussian in log S, and FinancialFFT
-# has no characteristic exponent for them. The generic method this replaces read σ and the Lévy drift correction, so it
-# failed on them with a FieldError or a MethodError (#99): a clear error instead.
-reduce_paths(::Any, mcProcess::FinancialMonteCarlo.ItoProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::Vibrato, eu_opt_::EuropeanLike) = throw(unsupported_ito(mcProcess, method))
-unsupported_ito(mcProcess, method) = ArgumentError("$(nameof(typeof(method))) supports, among the Itô processes, BlackScholesProcess and HestonProcess: $(nameof(typeof(mcProcess))) has neither a Gaussian last step in log S nor a characteristic exponent in FinancialFFT.")
+# The other models have no law of the last step here: neither Gaussian in log S, nor independent of the state of the path as the FFT
+# density below needs (a LevyProcess has it). A clear error (#99, FinancialMonteCarlo.jl#145).
+reduce_paths(::Any, mcProcess::FinancialMonteCarlo.BaseProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::Vibrato, ::EuropeanLike) = throw(unsupported_model(mcProcess, method))
+unsupported_model(mcProcess, method) = ArgumentError("$(nameof(typeof(method))) supports BlackScholesProcess, HestonProcess and the Lévy processes (subtypes of FinancialMonteCarlo.LevyProcess), not $(nameof(typeof(mcProcess))).")
 
 function reduce_paths(reduction::F, mcProcess::FinancialMonteCarlo.HestonProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::Vibrato, eu_opt_::EuropeanLike) where {F}
     # the single options of a smile are built on the host, in every mode: its strikes come to the host first
@@ -114,7 +113,7 @@ function reduce_paths(reduction::F, mcProcess::FinancialMonteCarlo.HestonProcess
     return reduction(lrm_paths(mu_jump, sigma_jump, args, mcBaseData, vb_mc), true, discount_factor(r, T))
 end
 
-function reduce_paths(reduction::F, mcProcess::FinancialMonteCarlo.BaseProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::Vibrato, eu_opt_::EuropeanLike) where {F}
+function reduce_paths(reduction::F, mcProcess::FinancialMonteCarlo.LevyProcess, und::FinancialMonteCarlo.AbstractUnderlying, rfCurve::FinancialMonteCarlo.AbstractZeroRateCurve, method::Vibrato, eu_opt_::EuropeanLike) where {F}
     # the single options of a smile are built on the host, in every mode: its strikes come to the host first
     eu_opt = FinancialMonteCarlo.to_mode(eu_opt_, FinancialMonteCarlo.SerialMode())
     mcBaseData, vb_mc = method.mc, method.vb_mc
