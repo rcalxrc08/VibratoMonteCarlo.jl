@@ -6,12 +6,12 @@ HyperDualNumbers = "50ceba7f-c3ee-5a84-a6e8-3ad40456ec97"
 TaylorSeries = "6aa5eb33-94cf-58f4-a9d0-e4b2c4fc25ea"
 VibratoMonteCarlo = "e6fc01e8-e6d3-4c93-80cb-ea8d1c9bc714"
 
-[sources]
-VibratoMonteCarlo = {path = ".."}
+[sources.VibratoMonteCarlo]
+path = ".."
 
 [compat]
 BenchmarkTools = "1"
-FinancialMonteCarlo = "0.12.4"
+FinancialMonteCarlo = "0.12.4, 0.13"
 ForwardDiff = "0.10, 1"
 HyperDualNumbers = "4.2"
 TaylorSeries = "0.15 - 0.23"
