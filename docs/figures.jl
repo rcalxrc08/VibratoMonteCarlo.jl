@@ -34,7 +34,7 @@ hyper_of(x) = hyper(x, 1.0, 1.0, 0.0)
 function binary_greeks_figure(theme)
     spots = collect(range(70.0, 130.0, length = 25))
     fine = range(70.0, 130.0, length = 301)
-    mc = MonteCarloConfiguration(10_000, 10; sampling = FinancialMonteCarlo.AntitheticMC())
+    mc = MonteCarloConfiguration(10_000, 10; sampling = AntitheticMC())
     option = BinaryEuropeanOption(T, K)
     exact(S0) = value_delta_gamma(blsbin(hyper_of(S0), K, r, T, σ, d))
     vibrato(S0) = value_delta_gamma(pricer(BlackScholesProcess(σ), Underlying(hyper_of(S0), d), zero_rate, Vibrato(mc, VibratoMonteCarloGaussLegendre()), option))
@@ -73,7 +73,7 @@ function variance_gamma_figure(theme)
     option = EuropeanOption(T, K)
     exact = value_delta_gamma(pricer(model, Underlying(hyper_of(100.0), d), zero_rate, LewisMethod(400.0, 200_000), option))[3]
     steps = [2, 4, 8, 16, 32]
-    mc(n) = MonteCarloConfiguration(20_000, n; sampling = FinancialMonteCarlo.AntitheticMC())
+    mc(n) = MonteCarloConfiguration(20_000, n; sampling = AntitheticMC())
     rel(x) = abs(value_delta_gamma(x)[3] - exact) / abs(exact)
     fft = [rel(pricer(model, Underlying(hyper_of(100.0), d), zero_rate, Vibrato(mc(n), VibratoMonteCarloAnalytic()), option)) for n in steps]
     saltando = [rel(pricer(model, Underlying(hyper_of(100.0), d), zero_rate, VibratoSaltando(mc(n), VibratoMonteCarloGaussLegendre()), option)) for n in steps]
@@ -92,7 +92,7 @@ save_themes(variance_gamma_figure, "variance_gamma")
 function hero_figure(theme)
     spots = collect(range(70.0, 130.0; length = 31))
     option = BinaryEuropeanOption(T, K)
-    mc = MonteCarloConfiguration(10_000, 10; sampling = FinancialMonteCarlo.AntitheticMC())
+    mc = MonteCarloConfiguration(10_000, 10; sampling = AntitheticMC())
     plain(S) = pricer(BlackScholesProcess(σ), Underlying(S, d), zero_rate, mc, option)
     h = 1.0
     finite_differences = [(plain(S + h) - 2 * plain(S) + plain(S - h)) / h^2 for S in spots]

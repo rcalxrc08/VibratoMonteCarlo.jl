@@ -64,7 +64,7 @@ function reduce_paths(reduction::F, mcProcess::BlackScholesProcess, und::Financi
     drift_rn = (r - d) - drift_correction(mcProcess)
     dt = T / mcBaseData.Nstep
     step_vibrato = dt
-    X = drifted_brownian(σ, drift_rn, mcBaseData, T - step_vibrato)
+    X = FinancialMonteCarlo.simulate(FinancialMonteCarlo.BrownianMotion(σ, drift_rn), mcBaseData, T - step_vibrato)
     mu_jump = @views @. add_drift(X[:, end] + log(S0), $(Ref(drift_rn)), T - step_vibrato, T)
     sigma_jump = σ * sqrt(step_vibrato)
     Z = init_lrm_vec(vb_mc, mcBaseData, mu_jump)

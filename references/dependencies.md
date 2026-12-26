@@ -38,7 +38,7 @@ Pkg.Registry.add("General")
   `LogNormalMixture` takes tuples) touch nothing used here. `vibrato_am.jl` rebuilds the configuration with the field
   constructor (`references/american.md`).
 - **0.7 and FinancialFFT 0.6** (VibratoMonteCarlo 0.5.0): no change of the code was needed. The 0.7 breaking changes
-  (`Position` as two vectors, tuple keys of `MarketDataSet`/`Portfolio`, `Curve` without Dictionaries/Interpolations,
+  (`Position` as two vectors, tuple keys of `MarketDataSet`/`Portfolio`, `RateCurve` without Dictionaries/Interpolations,
   one-dimensional inputs as `AbstractVector`s) touch nothing used here; smiles still go through `smile_to_options`.
 - **0.6** (#42): a `MonteCarloConfiguration{Sampling, Mode, State}` with fields `Nsim, Nstep, sampling, mode, rng,
   reseed`, built with keywords (`sampling`, `mode`, `seed`, `rng`, `reseed`); the host generator is

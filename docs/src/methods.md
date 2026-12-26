@@ -46,7 +46,7 @@ model = BlackScholesProcess(σ)
 und = Underlying(S0, d) # spot and dividends, passed next to the model
 zero_rate = ZeroRate(r)
 option = BinaryEuropeanOption(T, K)
-mc = MonteCarloConfiguration(50_000, 10; sampling = FinancialMonteCarlo.AntitheticMC())
+mc = MonteCarloConfiguration(50_000, 10; sampling = AntitheticMC())
 exact = blsbin(S0, K, r, T, σ, d)
 
 methods = [Vibrato(mc, VibratoMonteCarloGaussLegendre()), PureLRM(mc, VibratoMonteCarloGaussLegendre()), VibratoMonteCarlo.Conditional(mc)]
@@ -107,7 +107,7 @@ Normal Inverse Gaussian both apply to ``G_T``, drawn by inversion.
 A smile of strikes with one maturity is priced on the same paths, with one price per strike:
 
 ```@example methods
-smile = FinancialMonteCarlo.EuropeanOptionSmile(T, [90.0, 100.0, 110.0], [false, true, true])
+smile = EuropeanOptionSmile(T, [90.0, 100.0, 110.0], [false, true, true])
 prices = pricer(model, und, zero_rate, Vibrato(mc, VibratoMonteCarloGaussLegendre()), smile)
 [(value = p.value, delta = p.epsilon1, gamma = p.epsilon12) for p in prices]
 ```

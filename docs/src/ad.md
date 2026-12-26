@@ -34,7 +34,7 @@ ForwardDiff covers nested duals, so `ForwardDiff.hessian` gives the second deriv
 ```@example ad
 using VibratoMonteCarlo, FinancialMonteCarlo, ForwardDiff
 
-mc = MonteCarloConfiguration(20_000, 10; sampling = FinancialMonteCarlo.AntitheticMC())
+mc = MonteCarloConfiguration(20_000, 10; sampling = AntitheticMC())
 price(x) = pricer(BlackScholesProcess(x[2]), Underlying(x[1], 0.0), ZeroRate(0.02), Vibrato(mc, VibratoMonteCarloGaussLegendre()), BinaryEuropeanOption(1.0, 100.0))
 ForwardDiff.hessian(price, [100.0, 0.2])
 ```
@@ -91,12 +91,12 @@ methods throw an error that says so.
 
 ## GPU
 
-With CUDA.jl loaded, a `MonteCarloConfiguration` with `FinancialMonteCarlo.CudaMode()` simulates the paths and integrates
+With CUDA.jl loaded, a `MonteCarloConfiguration` with `CudaMode()` simulates the paths and integrates
 the last step on the GPU:
 
 ```julia
 using CUDA
-mc = MonteCarloConfiguration(100_000, 10; sampling = FinancialMonteCarlo.StandardMC(), mode = FinancialMonteCarlo.CudaMode())
+mc = MonteCarloConfiguration(100_000, 10; sampling = FinancialMonteCarlo.StandardMC(), mode = CudaMode())
 pricer(model, underlying, zero_rate, Vibrato(mc, VibratoMonteCarloGaussLegendre()), option)
 ```
 

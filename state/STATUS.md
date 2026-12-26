@@ -5,6 +5,9 @@ an agent reads first._ Updated: 2026-12-25
 
 ## Current focus
 
+FinancialMonteCarlo 0.13 (its #147, #140; branch `fmc-0.13`, after its release): a `BrownianMotion` takes a curve as drift, so `drifted_brownian` and
+`drifted_brownian!` are gone; `AbstractCudaMode` is `CudaMode`, and the engines are not exported.
+
 0.10.2 (2026-12-25, LocalRegistry), FinancialMonteCarlo.jl#145 (PR #120): the FFT density of the last step (`Vibrato`, European and American) takes a `LevyProcess` of FinancialMonteCarlo
 0.12.4, any other model but Black–Scholes and Heston throws; nothing here dispatches on `ItoProcess` any more.
 
