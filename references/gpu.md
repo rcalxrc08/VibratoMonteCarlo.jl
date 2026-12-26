@@ -2,7 +2,7 @@
 
 _What runs on the device, what stays on the host, timings._ (Layer 3 reference: stable facts, loaded only when a stage CONTEXT.md lists it.)
 
-`FinancialMonteCarlo.CudaMode`, with `using CUDA`: no extension is needed, `AbstractCudaMode` exists without CUDA, the
+`FinancialMonteCarlo.CudaMode`, with `using CUDA`: no extension is needed, `CudaMode` exists without CUDA, the
 arrays move with `on_device` (`FinancialMonteCarlo.to_mode`) and the normals come from `normals!`
 (`FinancialMonteCarlo.draw_normals!`: CURAND for a `CuArray`), and every transfer is a copy of a whole array
 (`to_host`, `on_device`), so no GPU array is indexed by scalars. The helpers and `CudaConfig` are in

@@ -1,9 +1,13 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth, this file is the index
-an agent reads first._ Updated: 2026-12-25
+an agent reads first._ Updated: 2026-12-26
 
 ## Current focus
+
+0.10.3 (2026-12-26, LocalRegistry), on FinancialMonteCarlo 0.13 (its #147, #140): a `BrownianMotion` takes a curve as drift, so `drifted_brownian` and
+`drifted_brownian!` are gone; `AbstractCudaMode` is `CudaMode`, and the engines are not exported.
+CUDA suite 197 of 197 (MX150), the paths with a rate curve included.
 
 0.10.2 (2026-12-25, LocalRegistry), FinancialMonteCarlo.jl#145 (PR #120): the FFT density of the last step (`Vibrato`, European and American) takes a `LevyProcess` of FinancialMonteCarlo
 0.12.4, any other model but Black–Scholes and Heston throws; nothing here dispatches on `ItoProcess` any more.

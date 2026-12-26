@@ -129,7 +129,7 @@ cpu(method = FinancialMonteCarlo.StandardMC(); n = 100_000, steps = 10) = MonteC
             FinancialMonteCarlo.set_seed!(mc)
             drift = rf.r - VMC.drift_correction(model)
             X = FinancialMonteCarlo.get_matrix_type(mc, model, typeof(drift))
-            FinancialMonteCarlo.simulate!(X, BrownianMotion(model.σ, drift), mc, 1.0)
+            FinancialMonteCarlo.simulate!(X, FinancialMonteCarlo.BrownianMotion(model.σ, drift), mc, 1.0)
             X = Array(X)
             jumps = FinancialMonteCarlo.JumpList{Float64}()
             FinancialMonteCarlo.add_jumps!(jumps, model, mc, 1.0)

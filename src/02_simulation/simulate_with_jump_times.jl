@@ -56,7 +56,7 @@ function simulate_log_with_jump_times(mcProcess::finiteActivityProcess, und::Fin
     Nsim = mcBaseData.Nsim
     dt = T / mcBaseData.Nstep
     X = FinancialMonteCarlo.get_matrix_type(mcBaseData, mcProcess, typeof(zero_drift))
-    drifted_brownian!(X, σ, drift_rn, mcBaseData, T)
+    FinancialMonteCarlo.simulate!(X, FinancialMonteCarlo.BrownianMotion(σ, drift_rn), mcBaseData, T)
     # room for the expected number of jumps and 4 standard deviations, as FinancialMonteCarlo
     expected = Nsim * innermost_value(λ * T)
     jumps = FinancialMonteCarlo.JumpList{typeof(zero_drift)}(ceil(Int, expected + 4 * sqrt(expected)))

@@ -124,7 +124,7 @@ K, r, d, T, σ = 100.0, 0.02, 0.01, 1.0, 0.2
 model = BlackScholesProcess(σ)
 und = Underlying(S0, d) # spot and dividends, passed next to the model
 zero_rate = ZeroRate(r)
-mc = MonteCarloConfiguration(100_000, 10; sampling = FinancialMonteCarlo.AntitheticMC())
+mc = MonteCarloConfiguration(100_000, 10; sampling = AntitheticMC())
 nothing # hide
 ```
 

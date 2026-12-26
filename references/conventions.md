@@ -20,7 +20,7 @@ _Rules for every change._ (Layer 3 reference: stable facts, loaded only when a s
   IrrationalConstants (`log2π`, `sqrt2`, `sqrtπ`).
 - Rates and dividends are numbers or FinancialMonteCarlo curves (#68): drifts over an interval go through
   `interval_integral`/`add_drift`, discounts through `discount_factor`, the rates of a Black-Scholes step through
-  `mean_rate`, a Brownian motion with a curve drift through `drifted_brownian` (`src/01_methods/utils.jl`); with numbers
+  `mean_rate`, a Brownian motion takes a number or a curve as drift (`BrownianMotion`, FinancialMonteCarlo 0.13); with numbers
   they are the constant-rate formulas. Code that needs one rate for every step refuses curves with `constant_rate`
   (Heston's simulation, American options). Prices are discounted with `discount_factor(r, T)` at the end of each pricer.
 - Input validation (#58, 0.6.0): never `@assert`, which throws a generic `AssertionError` and may be disabled.
