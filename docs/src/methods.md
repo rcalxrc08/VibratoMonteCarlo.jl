@@ -97,10 +97,9 @@ vol of vol of Heston, need wider bounds than ±7 standard deviations (±10 for 1
 On Kou and Merton, `VibratoSaltando` with `SobolMC` or `AntitheticMC` applies them to the jumps as well: each path
 takes a fixed number of uniforms, the number of jumps and their sizes by inversion of their laws, the times as sorted
 uniforms (a path with more jumps than the cap, at probability ``10^{-9}``, draws them from the generator). Sobol uses
-the coordinates after those of the diffusion, antithetic pairs the reflected uniforms. FinancialMonteCarlo's own paths
-of Kou and Merton still draw their jumps from the generator
-([FinancialMonteCarlo.jl#34](https://github.com/rcalxrc08/FinancialMonteCarlo.jl/issues/34)). On Variance Gamma and
-Normal Inverse Gaussian both apply to ``G_T``, drawn by inversion.
+the coordinates after those of the diffusion, antithetic pairs the reflected uniforms. FinancialMonteCarlo does the same
+for its own paths of Kou and Merton. On Variance Gamma and Normal Inverse Gaussian both apply to ``G_T``, drawn by
+inversion.
 
 ## Smiles
 

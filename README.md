@@ -7,8 +7,8 @@
 Vibrato Monte Carlo in Julia: smooth, differentiable Monte Carlo Greeks of any order for equity options, where plain Monte Carlo prices are not differentiable.
 
 This package is built on top of [FinancialMonteCarlo.jl](https://github.com/rcalxrc08/FinancialMonteCarlo.jl) and [FinancialFFT.jl](https://github.com/rcalxrc08/FinancialFFT.jl).
-Standard montecarlo methods lacks of differentiability, which makes automatic differentiation useless.
-The main aim of this package is to provide a feasible way to compute sensitivities of any order for various types of payoffs using montecarlo methods.
+The estimators of a standard Monte Carlo are not differentiable where the payoff is not, so automatic differentiation of a discontinuous payoff, or to second order, gives wrong sensitivities.
+The aim of this package is to compute sensitivities of any order, for various types of payoffs, with Monte Carlo methods.
 The [documentation](https://rcalxrc08.github.io/VibratoMonteCarlo.jl/) has the theory of the methods, examples and the API. Its [Spectral Theorem](https://rcalxrc08.github.io/VibratoMonteCarlo.jl/spectral/) page shows that in Black and Scholes every sensitivity of order n is a payoff independent combination of at most 2n + 1 prices, and how its dual in frequency space links this package to FinancialFFT.jl.
 It currently contains the following capabilities:
 
@@ -44,10 +44,11 @@ It currently contains the following capabilities:
 	- [Zygote.jl](https://github.com/FluxML/Zygote.jl) (`PureLRM` only)
 - GPU support with `CudaMode` of FinancialMonteCarlo (`using CUDA`), for hyper duals and ForwardDiff.
 
-To be noticed that the methods are $C^{\infty}$, not as standard montecarlo methods.
+The estimators are $C^{\infty}$ in the parameters, unlike those of a standard Monte Carlo.
 ## How to Install
-To install the package simply type on the Julia REPL the following:
+The package is in a custom registry, added once. To install it type on the Julia REPL the following:
 ```julia
+] registry add https://github.com/rcalxrc08/LocalRegistry.git
 ] add VibratoMonteCarlo
 ```
 ## How to Test

@@ -81,7 +81,7 @@ Hence:
 \partial_\theta V_0=\mathbb{E}(\dfrac{\partial \Phi(X_T)}{\partial X_T}\dfrac{\partial X_T}{\partial \theta})
 ```
 
-Unfortunately this method does not provide usefull results for binary options or for n-th order sensitivities, indeed in case of binary options we have:
+Unfortunately this method does not provide useful results for binary options or for n-th order sensitivities, indeed in case of binary options we have:
 
 ```math
 \Phi(x)=\mathbb{1}(x)
