@@ -27,8 +27,7 @@ about 4 min on an MX150.
   Analytic grid, Kou last-jump-time alignment, shared inner samples, ±5σ default Analytic bounds, ReverseDiff over `S0`, `σ`, `r`, `d` of
   `VibratoSaltando` and `ConditionalSaltando` on Kou and Merton against ForwardDiff (#80)). The antithetic Kou
   test (std of the delta, antithetic against plain) runs 256 seeds with a threshold of 1.2: the true ratio is about 1.45
-  (1.13: 1.51 on 384 seeds; 1.10, whose MersenneTwister seeding differs: 1.28 and 1.37 on two blocks of 128, 1.44 before
-  FinancialMonteCarlo#54), ±0.13 on 128 seeds; on seeds 1:32 it went from 1.78 to 1.37 with FinancialMonteCarlo 0.9.
+  (1.51 on 384 seeds), ±0.13 on 128 seeds; on seeds 1:32 it went from 1.78 to 1.37 with FinancialMonteCarlo 0.9.
 - `levy.jl`: VG and NIG value, delta and gamma against Lewis, for `VibratoSaltando` and the FFT `Vibrato`. Derivatives
   over `κ` and `T`: `log_gamma`, `subordinator_log_density` against `logpdf`, `ConditionalSaltando` against Lewis, all
   AD backends agree, a smile against its options alone, and no weight without derivatives.
@@ -98,7 +97,7 @@ about 4 min on an MX150.
 ## Seeds and tolerances
 
 The suite uses fixed seeds (`set_seed!`), so results are deterministic for a given Julia version. The seeded
-MersenneTwister stream differs between Julia 1.10 and 1.11+, so calibrate a tolerance on the spread over several seeds
+MersenneTwister stream may change with the Julia version, so calibrate a tolerance on the spread over several seeds
 (`MonteCarloConfiguration(Nsim, Nstep; seed = seed)`), not on one run. If a numerics change trips one, check the error
 size before loosening it.
 

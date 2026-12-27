@@ -1,9 +1,11 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth, this file is the index
-an agent reads first._ Updated: 2026-12-26
+an agent reads first._ Updated: 2026-12-28
 
 ## Current focus
+
+Unreleased (2026-12-28): Julia 1.10 dropped (the author's choice, 2026-12-27): the compat floor is 1.11, CI runs Julia 1.
 
 0.10.3 (2026-12-26, LocalRegistry), on FinancialMonteCarlo 0.13 (its #147, #140): a `BrownianMotion` takes a curve as drift, so `drifted_brownian` and
 `drifted_brownian!` are gone; `AbstractCudaMode` is `CudaMode`, and the engines are not exported.
