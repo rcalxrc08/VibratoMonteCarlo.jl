@@ -24,7 +24,7 @@ quadrature, so AD numbers that go in as model or market inputs come out as exact
 - Paths, payoffs and laws from FinancialMonteCarlo; densities and drifts from FinancialFFT; closed forms from
   FinancialToolbox; quadrature weights from PatternVectors (`dependencies.md`).
 - Every pricer reseeds first (`set_seed!`) and is inferred (D-004).
-- Julia ≥ 1.10 (`Project.toml`); CI on Julia 1.
+- Julia ≥ 1.11 (`Project.toml`); CI on Julia 1.
 
 ## Success criteria
 

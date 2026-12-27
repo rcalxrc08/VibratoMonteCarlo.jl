@@ -178,8 +178,7 @@ smile of 2000 paths records GBs of tape: measure it on fewer paths.
 
 Gauss-Legendre sums its pieces with `map` over
 `segment_starts`/`segment_ends` (a tuple for an option, a vector for a smile), not a filtered generator, which is not
-inferred: zero-length pieces contribute zero. Every pricer is inferred (`test/quality.jl`, with Aqua), on Julia 1.10
-too: there a generator whose elements build a closure is not inferred (see `references/american.md` for the bridge).
+inferred: zero-length pieces contribute zero. Every pricer is inferred (`test/quality.jl`, with Aqua).
 
 ## On the device
 

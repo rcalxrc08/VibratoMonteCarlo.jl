@@ -36,9 +36,10 @@ using Statistics
         @test variances ≈ [variance(model..., zero_rate, method, option) for option in options] rtol = 1e-10
         @test all(isapprox.(collect.(intervals), [collect(confinter(model..., zero_rate, method, option)) for option in options]; rtol = 1e-10))
     end
-    # not on the FFT density, whose smiles Julia 1.10 infers only after their parts, in pricer too
-    @test (@inferred variance(bs..., zero_rate, Vibrato(config(antithetic), gl), smile)) isa Vector{Float64}
-    @test (@inferred confinter(bs..., zero_rate, Vibrato(config(antithetic), gl), smile)) isa Vector{Tuple{Float64, Float64}}
+    for (model, method) in ((bs, Vibrato(config(antithetic), gl)), (kou(0.2, 100.0, 0.01), Vibrato(config(antithetic), VibratoMonteCarloAnalytic(50))))
+        @test (@inferred variance(model..., zero_rate, method, smile)) isa Vector{Float64}
+        @test (@inferred confinter(model..., zero_rate, method, smile)) isa Vector{Tuple{Float64, Float64}}
+    end
     @testset "Surface" begin
         surface = FinancialMonteCarlo.EuropeanOptionSurface([0.5, 1.0], [[90.0, 105.0], [90.0, 105.0]], [[true, false], [true, false]])
         method = Vibrato(config(standard), gl)
