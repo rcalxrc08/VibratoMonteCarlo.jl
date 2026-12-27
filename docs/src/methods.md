@@ -1,6 +1,6 @@
 ```@raw html
 <div class="fc-page-head">
-<p class="fc-kicker"><span>Guide 01</span> Estimators and inner integrations</p>
+<p class="fc-kicker"><span>Guide</span> Estimators and inner integrations</p>
 ```
 
 # Methods
@@ -10,16 +10,6 @@ FinancialMonteCarlo.jl. It holds the configuration of the outer simulation and, 
 integration of the last step:
 
 ```@raw html
-<div class="fc-meta"><span>Vibrato</span><span>VibratoSaltando</span><span>PureLRM</span><span class="is-live">computed at build time</span></div>
-<nav class="fc-toc">
-<a href="#Inner-integrations"><b>01</b>Inner integrations</a>
-<a href="#Choosing-a-method"><b>02</b>Choosing a method</a>
-<a href="#Smiles"><b>03</b>Smiles</a>
-<a href="#Error-estimates"><b>04</b>Error estimates</a>
-<a href="#Plans"><b>05</b>Plans</a>
-<a href="#American-options"><b>06</b>American options</a>
-<a href="#Limits"><b>07</b>Limits</a>
-</nav>
 </div>
 ```
 

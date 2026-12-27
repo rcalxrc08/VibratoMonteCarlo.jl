@@ -1,6 +1,6 @@
 ```@raw html
 <div class="fc-page-head">
-<p class="fc-kicker"><span>Theory 04</span> Variance and accuracy</p>
+<p class="fc-kicker"><span>Theory</span> Variance and accuracy</p>
 ```
 
 # Numerical refinements
@@ -9,39 +9,31 @@ The estimators of [Conditioning: Vibrato and Vibrato Saltando](@ref) are exact i
 In all of them the inner law is Gaussian, ``X_T | X_{\tau} \sim \mathcal{N}(\mu, s^2)``, and the inner expectation is computed on the standardized variable ``Z = (X_T - \mu)/s``.
 
 ```@raw html
-<div class="fc-meta"><span>centering</span><span>inner samples</span><span>quadrature</span><span>moments</span></div>
-<nav class="fc-toc">
-<a href="#Payoff-Centering"><b>01</b>Payoff Centering</a>
-<a href="#Independent-Inner-Samples"><b>02</b>Independent Inner Samples</a>
-<a href="#Quadrature"><b>03</b>Quadrature</a>
-<a href="#Payoff-Moments"><b>04</b>Payoff Moments</a>
-</nav>
 </div>
 ```
 
 ## Payoff Centering
-For every ``\theta`` the density integrates to one:
+The weights of the likelihood ratio method have zero mean, so a constant can be taken off the payoff for free.
 
-```math
-\int_{\mathbb{R}} f(x,\theta) dx = 1
-```
+!!! theorem "Centering"
+    For ``n \ge 1`` and any ``c`` that does not depend on ``\theta``,
 
-hence all of its derivatives vanish and, for ``n \geq 1``:
+    ```math
+    \partial^{n}_{\theta} V_0 = \mathbb{E}\left((\Phi(X_T) - c)\, B_n(\{\partial^{i}_{\theta} \log{f(X_T,\theta)}\}_{i = 1 : n})\right) .
+    ```
 
-```math
-\mathbb{E}(B_n(\{\partial^{i}_{\theta} \log{f(X_T,\theta)}\}_{i = 1 : n})) = 0
-```
+    If ``\Phi`` is Lipschitz with constant ``\ell`` and ``X_T = \mu + s Z``, then with ``c = \Phi(\mu)`` the estimator of the first derivative in ``\mu`` has second moment at most ``3\, \ell^2``, for every ``s``, instead of about ``\Phi(\mu)^2 / s^2``.
 
-Therefore any constant ``c`` not depending on ``\theta`` can be subtracted from the payoff without changing the sensitivities:
+!!! details "Proof"
+    The density integrates to one for every ``\theta``, so all the derivatives of ``\int_{\mathbb{R}} f(x,\theta)\, dx`` are zero. They are the expectations of the weights, by the likelihood ratio formula with the payoff 1. This gives the first statement.
 
-```math
-\partial^{n}_{\theta} V_0 = \mathbb{E}((\Phi(X_T) - c) B_n(\{\partial^{i}_{\theta} \log{f(X_T,\theta)}\}_{i = 1 : n}))
-```
+    The weight of the first derivative in ``\mu`` is ``Z / s``. Since ``|\Phi(\mu + s Z) - \Phi(\mu)| \le \ell\, s\, |Z|``, the centred estimator is at most ``\ell Z^2`` in absolute value, and ``\mathbb{E}(Z^4) = 3``. Without centering the estimator is
+    ``\Phi(\mu + s Z)\, Z / s``, which is ``\Phi(\mu) Z / s`` plus a term of the size above.
 
-We take ``c = \Phi(\mu)``, the payoff at the centre of the inner density, and add it back to the price.
-The price is unchanged, while the score terms are now multiplied by ``\Phi(\mu + s Z) - \Phi(\mu) \approx \Phi'(\mu) s Z`` instead of ``\Phi(\mu + s Z)``.
-In vibrato ``s = \sigma \sqrt{T - \tau}`` is small and the score terms grow like ``s^{-n}``, so without centering the variance of the delta estimator grows like ``s^{-2}``; with centering it stays bounded.
-Together with antithetic pairs ``\pm Z``, the second order term becomes ``\frac{1}{2}(\Phi(\mu + s Z) + \Phi(\mu - s Z)) - \Phi(\mu) \approx \frac{1}{2}\Phi''(\mu) s^2 Z^2``, which compensates the ``s^{-2}`` of the gamma score.
+We take ``c = \Phi(\mu)``, the payoff at the centre of the inner density, and add it back to the price. In Vibrato ``s = \sigma \sqrt{T - \tau}`` is small, so this is what keeps the variance of the delta under control. (In the logarithm of the price a call is
+Lipschitz only on bounded sets; ``\ell`` becomes ``e^{\mu + s|Z|}``, with the same conclusion.)
+
+With antithetic pairs ``\pm Z``, the second order term becomes ``\frac{1}{2}(\Phi(\mu + s Z) + \Phi(\mu - s Z)) - \Phi(\mu) \approx \frac{1}{2}\Phi''(\mu) s^2 Z^2``, which compensates the ``s^{-2}`` of the gamma score.
 In practice this reduces the noise of the gamma estimated with inner Monte Carlo by a factor 10 to 80.
 
 ## Independent Inner Samples
@@ -56,7 +48,7 @@ The grid must reach far enough in the tails: for a call the payoff grows exponen
 
 ## Payoff Moments
 The log density of a Gaussian is a quadratic polynomial in ``Z``, so the weight that carries the derivatives of order up to ``n`` is a polynomial in ``Z`` of degree ``2n``, whose coefficients depend on ``\mu`` and ``s`` but not on the node.
-With nodes ``z_i`` and weights ``w_i``, the inner expectation and all its derivatives up to order ``n`` then come from ``2n + 1`` moments of the centred payoff:
+With nodes ``z_i`` and weights ``w_i``, the inner expectation and all its derivatives up to order ``n`` come from ``2n + 1`` moments of the centred payoff:
 
 ```math
 M_k = \sum_i w_i (\Phi(\mu + s z_i) - \Phi(\mu)) z_i^k, \qquad k = 0, \dots, 2n

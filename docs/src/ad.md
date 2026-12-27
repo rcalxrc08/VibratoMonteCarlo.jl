@@ -1,6 +1,6 @@
 ```@raw html
 <div class="fc-page-head">
-<p class="fc-kicker"><span>Guide 02</span> Greeks of any order</p>
+<p class="fc-kicker"><span>Guide</span> Greeks of any order</p>
 ```
 
 # Automatic differentiation
@@ -10,11 +10,6 @@ automatic differentiation number gives the derivatives of the price, of any orde
 package:
 
 ```@raw html
-<div class="fc-meta"><span>HyperDualNumbers</span><span>ForwardDiff</span><span>Mooncake</span><span>Enzyme</span><span>Zygote</span><span>GPU</span></div>
-<nav class="fc-toc">
-<a href="#How-it-works"><b>01</b>How it works</a>
-<a href="#GPU"><b>02</b>GPU</a>
-</nav>
 </div>
 ```
 

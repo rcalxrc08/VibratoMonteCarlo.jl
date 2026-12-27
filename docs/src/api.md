@@ -5,16 +5,10 @@
 
 # API reference
 
-
 ```@raw html
-<nav class="fc-toc">
-<a href="#Methods"><b>01</b>Methods</a>
-<a href="#Inner-integrations"><b>02</b>Inner integrations</a>
-<a href="#Error-estimates"><b>03</b>Error estimates</a>
-<a href="#Index"><b>04</b>Index</a>
-</nav>
 </div>
 ```
+
 ## Methods
 
 ```@docs

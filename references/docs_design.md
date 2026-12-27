@@ -7,16 +7,17 @@ _The Documenter site: shared design, pages, formulas, figures._ (Layer 3 referen
   "GitHub Actions"): no `gh-pages` branch and no `DOCUMENTER_KEY`.
 - The logo is drawn by `etc/logo.jl` (Luxor and the Georgia font, not in any Project.toml); `etc/favicon.ico` is the
   logo padded to a square. `docs/make.jl` copies both to `docs/src/assets` (gitignored): they live in `etc/` only.
-- The design is shared by all the rcalxrc08 docs: `docs/src/assets/style.css` (Dark Quant), `dark.js`, `figures.css`,
-  `site.css` (page headers with kicker, lede and section links, numbered sections, cards) and `home.css` (landing page)
-  are identical copies in every repository: keep them in sync.
-- The home page is that landing page; its hero is `hero_figure` at the end of `figures.jl`: the gamma of a binary call
+- The design is shared by the docs of all the rcalxrc08 packages (identical copies of `src/assets/{style,site,home,figures}.css`, `dark.js`, `page.js`: edit them together). Its rules (2026-12-28): text at about 75 characters a
+  line, code, tables, figures and formulas across the column (lines of code up to about 90 characters, or they scroll); one colour for links, inline code without colour; no numbers, chips or strips of links by hand (`page.js` lists the
+  sections of a page on the right of a wide screen); table headers as they are written, never in capitals; statements as `!!! theorem "…"` or `!!! definition "…"`, a long proof or table as `!!! details "…"`; the home page is what it
+  is, how to start, the mathematics in short, then the rest.
+- The hero of the home page is `hero_figure` at the end of `figures.jl`: the gamma of a binary call
   on the same 10^4 paths by finite differences of plain Monte Carlo (noise), by Vibrato with hyper-dual numbers, and the
   formula.
 - Vibrato Saltando and the Spectral Theorem are original work of the author (Nicola Scaramuzzino): the home page
-  ("Original research"), the page header of `spectral.md`, its History admonition and the "Original contribution"
+  ("Original research"), the page header of `spectral.md`, its History note and the "Original contribution"
   admonition of `vibrato.md` say so; keep it.
-- The sidebar groups Theory, Guides and Reference. Pages: `index.md` (hero, quick start), the theory in `lrm.md`,
+- The sidebar groups Guides, Theory and Reference. The theory states each method as a theorem, with its hypotheses and a proof that folds. Pages: `index.md` (hero, quick start), the theory in `lrm.md`,
   `spectral.md` (the Spectral Theorem: primal in price space, its dual in frequency space with the Bell multipliers of
   `L = log E[e^{w X_T}]`, the link with FinancialFFT; and the general dual theorem on the complex plane, for every
   parameter of Merton, Kou, VG and NIG, from `fourier_greeks_method.md`; formulas `hermite_r_weights`, `dual_symbols`,
