@@ -24,6 +24,10 @@
 </div>
 ```
 
+```@raw html
+<div class="fc-stats"><div class="fc-stat is-amber"><div class="fc-stat-value">2n+1<span></span></div><div class="fc-stat-label">prices give every n-th order Black–Scholes sensitivity: the Spectral Theorem</div></div><div class="fc-stat is-teal"><div class="fc-stat-value">1e-14<span></span></div><div class="fc-stat-label">accuracy of the inner Gauss–Legendre integration, split at the strikes</div></div><div class="fc-stat "><div class="fc-stat-value">6<span> models</span></div><div class="fc-stat-label">Black–Scholes, Heston, Kou, Merton, Variance Gamma, NIG</div></div><div class="fc-stat "><div class="fc-stat-value">any<span> order</span></div><div class="fc-stat-label">Greeks from HyperDualNumbers, ForwardDiff (nested), TaylorSeries, Mooncake</div></div></div>
+```
+
 ## Quick start
 
 ```@raw html
