@@ -2,6 +2,14 @@
 
 # The Gaussian rules integrate blocks of paths by payoff moments when the number type tells the order of its derivatives, and
 # node by node when it does not, as TaylorSeries: the same integral on the same paths (src/03_inner_integration/path_blocks.jl).
+# A payoff of the user on FinancialMonteCarlo's vanilla_payout: a Float64 or a dual when only the maturity is a dual number.
+struct VanillaPut{num1 <: Number, num2 <: Number} <: FinancialMonteCarlo.EuropeanPayoff{num1}
+    T::num1
+    K::num2
+    isCall::Bool
+end
+FinancialMonteCarlo.payout(S::Number, option::VanillaPut) = FinancialMonteCarlo.vanilla_payout(S, option.K, option)
+
 @testset "Blocks of paths against node by node" begin
     r, d, T = ZeroRate(0.02), 0.01, 1.0
     # more than two blocks of 512, the last one not full
@@ -49,6 +57,16 @@
         block, node = bs(hyper_one, method, option), bs(taylor_one, method, option)
         @test all(isapprox.(value_and_derivatives(block), value_and_derivatives(node); rtol = 1e-9))
         @test bs(1.0, method, option) ≈ block.value rtol = 1e-13
+    end
+
+    # Wrong prices with AVX-512 on Julia 1.12 and 1.13 (#136): ivdep on a loop over a payoff that is not inferred.
+    @testset "payoff of the user, dual maturity" begin
+        price(x) = bs(1.0, Vibrato(standard, VibratoMonteCarloAnalytic(40)), VanillaPut(x, 105.0, false))
+        theta = ForwardDiff.derivative(price, T)
+        for (x, derivative) in ((dual(T, 1.0), DualNumbers.epsilon), (hyper(T, 1.0, 0.0, 0.0), y -> y.epsilon1))
+            @test price(x).value ≈ price(T) rtol = 1e-12
+            @test derivative(price(x)) ≈ theta rtol = 1e-10
+        end
     end
 
     # Internals on purpose: a price does not tell a dropped node from one of weight zero, only its time does (#77).

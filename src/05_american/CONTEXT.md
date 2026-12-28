@@ -16,7 +16,8 @@
 - Regressions on values only (`innermost_value`s); derivatives only through the vibrato of the cash flows.
 - The policy (`exercise_regions`, `exercise_dates`) is a constant for every back-end (`src/constants.jl`, #128): values in, no AD number out.
 - Never smooth the exercise decisions.
-- Sums over segments with callable structs (`PayoffAt`, `UnitPayoff`), on which `payout_s` dispatches.
+- Sums over segments with callable structs (`PayoffAt`, `UnitPayoff`), on which `payout_number` (under `payout_s`) dispatches.
+- The frozen-decision pricer takes the payoffs of the option on values (`value_option`), so that a dual maturity leaves them inferred (#136).
 
 ## Outputs
 

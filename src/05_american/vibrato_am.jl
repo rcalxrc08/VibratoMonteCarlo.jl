@@ -17,12 +17,17 @@ function pricer(mcProcess::FinancialMonteCarlo.BaseProcess, und::FinancialMonteC
     T = am_opt.T
     dt = T / mcBaseData.Nstep
     S, laws = frozen_laws(mcProcess, und, rfCurve, mcBaseData, vb_mc, T)
-    args = LRMInterfaceArguments(init_lrm_vec(vb_mc, mcBaseData, S), am_opt)
+    args = LRMInterfaceArguments(init_lrm_vec(vb_mc, mcBaseData, S), value_option(am_opt))
     exercise_idx = exercise_dates(laws, S, args, exp(-innermost_value(r) * innermost_value(dt)), innermost_value(und.S0), mcBaseData, vb_mc)
     # Cash flows with derivatives, one smoothed payoff per path at its exercise date.
     cash = step_payoffs(laws, Val(false), S, axes(S, 1), exercise_idx, args, mcBaseData, vb_mc)
     return mean(@. cash * exp(-r * dt * $(on_device(mcBaseData, mcProcess, exercise_idx))))
 end
+
+# The option on values: the payoffs are taken at values only, and with a dual number in the maturity alone FinancialMonteCarlo's
+# payout is a Float64 or a dual, which keeps the loops over the paths scalar (#136). The binary payoff is inferred as it is.
+value_option(am_opt) = am_opt
+value_option(am_opt::AmericanOption) = AmericanOption(innermost_value(am_opt.T), innermost_value(am_opt.K), am_opt.isCall)
 
 # The exercise date of every path, from regressions of the cash flows discounted by df per step on S / scale. Values only, a
 # constant for differentiation (constants.jl): no back-end differentiates the regressions (#128). The random inner rules
@@ -216,14 +221,14 @@ end
 
 # Value at the previous date of a path that, at the exercise date (bridge mean m, standard deviation s), is exercised
 # in region (discounted payoff) and otherwise continues with value W.
-# The integrands of the bridge as callable structs: payout_s dispatches on them.
+# The integrands of the bridge as callable structs: payout_number dispatches on them.
 struct PayoffAt{O}
     option::O
 end
 (p::PayoffAt)(x) = payout_f(x, p.option)
 struct UnitPayoff end
 (::UnitPayoff)(x) = 1
-payout_s(s, ::UnitPayoff) = one(s)
+payout_number(s, ::UnitPayoff) = one(s)
 segments_integral(segments, m, s, h) = sum(segment -> lrm_segment(segment[1], segment[2], m, s, h), segments)
 
 function bridge_vibrato(W, m, s, region, am_opt, discount)

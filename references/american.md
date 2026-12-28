@@ -25,7 +25,7 @@ _Stage 05 reference._ (Layer 3 reference: stable facts, loaded only when a stage
 - Since the optimal boundary does not depend on `S0`, a policy fixed in price space gives the `S0` derivatives of every
   order (the regression error enters them only at second order).
 - The bridge sums its segments with `sum(f, segments)` over callable structs (`PayoffAt`, `UnitPayoff`), which carry the
-  payoff as a type: `payout_s` dispatches on them.
+  payoff as a type: `payout_number`, under `payout_s`, dispatches on them.
 
 ## Lévy and Heston: frozen decisions
 
