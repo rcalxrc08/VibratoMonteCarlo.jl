@@ -53,11 +53,14 @@ about 4 min on an MX150.
   seed, smiles against their options, seeds, validation, `CudaMode` refused.
 - `smiles.jl`: European and binary smiles through `Vibrato`, `VibratoSaltando` and `PureLRM`: every entry against the
   option priced alone on the same seed, a binary smile against `blsbin`.
-- `mooncake.jl`: reverse gradients of a BS binary (Gauss-Legendre and stratified samples) and of `VibratoSaltando` on VG (with `κ` and `T`) against ForwardDiff,
+- `constants.jl` (#128): the list of `src/constants.jl` and its exceptions against the marks of ChainRules and the rules of the Enzyme and
+  Mooncake extensions. Seconds.
+- `mooncake.jl`: reverse gradients of a BS binary (Gauss-Legendre and stratified samples), of `VibratoSaltando` on VG (with `κ` and `T`) and
+  of an American put on Heston with random inner samples against ForwardDiff,
   forward gradient of the FFT `Vibrato` on VG against hyper duals (ForwardDiff against them too). Compiling the rules
   takes minutes, so it has few paths and few cases.
 - `enzyme.jl` (#97): forward and reverse gradients against ForwardDiff on a BS binary, `VibratoSaltando` on VG (with `κ` and
-  `T`), the FFT `PureLRM` and the American put, and two Hessians. About 3 min, all of it compilation.
+  `T`), the FFT `PureLRM` and the American put (Black-Scholes, Heston, Kou), and two Hessians. About 3 min, all of it compilation.
 - `zygote.jl` (#97): `PureLRM` on every inner rule, a smile, the FFT density and a Hessian against ForwardDiff; the methods
   with paths throw our `ArgumentError`. About 1 min.
 - `hessians.jl` (#96): ReverseDiff and Mooncake (its `prepare_hessian_cache`) against `ForwardDiff.hessian`, and `v_mod` through

@@ -18,7 +18,16 @@ function ChainRulesCore.rrule(::typeof(derivative_order), x::AbstractFloat)
     return nothing, derivative_order_pullback
 end
 
-# the nodes and the draws, built from values
+# the constants (the list for every back-end: constants.jl, #128): the checks of the constructors, the nodes and the draws,
+# built from values
+@non_differentiable check_argument(::Any, ::Any)
+@non_differentiable check_domain(::Any, ::Any, ::Any)
+@non_differentiable check_positive(::Any, ::Any)
+@non_differentiable check_grid(::Any, ::Any)
+@non_differentiable check_strata(::Any, ::Any, ::Any)
+@non_differentiable check_mode(::Any)
+@non_differentiable check_inner(::Any, ::Any)
+@non_differentiable check_fft_rule(::Any, ::Any)
 @non_differentiable init_lrm_vec(::Any, ::Any, ::Any)
 @non_differentiable inner_samples!(::Any, ::Any)
 @non_differentiable stratified_samples!(::Any, ::Any)
@@ -28,7 +37,13 @@ end
 @non_differentiable node_payoffs(::Any, ::Any, ::Any)
 @non_differentiable trapezoid_weights(::Any)
 @non_differentiable singular_points(::Any)
-@non_differentiable grid_moments(::Any, ::Any, ::Any)
+@non_differentiable analytic_grid(::Any, ::Any)
+@non_differentiable eps_value(::Any)
+@non_differentiable rng_type(::Any)
+@non_differentiable shift_powers(::Any)
+@non_differentiable payout_s(::Any, ::Any)
+@non_differentiable payout_f(::Any, ::Any)
+@non_differentiable grid_moments(::Any)
 @non_differentiable set_seed!(::Any)
 
 # the methods that simulate paths: an error at their first line instead of the one of whatever Zygote meets first

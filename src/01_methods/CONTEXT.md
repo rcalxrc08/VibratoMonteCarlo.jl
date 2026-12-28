@@ -18,7 +18,7 @@ an inner integration of the last step.
 
 - A new inner integration is a subtype of `AbstractVibrato` with `init_lrm_vec` here and an `lrm_interface_vec!` (plus
   `device_samples`/`device_option_paths`) in stage 03; it builds its nodes in `rng_type(paths)`.
-- A misconfigured method throws `ArgumentError` in its constructor; batched modes are refused there.
+- A misconfigured method throws `ArgumentError` in its constructor, from a named check listed in `src/constants.jl` (#128); batched modes are refused there.
 - A new method type subtypes `AbstractVibratoMethod` and gets `with_mode`; its `pricer` methods go to stage 04 or 05.
 
 ## Outputs

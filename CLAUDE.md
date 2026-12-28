@@ -23,7 +23,7 @@ Startup: read `state/STATUS.md`, then route the task through `CONTEXT.md`. Runti
 for this project (`kaimon.toml` pins the Julia); each contract's Verify table lists the checks to run after a change.
 
 Map: `src/VibratoMonteCarlo.jl` includes the stages in order, `01_methods` → `02_simulation` → `03_inner_integration` →
-`04_european` → `05_american`; `ext/` holds one extension per AD backend; `test/` the suite (`test/cuda/` the opt-in GPU
+`04_european` → `05_american`, then `constants.jl`, the list of the constants for differentiation; `ext/` holds one extension per AD backend; `test/` the suite (`test/cuda/` the opt-in GPU
 tests); `docs/` the Documenter site; `benchmark/` the benchmark suite, compared on every pull request, and two studies; `examples/` the README examples, copied into
 `README.md` by `etc/readme.jl`; `etc/` also the logo. Untracked files are experiments, not package code (`references/workflows.md`).
 
