@@ -7,6 +7,7 @@ _How to run things and where they run._ (Layer 3 reference: stable facts, loaded
 ```bash
 julia --project -e 'import Pkg; Pkg.instantiate()'
 julia --project -e 'import Pkg; Pkg.test()'                     # runs test/runtests.jl (~12 min on Julia 1.11)
+julia --project -e 'import Pkg; Pkg.test(test_args = ["levy", "plans"])'   # test/levy.jl and test/plans.jl only
 VIBRATO_TEST_ACCURACY=true julia --project -e 'import Pkg; Pkg.test()'   # also runs test/check/accuracy.jl
 gh workflow run Benchmark.yml --ref <branch> -f base=v0.10.2     # the suite against any version (benchmark/CONTEXT.md)
 julia --project=benchmark -e 'import Pkg; Pkg.instantiate()'; julia --project=benchmark benchmark/stratified.jl   # the studies

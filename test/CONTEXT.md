@@ -4,7 +4,7 @@
 
 | Load | Why |
 |:--|:--|
-| `runtests.jl` | the explicit list of included files |
+| `runtests.jl` | the explicit list of the files, all included, or those of `test_args` |
 | `utils.jl` | backends loaded, model constructors, `test_value_and_derivatives` |
 | `context.jl` | the context layers follow the code: run it after moving, adding or renaming a file (seconds) |
 | `references/testing.md` | what each file covers, seeds and tolerances, durations |
@@ -21,5 +21,5 @@ project).
 
 ## Outputs
 
-`julia --project -e 'import Pkg; Pkg.test()'`: about 12 minutes on Julia 1.11; `cuda/runtests.jl` about 4 minutes on an
+`julia --project -e 'import Pkg; Pkg.test()'`: about 12 minutes on Julia 1.11 (`Pkg.test(test_args = ["levy", "plans"])` runs `levy.jl` and `plans.jl` only); `cuda/runtests.jl` about 4 minutes on an
 MX150.
