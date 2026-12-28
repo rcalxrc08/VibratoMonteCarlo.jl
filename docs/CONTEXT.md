@@ -5,7 +5,7 @@
 | Load | Why |
 |:--|:--|
 | `make.jl`, `figures.jl`, `formulas.jl` | build, figures computed at build time, formulas generated with Symbolics |
-| `src/*.md` | the pages (Theory, Guides, Reference) |
+| `src/*.md` | the pages (Guides, Theory, Reference) |
 | `references/docs_design.md` | the design shared with the other packages, pages, formulas, figures |
 
 ## Process
