@@ -259,7 +259,7 @@ function finish_block!(values, sums, mu, sigma, count::Val)
     @inbounds for j in eachindex(mu)
         c = score_coefficients(mu[j], path_terms(shared, sigma, j), count)
         for (k, sum) in enumerate(sums)
-            values[j, k] = moment_sum(c, sum.moments, j) + sum.baseline[j] * sum.mass[j]
+            values[j, k] = muladd(sum.baseline[j], sum.mass[j], moment_sum(c, sum.moments, j))
         end
     end
 end
