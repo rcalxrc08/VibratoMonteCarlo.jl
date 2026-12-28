@@ -23,7 +23,7 @@ FinancialMonteCarlo.payout(S::Number, option::VanillaPut) = FinancialMonteCarlo.
     # a price or the vector of a smile (a Taylor1 is iterable itself)
     prices(x::AbstractVector) = x
     prices(x) = [x]
-    hyper_one, taylor_one = hyper(1.0, 1.0, 1.0, 0.0), taylor_expand(identity, 1.0; order = 2)
+    hyper_one, taylor_one = Hyper(1.0, 1.0, 1.0, 0.0), taylor_expand(identity, 1.0; order = 2)
 
     rules = (("Standard", VibratoMonteCarloStandard(12)), ("Analytic", VibratoMonteCarloAnalytic(40, -7.0, 7.0)), ("Gauss-Hermite", VibratoMonteCarlo.VibratoMonteCarloGaussHermite(40)), ("Gauss-Legendre", VibratoMonteCarloGaussLegendre()), ("Stratified", VibratoMonteCarlo.VibratoMonteCarloStratified(12)))
     @testset "$name, $(nameof(typeof(mc.sampling)))" for (name, rule) in rules, mc in (name == "Standard" ? (standard, antithetic, sobol) : (standard,))
@@ -63,7 +63,7 @@ FinancialMonteCarlo.payout(S::Number, option::VanillaPut) = FinancialMonteCarlo.
     @testset "payoff of the user, dual maturity" begin
         price(x) = bs(1.0, Vibrato(standard, VibratoMonteCarloAnalytic(40)), VanillaPut(x, 105.0, false))
         theta = ForwardDiff.derivative(price, T)
-        for (x, derivative) in ((dual(T, 1.0), DualNumbers.epsilon), (hyper(T, 1.0, 0.0, 0.0), y -> y.epsilon1))
+        for (x, derivative) in ((dual(T, 1.0), DualNumbers.epsilon), (Hyper(T, 1.0, 0.0, 0.0), y -> y.epsilon1))
             @test price(x).value ≈ price(T) rtol = 1e-12
             @test derivative(price(x)) ≈ theta rtol = 1e-10
         end

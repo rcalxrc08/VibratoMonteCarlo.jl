@@ -4,7 +4,7 @@
 using CUDA, VibratoMonteCarlo, FinancialMonteCarlo, FinancialFFT, HyperDualNumbers
 const VMC = VibratoMonteCarlo
 CUDA.allowscalar(false)
-h(x) = hyper(x, 1.0, 1.0, 0.0)
+h(x) = Hyper(x, 1.0, 1.0, 0.0)
 rf = ZeroRate(0.02);
 und = Underlying(h(100.0), 0.0)
 eu = EuropeanOption(1.0, 100.0)

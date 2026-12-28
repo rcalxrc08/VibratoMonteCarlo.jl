@@ -4,7 +4,7 @@
 # integration limit of VibratoSaltando (vibrato), on the same paths.
 @testset "conditional saltando" begin
     rfCurve = ZeroRate(0.02)
-    S0 = hyper(100.0, 1.0, 1.0, 0.0)
+    S0 = Hyper(100.0, 1.0, 1.0, 0.0)
     mc = MonteCarloConfiguration(10_000, 50)
     vb_mc = VibratoMonteCarlo.VibratoMonteCarloGaussHermite(200)
 
@@ -45,7 +45,7 @@
     # The same G_T for both, also when κ or T carry derivatives. Differences observed ≤ 3.7e-14.
     @testset "Gauss-Legendre on Lévy models" begin
         gl = VibratoMonteCarloGaussLegendre(48)
-        hyper_of(x) = hyper(x, 1.0, 1.0, 0.0)
+        hyper_of(x) = Hyper(x, 1.0, 1.0, 0.0)
         var_gamma(S0, κ) = (VarianceGammaProcess(0.2, -0.15, κ), Underlying(S0, 0.0))
         nig(S0, κ) = (NormalInverseGaussianProcess(0.2, -0.1, κ), Underlying(S0, 0.0))
         for model in (var_gamma, nig), Option in (EuropeanOption, BinaryEuropeanOption)
@@ -57,7 +57,7 @@
     end
 
     @testset "warns when differentiating over λ" begin
-        model = KouProcess(0.2, hyper(5.0, 1.0, 1.0, 0.0), 0.3, 30.0, 20.0)
+        model = KouProcess(0.2, Hyper(5.0, 1.0, 1.0, 0.0), 0.3, 30.0, 20.0)
         @test_logs (:warn, r"λ") pricer(model, Underlying(100.0, 0.01), rfCurve, VibratoMonteCarlo.ConditionalSaltando(MonteCarloConfiguration(100, 10)), EuropeanOption(1.0, 105.0))
     end
 end

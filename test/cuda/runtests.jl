@@ -8,7 +8,7 @@ CUDA.allowscalar(false)
 
 value_and_derivatives(x::Hyper) = [x.value, x.epsilon1, x.epsilon12]
 parts(x) = x isa Hyper ? value_and_derivatives(x) : [x]
-hyper_of(x) = hyper(x, 1.0, 1.0, 0.0)
+hyper_of(x) = Hyper(x, 1.0, 1.0, 0.0)
 rf = ZeroRate(0.02)
 eu = EuropeanOption(1.0, 100.0)
 bin = BinaryEuropeanOption(1.0, 100.0)
@@ -27,8 +27,8 @@ cpu(method = FinancialMonteCarlo.StandardMC(); n = 100_000, steps = 10) = MonteC
 @testset "CUDA" begin
     # The matrix of paths × nodes on the device against the per path integration on the host: ≤ 3.9e-11 observed.
     @testset "inner integration, device against host" begin
-        mu = hyper.(log(100.0) .+ 0.2 .* randn(2_000), 1.0, 1.0, 0.0)
-        sigma = hyper(0.06, 0.0, 0.0, 0.0)
+        mu = Hyper.(log(100.0) .+ 0.2 .* randn(2_000), 1.0, 1.0, 0.0)
+        sigma = Hyper(0.06, 0.0, 0.0, 0.0)
         for vb_mc in (gl, VibratoMonteCarloAnalytic(), VMC.VibratoMonteCarloGaussHermite(64)), opt in (eu, bin, smile)
             args = VMC.LRMInterfaceArguments(VMC.init_lrm_vec(vb_mc, cpu(), mu), opt)
             host = VMC.lrm_paths(mu, sigma, args, cpu(), vb_mc)
@@ -42,8 +42,8 @@ cpu(method = FinancialMonteCarlo.StandardMC(); n = 100_000, steps = 10) = MonteC
     # (its node terms once, #87) against its strikes priced one at a time on the same draws (seeded alike): equal with
     # StandardMC, 7e-12 on entries up to 2.5e3 with AntitheticMC (the pairs summed in another order).
     @testset "inner integration, Standard smile against its strikes" begin
-        mu = CuArray(hyper.(log(100.0) .+ 0.2 .* randn(2_000), 1.0, 1.0, 0.0))
-        sigma = hyper(0.06, 0.0, 0.0, 0.0)
+        mu = CuArray(Hyper.(log(100.0) .+ 0.2 .* randn(2_000), 1.0, 1.0, 0.0))
+        sigma = Hyper(0.06, 0.0, 0.0, 0.0)
         vb_mc = VibratoMonteCarloStandard(64)
         for sampling in (FinancialMonteCarlo.StandardMC(), FinancialMonteCarlo.AntitheticMC())
             mc = gpu(sampling)
@@ -180,7 +180,7 @@ cpu(method = FinancialMonteCarlo.StandardMC(); n = 100_000, steps = 10) = MonteC
         hess = ForwardDiff.hessian(x -> pricer(bs(x[1], x[2])..., rf, Vibrato(gpu(), gl), eu), [100.0, 0.2])
         @test hess[1, 1] ≈ pricer(bs(hyper_of(100.0))..., rf, Vibrato(gpu(), gl), eu).epsilon12 rtol = 1e-10
         @test hess[2, 2] ≈ pricer(bs(100.0, hyper_of(0.2))..., rf, Vibrato(gpu(), gl), eu).epsilon12 rtol = 1e-10
-        @test hess[1, 2] ≈ pricer(bs(hyper(100.0, 1.0, 0.0, 0.0), hyper(0.2, 0.0, 1.0, 0.0))..., rf, Vibrato(gpu(), gl), eu).epsilon12 rtol = 1e-10
+        @test hess[1, 2] ≈ pricer(bs(Hyper(100.0, 1.0, 0.0, 0.0), Hyper(0.2, 0.0, 1.0, 0.0))..., rf, Vibrato(gpu(), gl), eu).epsilon12 rtol = 1e-10
     end
 
     # The FFT density of the last step (Vibrato and PureLRM on non-Ito processes) is computed and evaluated on the device.
@@ -197,7 +197,7 @@ cpu(method = FinancialMonteCarlo.StandardMC(); n = 100_000, steps = 10) = MonteC
             # the integration of the same paths with the same law (the device one, also taken to the host), device against
             # host: values ≤ 1.2e-13, gammas ≤ 1.1e-12 apart (absolute)
             same_law = VMC.FFTStepLaw(FinancialFFT.adapt(Array, device_law.density), device_law.mean, device_law.std)
-            S = hyper.(100.0 .* exp.(0.2 .* randn(3_000)), 1.0, 1.0, 0.0)
+            S = Hyper.(100.0 .* exp.(0.2 .* randn(3_000)), 1.0, 1.0, 0.0)
             for opt in (eu, bin, smile)
                 host = VMC.aug_paths(same_law, opt, an, S, cpu())
                 host = host isa AbstractVector{<:AbstractVector} ? permutedims(reduce(hcat, host)) : host
@@ -217,7 +217,7 @@ cpu(method = FinancialMonteCarlo.StandardMC(); n = 100_000, steps = 10) = MonteC
         hess = ForwardDiff.hessian(fft_vibrato, [100.0, 0.2])
         @test hess[1, 1] ≈ fft_vibrato([hyper_of(100.0), 0.2]).epsilon12 rtol = 1e-9
         @test hess[2, 2] ≈ fft_vibrato([100.0, hyper_of(0.2)]).epsilon12 rtol = 1e-9
-        @test hess[1, 2] ≈ fft_vibrato([hyper(100.0, 1.0, 0.0, 0.0), hyper(0.2, 0.0, 1.0, 0.0)]).epsilon12 rtol = 1e-9
+        @test hess[1, 2] ≈ fft_vibrato([Hyper(100.0, 1.0, 0.0, 0.0), Hyper(0.2, 0.0, 1.0, 0.0)]).epsilon12 rtol = 1e-9
         # CURAND paths, so against Lewis: worst relative errors over 6 seeds (value, delta, gamma)
         # 1.7e-2, 1.2e-2, 4.0e-3 on Kou, 1.3e-2, 9.0e-3, 2.5e-3 on NIG (50k paths, 4 steps)
         for model in (kou(hyper_of(100.0)), nig(hyper_of(100.0)))
@@ -231,9 +231,9 @@ cpu(method = FinancialMonteCarlo.StandardMC(); n = 100_000, steps = 10) = MonteC
     @testset "American options on the device" begin
         put = AmericanOption(1.0, 100.0, false)
         # the Black-Scholes bridge at one exercise date: an unbounded region and a bounded one, paths on both sides
-        m = hyper.(log(100.0) .+ 0.2 .* randn(2_000), 1.0, 1.0, 0.0)
-        W = hyper.(5.0 .+ rand(2_000), 0.3, 0.3, 0.01)
-        s = hyper(0.03, 0.01, 0.01, 0.0)
+        m = Hyper.(log(100.0) .+ 0.2 .* randn(2_000), 1.0, 1.0, 0.0)
+        W = Hyper.(5.0 .+ rand(2_000), 0.3, 0.3, 0.01)
+        s = Hyper(0.03, 0.01, 0.01, 0.0)
         for region in ([(-Inf, log(95.0))], [(-Inf, log(90.0)), (log(98.0), log(99.0))], Tuple{Float64, Float64}[])
             host = VMC.bridge_step(W, m, s, region, put, 0.99, cpu())
             device = Array(VMC.bridge_step(CuArray(W), CuArray(m), s, region, put, 0.99, gpu()))
@@ -241,7 +241,7 @@ cpu(method = FinancialMonteCarlo.StandardMC(); n = 100_000, steps = 10) = MonteC
             @test all(all(isapprox.(value_and_derivatives(x), value_and_derivatives(y); rtol = 1e-12, atol = 1e-9)) for (x, y) in zip(device, host))
         end
         # the frozen smoothed payoffs of a set of paths, each at its own column
-        S = hyper.(100.0 .* exp.(0.2 .* randn(2_000, 5)), 1.0, 1.0, 0.0)
+        S = Hyper.(100.0 .* exp.(0.2 .* randn(2_000, 5)), 1.0, 1.0, 0.0)
         paths = collect(1:3:2_000)
         cols = rand(1:5, length(paths))
         args = VMC.LRMInterfaceArguments(VMC.init_lrm_vec(VibratoMonteCarloAnalytic(), cpu(), S), put)
@@ -249,8 +249,8 @@ cpu(method = FinancialMonteCarlo.StandardMC(); n = 100_000, steps = 10) = MonteC
         device_laws = VMC.FrozenFFT(VMC.fft_step_law(f), VMC.value_law(f))
         host_f = FinancialFFT.adapt(Array, f)
         host_laws = VMC.FrozenFFT(VMC.fft_step_law(host_f), VMC.value_law(host_f))
-        V = hyper.(0.04 .+ 0.01 .* rand(2_000, 5), 0.0, 0.0, 0.0)
-        heston_laws(V) = VMC.FrozenHeston(hyper(0.02, 0.0, 0.0, 0.0), V, VMC.innermost_value.(V), 0.1)
+        V = Hyper.(0.04 .+ 0.01 .* rand(2_000, 5), 0.0, 0.0, 0.0)
+        heston_laws(V) = VMC.FrozenHeston(Hyper(0.02, 0.0, 0.0, 0.0), V, VMC.innermost_value.(V), 0.1)
         for (host_laws, device_laws, vb_mc) in ((host_laws, device_laws, VibratoMonteCarloAnalytic()), (heston_laws(V), heston_laws(CuArray(V)), gl)), values in (Val(true), Val(false))
             args = VMC.LRMInterfaceArguments(VMC.init_lrm_vec(vb_mc, cpu(), S), put)
             host_S = values isa Val{true} ? VMC.innermost_value.(S) : S

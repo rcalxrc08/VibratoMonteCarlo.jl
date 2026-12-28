@@ -34,7 +34,7 @@ using Mooncake
 
     @testset "forward, FFT density" begin
         f(x) = pricer(variance_gamma(x[2], x[1], x[4])..., ZeroRate(x[3]), Vibrato(MonteCarloConfiguration(200, 2), VibratoMonteCarloAnalytic()), EuropeanOption(1.0, 105.0))
-        reference = [HyperDualNumbers.eps1(f(hyper.(x0, Float64.(eachindex(x0) .== i), Float64.(eachindex(x0) .== i), 0.0))) for i in eachindex(x0)]
+        reference = [HyperDualNumbers.epsilon1(f(Hyper.(x0, Float64.(eachindex(x0) .== i), Float64.(eachindex(x0) .== i), 0.0))) for i in eachindex(x0)]
         @test gradient(f, Mooncake.prepare_derivative_cache(f, x0; config = forward_config)) ≈ reference rtol = 1e-12
         @test ForwardDiff.gradient(f, x0) ≈ reference rtol = 1e-12 # FinancialFFT < 0.2 conjugated the partials of fft!
     end

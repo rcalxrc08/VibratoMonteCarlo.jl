@@ -5,6 +5,8 @@ an agent reads first._ Updated: 2026-12-28
 
 ## Current focus
 
+HyperDualNumbers 5 (2026-12-28), next to 4.2: it removes `hyper`, `eps1` and the other old names; the code has `Hyper`, `epsilon1`, `epsilon2` and `epsilon12`, which are in both.
+
 0.10.4 (2026-12-28, LocalRegistry): #136 (PR #137, D-019): wrong prices with a `Dual` or `Hyper` maturity on processors with AVX-512, American options on Heston
 and payoffs of the user on `vanilla_payout`: `@simd ivdep` over a payoff that is not inferred. Fixed; the Julia report is in a comment on the issue.
 

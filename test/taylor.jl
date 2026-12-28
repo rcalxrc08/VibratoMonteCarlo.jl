@@ -3,7 +3,7 @@
 @testset "TaylorSeries, Gauss-Hermite integration" begin
     S0_v = 100.0
     S0 = taylor_expand(identity, S0_v, order = 5)
-    S0_h = hyper(S0_v, 1.0, 1.0, 0.0)
+    S0_h = Hyper(S0_v, 1.0, 1.0, 0.0)
     K = 105.0
     r = 0.02
     T = 1.0
@@ -79,7 +79,7 @@
         cases = (("vibrato", x -> pricer(kou(x[2], x[1], d)..., rfCurve, Vibrato(MonteCarloConfiguration(200, 2), analytic), eu_opt)), ("PureLRM", x -> pricer(kou(x[2], x[1], d)..., rfCurve, PureLRM(MonteCarloConfiguration(200, 2), analytic), eu_opt)))
         @testset "$name" for (name, price) in cases
             # Hyper duals along the directions i and j give the entry (i, j) of the Hessian.
-            direction(i, j) = [hyper(x0[k], Float64(k == i), Float64(k == j), 0.0) for k in eachindex(x0)]
+            direction(i, j) = [Hyper(x0[k], Float64(k == i), Float64(k == j), 0.0) for k in eachindex(x0)]
             grad = [price(direction(i, i)).epsilon1 for i in eachindex(x0)]
             hess = [price(direction(i, j)).epsilon12 for i in eachindex(x0), j in eachindex(x0)]
             res = price(taylor_expand(x -> x, x0; order = 2))

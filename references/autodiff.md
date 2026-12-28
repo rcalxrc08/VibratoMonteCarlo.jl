@@ -17,7 +17,7 @@ _Read before touching `innermost_value`, `v_mod`, an extension, or the element t
   3. Register the package in `[weakdeps]`, `[extensions]` and `[compat]`.
   4. Add it to `test/Project.toml`.
 - `v_mod(x) = exp(x - innermost_value(x))` has a closed form where the type allows it, with the same bits as the `exp`: DualNumbers
-  `dual(1, ε)`, hyper duals `hyper(1, ε₁, ε₂, ε₁₂ + ε₁ε₂)`, ForwardDiff `Dual(1, partials)` and, nested, the inner closed
+  `dual(1, ε)`, hyper duals `Hyper(1, ε₁, ε₂, ε₁₂ + ε₁ε₂)`, ForwardDiff `Dual(1, partials)` and, nested, the inner closed
   form `w` with outer partials `w * partials` (ForwardDiff's own `exp` rule). Measured 2026-12-01: ForwardDiff gradients
   0.78-0.97 of the time. TaylorSeries keeps the generic `exp` (no closed form beyond its own recurrence).
 - Extensions cannot define new types in the parent module, nor replace a method the parent already defines (so an

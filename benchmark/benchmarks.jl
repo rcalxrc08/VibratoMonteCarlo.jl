@@ -15,7 +15,7 @@ function add_case!(name, price)
     SUITE[name]["Float64"] = @benchmarkable $price(100.0, 0.2, 0.02, Float64)
     SUITE[name]["Float32"] = @benchmarkable $price(100.0f0, 0.2f0, 0.02f0, Float32)
     SUITE[name]["ForwardDiff gradient"] = @benchmarkable ForwardDiff.gradient(v -> sum($price(v[1], v[2], v[3], Float64)), $x)
-    SUITE[name]["second derivative, HyperDualNumbers"] = @benchmarkable $price(hyper(100.0, 1.0, 1.0, 0.0), 0.2, 0.02, Float64)
+    SUITE[name]["second derivative, HyperDualNumbers"] = @benchmarkable $price(Hyper(100.0, 1.0, 1.0, 0.0), 0.2, 0.02, Float64)
     return nothing
 end
 priced(model, method, payoff) = (S0, σ, r, F) -> pricer(model(σ, F), Underlying(S0, F(0.01)), ZeroRate(r), method, payoff(F))

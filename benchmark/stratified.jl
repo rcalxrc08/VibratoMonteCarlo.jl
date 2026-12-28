@@ -12,7 +12,7 @@ const Stratified = VMC.VibratoMonteCarloStratified
 const model_name = Symbol(get(ARGS, 1, "bs"))
 const input = Symbol(get(ARGS, 2, "S0"))
 const T, r, d = 1.0, 0.02, 0.01
-const S0, σ = input == :S0 ? (hyper(100.0, 1.0, 1.0, 0.0), 0.2) : (100.0, hyper(0.2, 1.0, 1.0, 0.0))
+const S0, σ = input == :S0 ? (Hyper(100.0, 1.0, 1.0, 0.0), 0.2) : (100.0, Hyper(0.2, 1.0, 1.0, 0.0))
 const model = (bs = BlackScholesProcess(σ), heston = HestonProcess(σ, 0.2, 0.0, 0.2, 0.2, 0.2), merton = MertonProcess(σ, 1.0, 0.03, 0.02), kou = KouProcess(σ, 1.0, 0.3, 30.0, 20.0), vg = VarianceGammaProcess(σ, -0.1, 0.1), nig = NormalInverseGaussianProcess(σ, -0.1, 0.1))[model_name]
 const Nstep = model_name == :heston ? 50 : 10
 const Method = model_name in (:bs, :heston) ? Vibrato : VibratoSaltando

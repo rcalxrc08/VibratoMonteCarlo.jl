@@ -27,7 +27,7 @@ end
 const r, d, T, K, σ = 0.02, 0.0, 1.0, 100.0, 0.2
 const zero_rate = ZeroRate(r)
 value_delta_gamma(x::Hyper) = (x.value, x.epsilon1, x.epsilon12)
-hyper_of(x) = hyper(x, 1.0, 1.0, 0.0)
+hyper_of(x) = Hyper(x, 1.0, 1.0, 0.0)
 
 # Delta and gamma of a binary call, the payoff with a jump at the strike: plain Monte Carlo has zero pathwise derivative,
 # Vibrato gets them from hyper dual numbers, on 10^4 paths, against the formula of Black and Scholes.

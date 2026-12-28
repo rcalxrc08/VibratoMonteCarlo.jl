@@ -58,7 +58,7 @@ using Statistics
             @test_throws "PureLRM" estimate(bs..., zero_rate, PureLRM(config(standard), gl), call)
             @test_throws "AmericanOption" estimate(bs..., zero_rate, Vibrato(config(standard), gl), AmericanOption(1.0, 100.0))
             @test_throws "derivatives" estimate(BlackScholesProcess(ForwardDiff.Dual(0.2, 1.0)), bs[2], zero_rate, Vibrato(config(standard), gl), call)
-            @test_throws "derivatives" estimate(BlackScholesProcess(hyper(0.2, 1.0, 1.0, 0.0)), bs[2], zero_rate, Vibrato(config(standard), gl), smile)
+            @test_throws "derivatives" estimate(BlackScholesProcess(Hyper(0.2, 1.0, 1.0, 0.0)), bs[2], zero_rate, Vibrato(config(standard), gl), smile)
         end
     end
 end
