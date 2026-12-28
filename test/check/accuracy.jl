@@ -20,8 +20,8 @@ using Statistics
     # PureLRM with the analytic density gives the same number on every seed: a fixed tolerance.
     cases = [(name = "PureLRM, European, S0", inputs = bump_S0, x0 = S0, opt = EuropeanOption(T, K), abs_derivatives = false), (name = "PureLRM, Binary, S0", inputs = bump_S0, x0 = S0, opt = BinaryEuropeanOption(T, K), abs_derivatives = true), (name = "PureLRM, European, r", inputs = bump_r, x0 = r, opt = EuropeanOption(T, K), abs_derivatives = false), (name = "PureLRM, Binary, r", inputs = bump_r, x0 = r, opt = BinaryEuropeanOption(T, K), abs_derivatives = false)]
     @testset "$(c.name)" for c in cases
-        ref = pricer(c.inputs(hyper(c.x0, 1.0, 1.0, 0.0))..., lewis, c.opt)
-        @testset "$(nameof(typeof(x)))" for x in (taylor_expand(identity, c.x0, order = 5), hyper(c.x0, 1.0, 1.0, 0.0))
+        ref = pricer(c.inputs(Hyper(c.x0, 1.0, 1.0, 0.0))..., lewis, c.opt)
+        @testset "$(nameof(typeof(x)))" for x in (taylor_expand(identity, c.x0, order = 5), Hyper(c.x0, 1.0, 1.0, 0.0))
             res = lrm(c.inputs(x)..., mc_lrm, c.opt)
             test_value_and_derivatives(res, ref; rtol = 1e-3, abs_derivatives = c.abs_derivatives)
         end
@@ -33,10 +33,10 @@ using Statistics
     # below twice the measured one, so that a loss of variance reduction also fails. Taylor1 follows the same paths.
     @testset "vibrato saltando, European, S0" begin
         opt = EuropeanOption(T, K)
-        ref = collect(value_and_derivatives(pricer(bump_S0(hyper(S0, 1.0, 1.0, 0.0))..., lewis, opt)))
+        ref = collect(value_and_derivatives(pricer(bump_S0(Hyper(S0, 1.0, 1.0, 0.0))..., lewis, opt)))
         mc(seed) = MonteCarloConfiguration(80_000, 100; sampling = FinancialMonteCarlo.AntitheticMC(), seed = seed)
         seeds = 0:15
-        estimates = reduce(hcat, [collect(value_and_derivatives(saltando(bump_S0(hyper(S0, 1.0, 1.0, 0.0))..., mc(seed), opt))) for seed in seeds])
+        estimates = reduce(hcat, [collect(value_and_derivatives(saltando(bump_S0(Hyper(S0, 1.0, 1.0, 0.0))..., mc(seed), opt))) for seed in seeds])
         max_spread = [1.2e-2, 6e-3, 3.6e-2]
         @testset "$quantity" for (i, quantity) in enumerate(("value", "delta", "gamma"))
             spread = std(estimates[i, :])

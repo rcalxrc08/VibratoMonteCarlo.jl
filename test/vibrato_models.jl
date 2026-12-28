@@ -2,7 +2,7 @@
 
 @testset "vibrato on single name models" begin
     S0_v = 100.0
-    S0 = hyper(S0_v, 1.0, 1.0, 0.0)
+    S0 = Hyper(S0_v, 1.0, 1.0, 0.0)
     K = 80.0
     r = 0.01
     T = 1.0
@@ -73,7 +73,7 @@ end
 @testset "PureLRM on Heston through the FFT density" begin
     rfCurve = ZeroRate(0.01)
     lewis = LewisMethod(400.0, 200000)
-    S0 = hyper(100.0, 1.0, 1.0, 0.0)
+    S0 = Hyper(100.0, 1.0, 1.0, 0.0)
     mc = MonteCarloConfiguration(10, 2)
     for K in (80.0, 100.0, 120.0)
         opt = EuropeanOption(1.0, K)

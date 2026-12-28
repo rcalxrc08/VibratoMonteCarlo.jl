@@ -36,7 +36,7 @@ using Statistics, ReverseDiff
 
     # All outer paths shared the same inner samples, so their error did not average out (delta -15%, gamma -127% here).
     @testset "vibrato saltando on VG with MC inner integration" begin
-        model = variance_gamma(0.2, hyper(100.0, 1.0, 1.0, 0.0), 0.01)
+        model = variance_gamma(0.2, Hyper(100.0, 1.0, 1.0, 0.0), 0.01)
         opt = EuropeanOption(1.0, 80.0)
         ref = pricer(model..., ZeroRate(0.01), LewisMethod(400.0, 200000), opt)
         res = pricer(model..., ZeroRate(0.01), VibratoSaltando(MonteCarloConfiguration(40_000, 10), VibratoMonteCarloStandard(200)), opt)
@@ -45,7 +45,7 @@ using Statistics, ReverseDiff
 
     # The default Analytic grid stopped at ±5 standard deviations and missed part of the score terms in the upper tail (volga -45% here).
     @testset "vibrato saltando VG volga with default Analytic grid" begin
-        model = VarianceGammaProcess(hyper(0.2, 1.0, 1.0, 0.0), 0.1, 0.01)
+        model = VarianceGammaProcess(Hyper(0.2, 1.0, 1.0, 0.0), 0.1, 0.01)
         ref = pricer(model, Underlying(100.0, 0.01), ZeroRate(0.01), LewisMethod(400.0, 200000), eu_opt)
         res = pricer(model, Underlying(100.0, 0.01), ZeroRate(0.01), VibratoSaltando(MonteCarloConfiguration(100_000, 10; sampling = FinancialMonteCarlo.AntitheticMC()), VibratoMonteCarloAnalytic()), eu_opt)
         test_value_and_derivatives(res, ref; rtol = 3e-2)
@@ -79,7 +79,7 @@ using Statistics, ReverseDiff
         spread(f, mc) = std([f(mc(seed)) for seed = 1:6])
         for method in (mc -> VibratoSaltando(mc, VibratoMonteCarloGaussLegendre()), VibratoMonteCarlo.ConditionalSaltando)
             vg_value(mc) = pricer(vg(100.0)..., rfCurve, method(mc), eu_opt)
-            nig_delta(mc) = pricer(nig(hyper(100.0, 1.0, 1.0, 0.0))..., rfCurve, method(mc), eu_opt).epsilon1
+            nig_delta(mc) = pricer(nig(Hyper(100.0, 1.0, 1.0, 0.0))..., rfCurve, method(mc), eu_opt).epsilon1
             @test spread(vg_value, anti) < spread(vg_value, plain) / 10
             @test spread(nig_delta, anti) < spread(nig_delta, plain) / 5
         end
@@ -99,7 +99,7 @@ using Statistics, ReverseDiff
         # Kou against Lewis with 64k Sobol points: relative errors 6.3e-4, 3.3e-4, 2.1e-3 on value, delta and gamma
         # (VibratoMonteCarlo's own scheme before #51: 4.6e-4, 8.2e-4, 1.3e-3; with 16k points the gamma of either scheme
         # is 2.2e-3 to 9.4e-3 depending on the point set); the tolerance is 3 times the largest.
-        S0 = hyper(100.0, 1.0, 1.0, 0.0)
+        S0 = Hyper(100.0, 1.0, 1.0, 0.0)
         res = pricer(kou_30(S0)..., rfCurve, VibratoSaltando(MonteCarloConfiguration(64_000, 10; sampling = FinancialMonteCarlo.SobolMC()), VibratoMonteCarloGaussLegendre()), eu_opt)
         ref = pricer(kou_30(S0)..., rfCurve, LewisMethod(400.0, 200000), eu_opt)
         test_value_and_derivatives(res, ref; rtol = 7e-3)

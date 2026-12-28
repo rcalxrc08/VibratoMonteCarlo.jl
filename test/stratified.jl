@@ -17,7 +17,7 @@ FinancialMonteCarlo.payout(S::Real, option::DigitalWindow) = float(option.K_low 
     r, d, σ, T, K = 0.02, 0.01, 0.2, 1.0, 105.0
     rfCurve = ZeroRate(r)
     bs(σ, S0) = (BlackScholesProcess(σ), Underlying(S0, d))
-    S0_h, σ_h = hyper(100.0, 1.0, 1.0, 0.0), hyper(σ, 1.0, 1.0, 0.0)
+    S0_h, σ_h = Hyper(100.0, 1.0, 1.0, 0.0), Hyper(σ, 1.0, 1.0, 0.0)
     plain = MonteCarloConfiguration(2000, 5)
 
     # value, first and second derivative of PureLRM (one inner integral) over the seeds
@@ -78,7 +78,7 @@ FinancialMonteCarlo.payout(S::Real, option::DigitalWindow) = float(option.K_low 
             @test price(x0) ≈ by_hyper[1] rtol = 1e-12
             @test ForwardDiff.gradient(price, x0)[1] ≈ by_hyper[2] rtol = 1e-10
             @test hessian[1, 1] ≈ by_hyper[3] rtol = 1e-9
-            @test hessian[1, 2] ≈ HyperDualNumbers.eps1eps2(price([hyper(100.0, 1.0, 0.0, 0.0), hyper(σ, 0.0, 1.0, 0.0)])) rtol = 1e-9
+            @test hessian[1, 2] ≈ HyperDualNumbers.epsilon12(price([Hyper(100.0, 1.0, 0.0, 0.0), Hyper(σ, 0.0, 1.0, 0.0)])) rtol = 1e-9
             @test ReverseDiff.gradient(price, x0) ≈ ForwardDiff.gradient(price, x0) rtol = 1e-10
             @test DualNumbers.epsilon(price([Dual(100.0, 1.0), σ])) ≈ by_hyper[2] rtol = 1e-10
             @test all(isapprox.(value_and_derivatives(price([taylor_expand(identity, 100.0, order = 3), σ])), by_hyper; rtol = 1e-9))
@@ -91,7 +91,7 @@ FinancialMonteCarlo.payout(S::Real, option::DigitalWindow) = float(option.K_low 
             price(opt) = pricer(bs(σ, S0)..., rfCurve, Vibrato(plain, Stratified(16)), opt)
             smile, alone = price(Smile(T, strikes, isCall)), price.(Option.(T, strikes, isCall))
             @test all(abs.(smile .- alone) .< 1e-11)
-            S0 isa Hyper && @test all(isapprox.(HyperDualNumbers.eps1eps2.(smile), HyperDualNumbers.eps1eps2.(alone); rtol = 1e-9))
+            S0 isa Hyper && @test all(isapprox.(HyperDualNumbers.epsilon12.(smile), HyperDualNumbers.epsilon12.(alone); rtol = 1e-9))
         end
     end
 

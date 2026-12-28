@@ -13,7 +13,7 @@ using ReverseDiff
     @testset "PureLRM against blsprice and blsbin" begin
         # Maximum error observed 1.3e-10 (volga of a call, T = 5): elsewhere ≈ 1e-14.
         for T in (0.01, 1.0, 5.0), K in (40.0, 105.0, 1000.0), isCall in (true, false)
-            for (S0, σ_) in ((hyper(100.0, 1.0, 1.0, 0.0), σ), (100.0, hyper(σ, 1.0, 1.0, 0.0)))
+            for (S0, σ_) in ((Hyper(100.0, 1.0, 1.0, 0.0), σ), (100.0, Hyper(σ, 1.0, 1.0, 0.0)))
                 res = value_and_derivatives(pricer(bs(σ_, S0)..., rfCurve, PureLRM(mc, gl), EuropeanOption(T, K, isCall)))
                 @test all(isapprox.(res, value_and_derivatives(blsprice(S0, K, r, T, σ_, d, isCall)); atol = 1e-9, rtol = 1e-9))
                 res = value_and_derivatives(pricer(bs(σ_, S0)..., rfCurve, PureLRM(mc, gl), BinaryEuropeanOption(T, K, isCall)))
@@ -48,7 +48,7 @@ using ReverseDiff
     end
 
     @testset "smile" begin
-        S0 = hyper(100.0, 1.0, 1.0, 0.0)
+        S0 = Hyper(100.0, 1.0, 1.0, 0.0)
         K, isCall = [95.0, 105.0, 120.0], [true, true, false]
         res = pricer(bs(σ, S0)..., rfCurve, PureLRM(mc, gl), FinancialMonteCarlo.EuropeanOptionSmile(1.0, K, isCall))
         for (i, opt) in enumerate(EuropeanOption.(1.0, K, isCall))

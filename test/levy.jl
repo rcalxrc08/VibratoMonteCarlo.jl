@@ -3,7 +3,7 @@ using ReverseDiff
 
 # Value, delta and gamma of infinite activity models against the Lewis method.
 @testset "Lévy models against Lewis" begin
-    S0 = hyper(100.0, 1.0, 1.0, 0.0)
+    S0 = Hyper(100.0, 1.0, 1.0, 0.0)
     rfCurve = ZeroRate(0.02)
     eu_opt = EuropeanOption(1.0, 100.0)
     lewis = LewisMethod(400.0, 200000)
@@ -32,7 +32,7 @@ end
     rfCurve = ZeroRate(0.02)
     var_gamma(κ, S0 = 100.0) = (VarianceGammaProcess(0.2, -0.15, κ), Underlying(S0, 0.0))
     nig(κ, S0 = 100.0) = (NormalInverseGaussianProcess(0.2, -0.1, κ), Underlying(S0, 0.0))
-    hyper_of(x) = hyper(x, 1.0, 1.0, 0.0)
+    hyper_of(x) = Hyper(x, 1.0, 1.0, 0.0)
     models = (("Variance Gamma", var_gamma), ("Normal Inverse Gaussian", nig))
 
     # Internals on purpose: the numerics against exact values, which a price only shows through the Monte Carlo noise.

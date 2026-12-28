@@ -30,7 +30,7 @@ All of them agree with the closed formula of Black and Scholes, here for a binar
 ```@example methods
 using VibratoMonteCarlo, FinancialMonteCarlo, FinancialToolbox, HyperDualNumbers
 
-S0 = hyper(100.0, 1.0, 1.0, 0.0)
+S0 = Hyper(100.0, 1.0, 1.0, 0.0)
 K, r, d, T, σ = 105.0, 0.02, 0.01, 1.0, 0.2
 model = BlackScholesProcess(σ)
 und = Underlying(S0, d) # spot and dividends, passed next to the model
@@ -130,7 +130,7 @@ The pricing plans of FinancialMonteCarlo.jl take these methods too: `init` sets 
 ```@example methods
 plan = init(vibrato, BlackScholesProcess(σ), flat, zero_rate)
 spot(S0) = with_market(plan, Underlying(S0, d), zero_rate)
-greeks = solve(spot(hyper(100.0, 1.0, 1.0, 0.0)), option)
+greeks = solve(spot(Hyper(100.0, 1.0, 1.0, 0.0)), option)
 higher_volatility = solve(with_model(plan, BlackScholesProcess(σ + 0.05)), option)
 (price = solve(plan, option), delta = greeks.epsilon1, gamma = greeks.epsilon12, higher_volatility)
 ```

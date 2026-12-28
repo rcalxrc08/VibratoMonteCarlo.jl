@@ -70,15 +70,12 @@ K = 100.0;
 r = 0.02;
 T = 1.0;
 d = 0.01;
-D = 90.0;
 #Define VibratoMonteCarlo Parameters
 Nsim = 10000;
 Nstep = 30;
 #Define Model Parameters
 σ = 0.2;
 #Build the Structs
-A = 600.0;
-N = 18;
 mc = MonteCarloConfiguration(Nsim, Nstep);
 zeroRate = ZeroRate(r);
 underlying = Underlying(S0, d); #Underlying relative data
