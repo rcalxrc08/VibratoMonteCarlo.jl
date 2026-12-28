@@ -24,7 +24,7 @@ package:
 | `Vibrato`, FFT density | yes | yes | yes | yes | yes | forward | not on VG and NIG | error |
 | `VibratoSaltando` | yes | yes | yes | yes | yes | reverse | yes | error |
 | `PureLRM` | yes | yes | yes | yes | yes | reverse | yes | yes |
-| American options | yes | yes | yes | yes | yes | forward on Lévy processes | yes, not on VG and NIG; on Heston forward only | error |
+| American options | yes | yes | yes | yes | yes | reverse | yes, not on VG and NIG | error |
 
 "Reverse" and "forward" are the modes the tests check for Mooncake; the other entries are tested against references or
 against each other.

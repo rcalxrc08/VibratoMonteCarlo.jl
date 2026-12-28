@@ -43,8 +43,17 @@ a binary), and `carries_derivatives(::AbstractFloat) = false` the weight of `κ`
   exact 4, and Mooncake a zero second derivative of `v_mod` on every Julia when its gradient is differentiated from outside
   (DifferentiationInterface, below), not in its own Hessians. A rule on a
   function that returns its argument is not safe. Not fixed for Enzyme inside a CUDA kernel (FinancialToolbox#121).
-- A new function that draws or builds nodes from values gets a zero-derivative rule in the three places
-  (`VibratoMonteCarloMooncakeExt`, `VibratoMonteCarloEnzymeCoreExt`, `src/03_inner_integration/chain_rules.jl`).
+- **The constants for differentiation are one list, `CONSTANTS` in `src/constants.jl` (#128, D-018).** The extensions of Enzyme and
+  Mooncake define their rules in a loop over it; Zygote reads the `@non_differentiable` marks of
+  `src/03_inner_integration/chain_rules.jl`. A new function without a derivative in any argument, for any number type (checks,
+  sizes, nodes, draws, or arguments stripped with `innermost_value`), is a name in the list and a mark, or an entry of
+  `NOT_CHAINRULES`, `NOT_ENZYME` or `NOT_MOONCAKE` with the reason; `test/constants.jl` compares them. Before adding one:
+  - it must not reach `differentiates_floats` in a way that matters (`derivative_order`, `carries_derivatives`, `v_mod`): the body of a
+    constant runs as a plain call, so the score terms would be dropped without an error;
+  - Enzyme: a call at every node or path costs more than the derivative it saves, and an array stored next to active ones needs
+    runtime activity (check without `set_runtime_activity`);
+  - Mooncake: a function that writes in an argument, or returns one, needs a rule that keeps the tangent and restores the
+    argument, not the one of the loop. `exercise_dates` draws in a copy of the buffers for this reason.
 
 ## Mooncake
 
@@ -52,7 +61,7 @@ a binary), and `carries_derivatives(::AbstractFloat) = false` the weight of `κ`
   needs PatternVectors 0.1.12 for it (PatternVectors#27, the range collected inside PatternVectors' Mooncake extension).
 - `sampling = SobolMC()` fails under Mooncake in FinancialMonteCarlo's paths (bitcast in `Sobol.next!`,
   FinancialMonteCarlo#97, open 2026-12-06).
-- `exercise_regions` is zero-derivative (foreigncall) (`set_seed!` has its rule in FinancialMonteCarlo's own Mooncake
+- `exercise_regions` and `exercise_dates` are zero-derivative (the regressions end in a foreigncall) (`set_seed!` has its rule in FinancialMonteCarlo's own Mooncake
   extension, and one here for the second order). The rules for the FFT of the density come from FinancialFFT's Mooncake extension.
 - Use `Mooncake.Config(enable_nfwd = false)` in forward mode: the default path pushes `NDual` numbers through the code
   and fails.
@@ -84,7 +93,7 @@ a binary), and `carries_derivatives(::AbstractFloat) = false` the weight of `κ`
   prices are right (the weight is `exp(0)`, last digits at most) and took 1-4% longer. 1.10 and 1.13 are not affected.
 - Hessians forward over reverse work; forward over forward fails to compile on `VibratoSaltando` on VG.
 - Known gaps: the *paths* of VG and NIG (American options, `Vibrato` through the FFT density) fail in the samplers of
-  Distributions and Random; American options on Heston fail in reverse mode (forward works).
+  Distributions and Random. American options on Heston and Kou work in reverse mode since the exercise policy is a constant (#128).
 
 ## Zygote (#97)
 

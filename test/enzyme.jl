@@ -15,6 +15,11 @@ using Enzyme: Enzyme
     fft_density(x) = pricer(VarianceGammaProcess(x[2], -0.15, 0.2), Underlying(x[1], x[4]), ZeroRate(x[3]), PureLRM(mc, VibratoMonteCarloAnalytic()), BinaryEuropeanOption(1.0, 105.0))
     stratified = bs(Vibrato(mc, VibratoMonteCarlo.VibratoMonteCarloStratified(16)), BinaryEuropeanOption(1.0, 105.0))
     american = bs(Vibrato(mc, VibratoMonteCarloGaussLegendre(24)), AmericanOption(1.0, 105.0, false))
+    # the frozen exercise policy is a constant (#128): Enzyme failed on its regressions in reverse mode.
+    # A Heston model whose paths stay away from the variance floor, where the derivatives are rounding noise (method_limits.md).
+    frozen(model, vb_mc) = x -> pricer(model(x[2]), Underlying(x[1], x[4]), ZeroRate(x[3]), Vibrato(mc, vb_mc), AmericanOption(1.0, 105.0, false))
+    frozen_heston = frozen(σ -> HestonProcess(σ, 0.3, 0.0, 2.0, -0.5, 0.09), VibratoMonteCarloStandard(16))
+    frozen_kou = frozen(σ -> KouProcess(σ, 3.0, 0.4, 20.0, 25.0), VibratoMonteCarloAnalytic())
     forward, reverse = Enzyme.set_runtime_activity(Enzyme.Forward), Enzyme.set_runtime_activity(Enzyme.Reverse)
     gradient(mode, f, x) = collect(Enzyme.gradient(mode, Enzyme.Const(f), x)[1])
 
@@ -23,7 +28,7 @@ using Enzyme: Enzyme
     # compiled leaks into later calls (references/autodiff.md).
     @test VibratoMonteCarlo.v_mod(0.3) === 1.0 && !VibratoMonteCarlo.carries_derivatives(0.3)
 
-    @testset "$name" for (name, f, x) in (("Gaussian last step", gaussian, x0), ("stratified samples", stratified, x0), ("law of the subordinator", subordinated, y0), ("FFT density", fft_density, x0), ("American step", american, x0))
+    @testset "$name" for (name, f, x) in (("Gaussian last step", gaussian, x0), ("stratified samples", stratified, x0), ("law of the subordinator", subordinated, y0), ("FFT density", fft_density, x0), ("American step", american, x0), ("American, Heston", frozen_heston, x0), ("American, Kou", frozen_kou, x0))
         reference = ForwardDiff.gradient(f, x)
         @test gradient(forward, f, x) ≈ reference rtol = 1e-12
         @test gradient(reverse, f, x) ≈ reference rtol = 1e-12

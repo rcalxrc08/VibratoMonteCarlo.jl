@@ -9,7 +9,7 @@ The vibrato step: the payoff integrated against the density of the last step, de
 | `lrm.jl` | `log_density`, `innermost_value`, `v_mod`, `eps_value`, `carries_derivatives`, `SmileStrike`/`map_strikes`, the integrand with its baseline, `lrm_interface_vec!` per config × inner integration (`inner_samples!`, `inner_mean` for `Standard`; `stratified_samples!` for `Stratified`, host only), `trapezoid_weights`, `singular_points`, `lrm_paths` and the device matrices |
 | `path_blocks.jl` | the Gaussian rules on blocks of paths, host only: `derivative_order`, `score_coefficients`, the payoff moments (`BlockMoments`, `add_node!`), the nodes of each rule (`block_nodes!`), `moment_paths` |
 | `lrm_aug.jl` | the FFT density of the last step: `FFTStepLaw`, `fft_step_law`, `value_law`, the density at the nodes tabulated once per price (`DensityNodes`, `density_integral`, host), `aug_paths`/`aug_point` (blocks of `AUG_BLOCK_NODES` on the device), `floor_density` |
-| `chain_rules.jl` | the ChainRules rules for Zygote: `v_mod`, `carries_derivatives`, `derivative_order`, the constants, the error of the methods with paths |
+| `chain_rules.jl` | the ChainRules rules for Zygote: `v_mod`, `carries_derivatives`, `derivative_order`, the marks of the constants (their list: `src/constants.jl`), the error of the methods with paths |
 | `references/inner_integration.md` | the core idea, the rules, smiles, inference |
 | `references/autodiff.md` | `innermost_value` must strip every level; Mooncake, Enzyme and Zygote differentiate floats |
 | `references/gpu.md` | the paths × nodes matrices |

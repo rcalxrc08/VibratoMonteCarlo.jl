@@ -23,6 +23,8 @@ include("04_european/pure_lrm.jl")
 include("04_european/vibrato_saltando.jl")
 include("04_european/error_estimates.jl")
 include("05_american/vibrato_am.jl")
+# last: it names functions of every stage
+include("constants.jl")
 
 export pricer, Vibrato, VibratoSaltando, PureLRM, VibratoMonteCarloAnalytic, VibratoMonteCarloStandard, VibratoMonteCarloGaussLegendre
 

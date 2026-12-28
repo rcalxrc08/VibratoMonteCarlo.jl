@@ -22,13 +22,17 @@ struct VibratoMonteCarloStratified{P} <: AbstractVibrato
     # P(|Z| > b_j) at the bounds of the strata, from 1 (b_0 = 0) to 0 (b_M = ∞): values, the same for every price
     survival::Vector{Float64}
     function VibratoMonteCarloStratified(Nsim_lrm::Int = 32, alpha::Real = 0.5, profile::NTuple{P, Real} = (1, 1, 1, 1)) where {P}
-        check_argument(Nsim_lrm > 0, "number of inner simulations of VibratoMonteCarloStratified must be positive, got $Nsim_lrm")
-        check_argument(0 <= alpha <= 1, "alpha of VibratoMonteCarloStratified must be in [0, 1], got $alpha")
-        check_argument(1 <= P <= 20, "profile of VibratoMonteCarloStratified must have 1 to 20 weights, got $P")
-        check_argument(all(w -> isfinite(w) && w >= 0, profile) && any(>(0), profile), "weights of the profile of VibratoMonteCarloStratified must be finite, nonnegative and not all zero, got $profile")
+        check_strata(Nsim_lrm, alpha, profile)
         weights = map(Float64, profile)
         return new{P}(Nsim_lrm, alpha, weights, strata_survival(cld(Nsim_lrm, 2), Float64(alpha), weights))
     end
+end
+
+function check_strata(Nsim_lrm, alpha, profile)
+    check_positive(Nsim_lrm, "number of inner simulations of VibratoMonteCarloStratified")
+    check_argument(0 <= alpha <= 1, "alpha of VibratoMonteCarloStratified must be in [0, 1], got $alpha")
+    check_argument(1 <= length(profile) <= 20, "profile of VibratoMonteCarloStratified must have 1 to 20 weights, got $(length(profile))")
+    return check_argument(all(w -> isfinite(w) && w >= 0, profile) && any(>(0), profile), "weights of the profile of VibratoMonteCarloStratified must be finite, nonnegative and not all zero, got $profile")
 end
 
 # The probabilists' Hermite polynomial He_n(t).

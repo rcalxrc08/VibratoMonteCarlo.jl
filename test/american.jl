@@ -88,4 +88,12 @@ end
         @test only(ReverseDiff.gradient(x -> price(x[1]), [S0_v])) ≈ delta rtol = 1e-12
         @test collect(value_and_derivatives(price(taylor_expand(identity, S0_v, order = 2)))) ≈ [val, delta, gamma] rtol = 1e-12
     end
+    # The policy sees values only, so the maturity may carry derivatives through the FFT density of the step (#128).
+    @testset "maturity, Kou" begin
+        price(x) = pricer(kou(σ, S0_v, 0.0)..., rfCurve, Vibrato(MonteCarloConfiguration(500, 6), VibratoMonteCarloAnalytic()), AmericanOption(x, K, false))
+        (val, theta, _) = value_and_derivatives(price(taylor_expand(identity, T, order = 2)))
+        @test price(T) ≈ val rtol = 1e-12
+        @test ForwardDiff.derivative(price, T) ≈ theta rtol = 1e-10
+        @test price(hyper(T, 1.0, 0.0, 0.0)).epsilon1 ≈ theta rtol = 1e-10
+    end
 end
