@@ -1,6 +1,6 @@
 ```@raw html
 <div class="fc-page-head">
-<p class="fc-kicker"><span>Guide 02</span> Greeks of any order</p>
+<p class="fc-kicker"><span>Guide</span> Greeks of any order</p>
 ```
 
 # Automatic differentiation
@@ -10,11 +10,6 @@ automatic differentiation number gives the derivatives of the price, of any orde
 package:
 
 ```@raw html
-<div class="fc-meta"><span>HyperDualNumbers</span><span>ForwardDiff</span><span>Mooncake</span><span>Enzyme</span><span>Zygote</span><span>GPU</span></div>
-<nav class="fc-toc">
-<a href="#How-it-works"><b>01</b>How it works</a>
-<a href="#GPU"><b>02</b>GPU</a>
-</nav>
 </div>
 ```
 
@@ -35,7 +30,9 @@ ForwardDiff covers nested duals, so `ForwardDiff.hessian` gives the second deriv
 using VibratoMonteCarlo, FinancialMonteCarlo, ForwardDiff
 
 mc = MonteCarloConfiguration(20_000, 10; sampling = AntitheticMC())
-price(x) = pricer(BlackScholesProcess(x[2]), Underlying(x[1], 0.0), ZeroRate(0.02), Vibrato(mc, VibratoMonteCarloGaussLegendre()), BinaryEuropeanOption(1.0, 100.0))
+vibrato = Vibrato(mc, VibratoMonteCarloGaussLegendre())
+binary, zero_rate = BinaryEuropeanOption(1.0, 100.0), ZeroRate(0.02)
+price(x) = pricer(BlackScholesProcess(x[2]), Underlying(x[1], 0.0), zero_rate, vibrato, binary)
 ForwardDiff.hessian(price, [100.0, 0.2])
 ```
 
@@ -45,7 +42,9 @@ TaylorSeries gives every derivative up to an order in one evaluation, `Taylor1` 
 using TaylorSeries
 
 S0 = Taylor1([100.0, 1.0], 4)   # S0 + t, up to t^4
-p = pricer(BlackScholesProcess(0.2), Underlying(S0, 0.0), ZeroRate(0.02), PureLRM(mc, VibratoMonteCarloGaussLegendre()), EuropeanOption(1.0, 100.0))
+method = PureLRM(mc, VibratoMonteCarloGaussLegendre())
+call = EuropeanOption(1.0, 100.0)
+p = pricer(BlackScholesProcess(0.2), Underlying(S0, 0.0), zero_rate, method, call)
 [factorial(k) * p[k] for k = 0:4]   # value, delta, gamma, speed, fourth derivative
 ```
 

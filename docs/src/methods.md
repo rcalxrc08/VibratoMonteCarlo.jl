@@ -1,6 +1,6 @@
 ```@raw html
 <div class="fc-page-head">
-<p class="fc-kicker"><span>Guide 01</span> Estimators and inner integrations</p>
+<p class="fc-kicker"><span>Guide</span> Estimators and inner integrations</p>
 ```
 
 # Methods
@@ -10,16 +10,6 @@ FinancialMonteCarlo.jl. It holds the configuration of the outer simulation and, 
 integration of the last step:
 
 ```@raw html
-<div class="fc-meta"><span>Vibrato</span><span>VibratoSaltando</span><span>PureLRM</span><span class="is-live">computed at build time</span></div>
-<nav class="fc-toc">
-<a href="#Inner-integrations"><b>01</b>Inner integrations</a>
-<a href="#Choosing-a-method"><b>02</b>Choosing a method</a>
-<a href="#Smiles"><b>03</b>Smiles</a>
-<a href="#Error-estimates"><b>04</b>Error estimates</a>
-<a href="#Plans"><b>05</b>Plans</a>
-<a href="#American-options"><b>06</b>American options</a>
-<a href="#Limits"><b>07</b>Limits</a>
-</nav>
 </div>
 ```
 
@@ -49,9 +39,13 @@ option = BinaryEuropeanOption(T, K)
 mc = MonteCarloConfiguration(50_000, 10; sampling = AntitheticMC())
 exact = blsbin(S0, K, r, T, σ, d)
 
-methods = [Vibrato(mc, VibratoMonteCarloGaussLegendre()), PureLRM(mc, VibratoMonteCarloGaussLegendre()), VibratoMonteCarlo.Conditional(mc)]
-errors(price) = (value = price.value - exact.value, delta = price.epsilon1 - exact.epsilon1, gamma = price.epsilon12 - exact.epsilon12)
-[nameof(typeof(method)) => errors(pricer(model, und, zero_rate, method, option)) for method in methods]
+inner = VibratoMonteCarloGaussLegendre()
+methods = [Vibrato(mc, inner), PureLRM(mc, inner), VibratoMonteCarlo.Conditional(mc)]
+value_delta_gamma(p) = [p.value, p.epsilon1, p.epsilon12]
+errors = map(methods) do method
+    price = pricer(model, und, zero_rate, method, option)
+    nameof(typeof(method)) => value_delta_gamma(price) - value_delta_gamma(exact)
+end
 ```
 
 `PureLRM` on Black and Scholes is one integral against the density at maturity: with Gauss-Legendre it is exact up to
@@ -107,7 +101,7 @@ A smile of strikes with one maturity is priced on the same paths, with one price
 
 ```@example methods
 smile = EuropeanOptionSmile(T, [90.0, 100.0, 110.0], [false, true, true])
-prices = pricer(model, und, zero_rate, Vibrato(mc, VibratoMonteCarloGaussLegendre()), smile)
+prices = pricer(model, und, zero_rate, Vibrato(mc, inner), smile)
 [(value = p.value, delta = p.epsilon1, gamma = p.epsilon12) for p in prices]
 ```
 
@@ -118,8 +112,10 @@ a path is its price given what the method conditions on:
 
 ```@example methods
 flat = Underlying(100.0, d) # the error of the price: no derivatives in the inputs
-vibrato = Vibrato(mc, VibratoMonteCarloGaussLegendre())
-(price = pricer(model, flat, zero_rate, vibrato, option), interval = confinter(model, flat, zero_rate, vibrato, option), exact = blsbin(100.0, K, r, T, σ, d))
+vibrato = Vibrato(mc, inner)
+price = pricer(model, flat, zero_rate, vibrato, option)
+interval = confinter(model, flat, zero_rate, vibrato, option)
+(; price, interval, exact = blsbin(100.0, K, r, T, σ, d))
 ```
 
 The interval covers the Monte Carlo noise only, at 99% by default, not the error of a quadrature nor the bias of the time
@@ -135,7 +131,8 @@ The pricing plans of FinancialMonteCarlo.jl take these methods too: `init` sets 
 plan = init(vibrato, BlackScholesProcess(σ), flat, zero_rate)
 spot(S0) = with_market(plan, Underlying(S0, d), zero_rate)
 greeks = solve(spot(Hyper(100.0, 1.0, 1.0, 0.0)), option)
-(price = solve(plan, option), delta = greeks.epsilon1, gamma = greeks.epsilon12, higher_volatility = solve(with_model(plan, BlackScholesProcess(σ + 0.05)), option))
+higher_volatility = solve(with_model(plan, BlackScholesProcess(σ + 0.05)), option)
+(price = solve(plan, option), delta = greeks.epsilon1, gamma = greeks.epsilon12, higher_volatility)
 ```
 
 The prices and the derivatives are those of `pricer`, bit for bit, and so is the cost: a plan of these methods keeps no
@@ -149,7 +146,8 @@ the likelihood ratio method over a Brownian bridge, so that the gamma is unbiase
 
 ```@example methods
 put = AmericanOption(T, K, false)
-price = pricer(model, und, zero_rate, Vibrato(MonteCarloConfiguration(20_000, 10), VibratoMonteCarloGaussLegendre()), put)
+vibrato = Vibrato(MonteCarloConfiguration(20_000, 10), inner)
+price = pricer(model, und, zero_rate, vibrato, put)
 (value = price.value, delta = price.epsilon1, gamma = price.epsilon12)
 ```
 

@@ -1,6 +1,6 @@
 ```@raw html
 <div class="fc-page-head">
-<p class="fc-kicker"><span>Theory 02</span> Original result · Nicola Scaramuzzino, 2024</p>
+<p class="fc-kicker"><span>Theory</span> Original result · Nicola Scaramuzzino, 2024</p>
 ```
 
 # The Spectral Theorem
@@ -10,16 +10,6 @@ combination of the prices of at most ``2n + 1`` contracts, with coefficients tha
 Spectral Theorem. It is the meeting point of the two halves of this family of packages:
 
 ```@raw html
-<div class="fc-meta"><span>Black–Scholes</span><span>Faà di Bruno</span><span>Fourier duality</span><span class="is-live">computed at build time</span></div>
-<nav class="fc-toc">
-<a href="#Setting"><b>01</b>Setting</a>
-<a href="#The-theorem"><b>02</b>The theorem</a>
-<a href="#The-Fourier-dictionary"><b>03</b>The Fourier dictionary</a>
-<a href="#dual-spectral-theorem"><b>04</b>The dual theorem</a>
-<a href="#Where-the-two-theorems-meet"><b>05</b>Where the two theorems meet</a>
-<a href="#The-general-dual-theorem"><b>06</b>The general dual theorem</a>
-<a href="#The-theorem-inside-the-estimators"><b>07</b>The theorem inside the estimators</a>
-</nav>
 </div>
 ```
 
@@ -121,7 +111,7 @@ B_n(\{\partial^{i}_{\theta} \log{f(x,\theta)}\}_{i = 1 : n}) = \sum_{i=0}^{2 n} 
 
 The likelihood ratio formula ``\partial^{n}_{\theta} V_0 = \mathbb{E}(\Phi(X_T) B_n(\{\partial^{i}_{\theta} \log{f(X_T,\theta)}\}_{i = 1 : n}))`` then becomes:
 
-!!! note "Spectral Theorem"
+!!! theorem "Spectral Theorem"
     Given a European option with payoff ``\Phi`` on an underlying that follows the Black and Scholes model, a
     sensitivity of order ``n`` with respect to any input ``\theta`` is
 
@@ -132,7 +122,7 @@ The likelihood ratio formula ``\partial^{n}_{\theta} V_0 = \mathbb{E}(\Phi(X_T) 
     The coefficients ``a_i(\theta,n)`` do not depend on the payoff: the prices of the ``2 n + 1`` contracts
     ``G_0, \dots, G_{2n}`` are sufficient for every sensitivity up to order ``n``, with respect to every input.
 
-Two remarks make the count precise.
+Three remarks make the count precise.
 
 - ``b_2`` depends on ``\sigma`` and ``T`` only. For ``\theta \in \{S_0, r, d\}`` its derivatives vanish, the scores
   are polynomials of degree 1 and the weight has degree ``n``: ``n + 1`` contracts are enough.
@@ -270,7 +260,7 @@ We call ``B_n(\{\partial^{i}_{\theta} L\})(w)`` the multiplier of order ``n``, t
 likelihood ratio weight, it depends on the model, the input and the maturity, never on the payoff. When it is a polynomial
 in ``w``, the first item of the dictionary turns it into derivatives of the payoff:
 
-!!! note "Dual Spectral Theorem"
+!!! theorem "Dual Spectral Theorem"
     If every ``\partial^{i}_{\theta} L(w)``, ``i \le n``, is a polynomial of degree at most ``m`` in ``w``, then the
     multiplier is a polynomial of degree at most ``m n``, with coefficients ``c_k(\theta, n)``, and
 
@@ -386,7 +376,7 @@ formula holds on the complex plane for every parameter of every model with a cha
 L(w;\theta) = -r T + w \left(\log S_0 + (r - d) T - T \psi(1)\right) + T \psi(w)
 ```
 
-!!! note "General Dual Spectral Theorem"
+!!! theorem "General Dual Spectral Theorem"
     Let ``\Theta`` be an open interval of values of ``\theta`` and ``\beta`` a real number such that ``\hat\Phi`` exists
     on the line ``\operatorname{Im} z = \beta`` and ``\mathbb{E}(e^{\beta X_T}) < \infty`` for every ``\theta \in \Theta``.
     Assume that there is an integrable function ``g`` of ``\xi`` with
@@ -401,12 +391,13 @@ L(w;\theta) = -r T + w \left(\log S_0 + (r - d) T - T \psi(1)\right) + T \psi(w)
     The multipliers ``B_k(\{\partial^{i}_{\theta} L\})(w)``, ``k \le n``, depend on the model, the parameter and the
     maturity, not on the payoff.
 
-*Proof.* By [The Fourier dictionary](@ref), ``V_0 = \frac{1}{2\pi} \int_{\mathbb{R}} \hat\Phi(z)\, e^{L(w;\theta)}\, d\xi``
-(the discount is the term ``-rT`` of ``L``). The bound ``g`` allows to differentiate ``n`` times under the integral
-(dominated convergence, one order at a time), and ``\partial^n_\theta e^{L} = e^{L} B_n(\partial_\theta L, \dots, \partial^n_\theta L)``
-is Faà di Bruno, as in [Setting](@ref). ``\Phi`` is real, so ``\hat\Phi(-\bar z) = \overline{\hat\Phi(z)}``, and ``X_T``
-is real, so ``e^{L(\bar w)} = \overline{e^{L(w)}}``: the integrand at ``-\xi`` is the conjugate of the one at ``\xi``,
-and the integral over ``\mathbb{R}`` is twice the integral of the real part over ``\xi > 0``. ∎
+!!! details "Proof"
+    By [The Fourier dictionary](@ref), ``V_0 = \frac{1}{2\pi} \int_{\mathbb{R}} \hat\Phi(z)\, e^{L(w;\theta)}\, d\xi``
+    (the discount is the term ``-rT`` of ``L``). The bound ``g`` allows to differentiate ``n`` times under the integral
+    (dominated convergence, one order at a time), and ``\partial^n_\theta e^{L} = e^{L} B_n(\partial_\theta L, \dots, \partial^n_\theta L)``
+    is Faà di Bruno, as in [Setting](@ref). ``\Phi`` is real, so ``\hat\Phi(-\bar z) = \overline{\hat\Phi(z)}``, and ``X_T``
+    is real, so ``e^{L(\bar w)} = \overline{e^{L(w)}}``: the integrand at ``-\xi`` is the conjugate of the one at ``\xi``,
+    and the integral over ``\mathbb{R}`` is twice the integral of the real part over ``\xi > 0``.
 
 The transforms of the payoffs of the package, with strike ``K``, on the lines used:
 

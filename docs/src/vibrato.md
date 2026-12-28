@@ -1,36 +1,45 @@
 ```@raw html
 <div class="fc-page-head">
-<p class="fc-kicker"><span>Theory 03</span> Conditioning, and the original Vibrato Saltando</p>
+<p class="fc-kicker"><span>Theory</span> Conditioning, and the original Vibrato Saltando</p>
 ```
 
 # Conditioning: Vibrato and Vibrato Saltando
 
+The payoff of a binary option jumps, but its expectation given the path up to the last step does not: it is a smooth function of that path and of the parameters. All the methods of the package differentiate this conditional expectation. They differ
+in what they condition on, and in how they compute what is left.
 
 ```@raw html
-<div class="fc-meta"><span>Vibrato</span><span>Vibrato Saltando</span><span>Lévy</span></div>
-<nav class="fc-toc">
-<a href="#Conditional-Expectation"><b>01</b>Conditional Expectation</a>
-<a href="#Conditional-Saltando-Expectation"><b>02</b>Conditional Saltando Expectation</a>
-<a href="#Vibrato-Montecarlo-Method"><b>03</b>Vibrato Montecarlo Method</a>
-<a href="#Vibrato-Saltando-Montecarlo"><b>04</b>Vibrato Saltando Montecarlo</a>
-</nav>
 </div>
 ```
+
 ## Conditional Expectation
-The payoff is not smooth, but its conditional expectation is. Let's fix ``\tau < T``, let's call ``h = T - \tau`` and let's assume that the underlying process is a Levy process. Since:
+Let ``\mathcal{F}`` be the information we condition on, for instance the path up to a time ``\tau < T``. By the tower property
 
 ```math
-V_0=\mathbb{E}(\Phi(X_T))=\mathbb{E}(\mathbb{E}(\Phi(X_T)|X_{\tau}))
+V_0 = \mathbb{E}(\Phi(X_T)) = \mathbb{E}\left(\mathbb{E}(\Phi(X_T) | \mathcal{F})\right) .
 ```
+
+!!! theorem "The conditional price is smooth"
+    Let the law of ``X_T`` given ``\mathcal{F}`` be Gaussian, with mean ``\mu`` and standard deviation ``s > 0``, and let the payoff grow at most exponentially, ``|\Phi(x)| \le C e^{c|x|}``. Then
+
+    ```math
+    u(\mu, s) = \mathbb{E}(\Phi(X_T) | \mathcal{F}) = \int_{\mathbb{R}} \Phi(x)\, \frac{1}{s}\, \varphi\!\left(\frac{x - \mu}{s}\right) dx
+    ```
+
+    has derivatives of every order in ``\mu`` and ``s``, whatever the jumps and the kinks of ``\Phi``.
+
+!!! details "Proof"
+    Every derivative of ``\frac1s\, \varphi(\frac{x - \mu}{s})`` in ``\mu`` and ``s`` is the Gaussian density times a polynomial in ``x``, with coefficients that are continuous in ``\mu`` and ``s > 0``. For ``(\mu, s)`` in a compact set the product with
+    ``C e^{c|x|}`` is bounded by an integrable function of ``x``, because the Gaussian tails win over any exponential. So the derivatives go under the integral, one order at a time, by dominated convergence.
+
+``\mu`` and ``s`` are differentiable functions of the parameters, path by path. When ``u`` is known in closed form, automatic differentiation goes through it at any order, and
 
 ```math
-\partial^{n}_{\theta} V_0=\partial^{n}_{\theta} \mathbb{E}(\mathbb{E}(\Phi(X_T)|X_{\tau}))=\mathbb{E}(\partial^{n}_{\theta} \mathbb{E}(\Phi(X_{T})|X_{\tau}))
+\partial^{n}_{\theta} V_0 = \mathbb{E}\left(\partial^{n}_{\theta}\, \mathbb{E}(\Phi(X_T) | \mathcal{F})\right) .
 ```
-
-The inner expectation is a smooth function of ``X_{\tau}`` and of the parameters, even if ``\Phi`` is a kink or a jump. Hence, when it is known in closed form, automatic differentiation can go through it path by path, at any order.
 
 ### Black and Scholes
-The inner expectation is the price of the same option over the remaining time ``h``, for a call:
+With ``\mathcal{F}`` the path up to ``\tau`` and ``h = T - \tau``, the inner expectation is the price of the same option over the remaining time ``h``. For a call:
 
 ```math
 C(S,h) = S e^{-d h} N(d_1) - K e^{-r h} N(d_2)
@@ -56,10 +65,10 @@ Since ``\partial_{S_0} S_{\tau} = \frac{S_{\tau}}{S_0}``, the delta is then:
 \Delta = e^{-r \tau}\, \mathbb{E}(\frac{S_{\tau}}{S_0} \partial_{S} C(S_{\tau},h))
 ```
 
-This is the best one can do when it applies, but it needs a closed form for the inner expectation, so it is limited to European and binary options on Gaussian steps. Vibrato removes this limit by computing the same inner expectation by integration, with no closed form.
+This is the best one can do when it applies, but it needs a closed form for the inner expectation: European and binary options on Gaussian steps. Vibrato computes the same inner expectation by integration, with no closed form.
 
 ## Conditional Saltando Expectation
-Let's assume now that ``X_t`` is a finite activity Levy process, like Kou [kou2002](@cite) or Merton [merton1976](@cite), with jump intensity ``\lambda`` and ``\kappa = \mathbb{E}(e^{Y_1} - 1)``, where ``Y_i`` are the jump sizes. Instead of a fixed ``\tau``, let's take the time of the last jump before ``T``, with ``\tau = 0`` if there are no jumps.
+Let's assume now that ``X_t`` is a finite activity Lévy process, like Kou [kou2002](@cite) or Merton [merton1976](@cite), with jump intensity ``\lambda`` and ``\kappa = \mathbb{E}(e^{Y_1} - 1)``, where ``Y_i`` are the jump sizes. Instead of a fixed ``\tau``, let's take the time of the last jump before ``T``, with ``\tau = 0`` if there are no jumps.
 
 This ``\tau`` is not a stopping time, since knowing it needs a look at the future of the path, so we condition on all the jumps and on the path up to ``\tau``. After ``\tau`` there are no more jumps and the process is a Brownian motion with a modified drift, which means a Black and Scholes model with dividend yield ``d + \lambda \kappa``. Hence the inner expectation is known in closed form, even if the process has jumps:
 
@@ -72,30 +81,28 @@ With ``h = T - \tau``, the same derivatives become:
 ```@eval
 Main.DocumentationFormulas.conditional_saltando_derivatives()
 ```
-On the same paths, this is the exact limit of Vibrato Saltando for a perfect inner integration. It has the same limits of the fixed ``\tau`` case, it works only for European and binary options, and the same ones of Vibrato Saltando: ``\lambda`` and ``T`` can't be differentiated, since the last jump time depends on them.
+On the same paths, this is the exact limit of Vibrato Saltando for a perfect inner integration. It has the limits of both: only European and binary options, as for a fixed ``\tau``, and no derivatives in ``\lambda`` and ``T``, since the last jump time depends on them.
 
 For Variance Gamma and Normal Inverse Gaussian, `ConditionalSaltando` conditions on the subordinator ``G_T`` instead (see Vibrato Saltando below): the inner price is Black and Scholes with volatility ``\sigma \sqrt{G_T / T}`` and the rest of the drift as a dividend yield. There the price is a one dimensional integral over ``G_T``, the formula of [madan1998](@cite) for Variance Gamma, so the estimator is mostly a reference for `VibratoSaltando`.
 
 ## Vibrato Montecarlo Method
-The pathwise method needs a smooth payoff, while the LRM has weights whose variance grows with the order of the sensitivity. Vibrato uses the best of each: it differentiates the path pathwise up to a time ``\tau < T``, and applies the LRM only to what is left. The method was introduced in [giles2009](@cite), and its combination with automatic differentiation for high order sensitivities is studied in [pages2018](@cite).
+The pathwise method needs a smooth payoff, while the likelihood ratio method (LRM) has weights whose variance grows with the order of the sensitivity. Vibrato differentiates the path pathwise up to a time ``\tau < T``, and applies the LRM only to what is
+left. The method was introduced in [giles2009](@cite), and its combination with automatic differentiation for sensitivities of high order is studied in [pages2018](@cite).
 
-Let's fix ``\tau < T``, let's call ``h = T - \tau`` and let's assume that the underlying process is a Levy process. Since:
+!!! theorem "Vibrato estimator of order n"
+    Let ``f_{X_T|X_{\tau}}`` be the density of ``X_T`` given the path up to ``\tau``, with the hypotheses of the [Likelihood Ratio Method](@ref) for almost every path, uniformly enough to differentiate the outer expectation. Then
 
-```math
-V_0=\mathbb{E}(\Phi(X_T))=\mathbb{E}(\mathbb{E}(\Phi(X_T)|X_{\tau}))
-```
+    ```math
+    \partial^{n}_{\theta} V_0 = \mathbb{E}\left(\mathbb{E}\left(\Phi(X_{T})\, B_n(\{\partial^{i}_{\theta} \log{f_{X_T|X_{\tau}}(X_T,\theta)}\}_{i = 1 : n})\,|\,X_{\tau}\right)\right) ,
+    ```
 
-```math
-\partial^{n}_{\theta} V_0=\mathbb{E}(\partial^{n}_{\theta} \mathbb{E}(\Phi(X_T)|X_{\tau}))
-```
+    where ``\partial_\theta`` acts on the density through the parameters of the last step and through ``X_\tau``, which is differentiated along the path.
 
-The inner expectation is smooth in ``\theta`` even if ``\Phi`` is not, since it is an integral of ``\Phi`` against a smooth density. This is why the outer expectation can be differentiated. Applying the LRM to the inner expectation:
+!!! details "Proof"
+    Write ``V_0 = \mathbb{E}(\mathbb{E}(\Phi(X_T) | X_{\tau}))``. The inner expectation is an integral of ``\Phi`` against a density that depends smoothly on ``\theta``, directly and through ``X_\tau(\theta)``: it is differentiable even if ``\Phi`` is not, so the
+    derivative goes inside the outer expectation. For a fixed path the inner expectation is the setting of the likelihood ratio estimator, with the density ``f_{X_T|X_{\tau}}``.
 
-```math
-\partial^{n}_{\theta} V_0=\mathbb{E}(\mathbb{E}(\Phi(X_{T}) B_n(\{\partial^{i}_{\theta} \log{f_{X_T|X_{\tau}}(X_T,\theta)}\}_{i = 1 : n})|X_{\tau}))
-```
-
-As the traditional LRM, this needs the transition density. It is known for Ito processes, where the last step is Gaussian. For more general Levy processes it has to be inverted numerically from the characteristic function.
+This needs the density of the last step. It is Gaussian for the Itô processes simulated with an Euler step; for a Lévy process it is computed from the characteristic function.
 
 ### Gaussian last step
 If the last step is Gaussian, ``X_T|X_{\tau} \sim \mathcal{N}(\mu, s^2)``, and ``\mu`` and ``s`` carry all the dependence on the parameters, with:
@@ -161,28 +168,39 @@ For ``\tau = 0`` these are the LRM weights of [Likelihood Ratio Method for Black
 !!! tip "Original contribution"
     Vibrato Saltando is an original method of the author of this package, Nicola Scaramuzzino, introduced in the
     Master Thesis [scaramuzzino2017](@cite) and extended here to infinite activity processes.
-Vibrato needs the law of the last step, and for a Levy process that is only available numerically. For Variance Gamma it can even be singular on a short step.
+
+Vibrato needs the law of the last step, and for a Lévy process that is only available numerically. For Variance Gamma it can even be singular on a short step.
 Vibrato Saltando [scaramuzzino2017](@cite) chooses what to condition on so that the inner law is exactly Gaussian, for any number of time steps.
 
-The method was introduced in the Master Thesis [scaramuzzino2017](@cite), Section 7.6, for finite activity Levy processes. "Vibrato" comes from the method of Giles [giles2009](@cite); "Saltando" (Italian for "jumping") refers both to the jumps (*salti*) of the processes it was made for and to a bowing technique of string players: to change note across the instrument, instead of keeping the bow on the strings they lift it and let it bounce on the next string.
+The method was introduced in Section 7.6 of the thesis, for finite activity Lévy processes. "Vibrato" comes from the method of Giles [giles2009](@cite); "Saltando" (Italian for "jumping") refers both to the jumps (*salti*) of the processes it was made for and to a bowing technique of string players: to change note across the instrument, instead of keeping the bow on the strings they lift it and let it bounce on the next string.
 
 ### Finite activity processes
-Let's assume that ``X_t`` is a finite activity Levy process, like Kou or Merton:
+Let ``X_t`` be a finite activity Lévy process, like Kou or Merton,
 
 ```math
-X_t = \log(S_0) + (r-d-\frac{\sigma^2}{2}-\lambda \kappa) t + \sigma W_t + \sum_{i=1}^{N_t} Y_i, \qquad \kappa = \mathbb{E}(e^{Y_1} - 1)
+X_t = \log(S_0) + (r-d-\frac{\sigma^2}{2}-\lambda \kappa) t + \sigma W_t + \sum_{i=1}^{N_t} Y_i, \qquad \kappa = \mathbb{E}(e^{Y_1} - 1) ,
 ```
 
-and let's call ``\tau`` the time of the last jump before ``T``, with ``\tau = 0`` if there are no jumps.
-This ``\tau`` is random and it is not a stopping time, since knowing it needs a look at the future of the path. So we condition on all the jumps and on ``W_{\tau}``: the jumps are independent of ``W``, and after ``\tau`` there is nothing left but the diffusion. Calling ``J = \sum_{i=1}^{N_T} Y_i``:
+and let ``\tau`` be the time of the last jump before ``T``, with ``\tau = 0`` if there are no jumps. This ``\tau`` is random and it is not a stopping time: to know it one has to look at the future of the path. So we condition on all the jumps, their
+times and their sizes, and on ``W_{\tau}``.
 
-```math
-X_T|\tau, J, W_{\tau} \sim \mathcal{N}(\mu, s^2)
-```
+!!! theorem "The law after the last jump"
+    Given the jumps up to ``T`` and ``W_{\tau}``, the log price at maturity is Gaussian,
 
-```math
-\mu = X_{\tau} + (r-d-\frac{\sigma^2}{2}-\lambda \kappa)(T - \tau), \qquad s = \sigma \sqrt{T - \tau}
-```
+    ```math
+    X_T\,|\,\text{jumps}, W_{\tau} \sim \mathcal{N}(\mu, s^2), \qquad
+    \mu = X_{\tau} + (r-d-\frac{\sigma^2}{2}-\lambda \kappa)(T - \tau), \qquad s = \sigma \sqrt{T - \tau} .
+    ```
+
+!!! details "Proof"
+    The jumps, a compound Poisson process, are independent of ``W``: given them, ``\tau`` is a number and ``W`` is still a Brownian motion. So ``W_T - W_{\tau}`` is independent of ``W_{\tau}``, with law ``\mathcal{N}(0, T - \tau)``. No jump falls between
+    ``\tau`` and ``T``, so
+
+    ```math
+    X_T = X_{\tau} + (r-d-\frac{\sigma^2}{2}-\lambda \kappa)(T - \tau) + \sigma (W_T - W_{\tau}) ,
+    ```
+
+    and ``X_{\tau}`` is a function of the jumps and of ``W_{\tau}``.
 
 The method is the one of the previous section, with a step that changes from path to path: the jumps go in the pathwise part, and the LRM is applied to the Gaussian diffusion after the last jump. Hence the payoff is integrated exactly, and ``Z`` has no discretization error. On a path with no jumps ``\tau = 0``, and Vibrato Saltando is the plain LRM over the whole maturity [scaramuzzino2017](@cite).
 Generating the weights as before, with ``\delta = \sqrt{T - \tau}``:
@@ -203,15 +221,15 @@ X_t = \log(S_0) + (r - d - \psi) t + \beta G_t + \sigma W_{G_t}
 ```
 
 where ``\beta`` and ``\sigma`` are model parameters (called `θ` and `σ` in FinancialMonteCarlo), and ``\psi`` is the drift correction such that ``\mathbb{E}(S_T) = S_0 e^{(r-d)T}``.
-Conditioning on the subordinator, the inner law is exactly Gaussian:
 
-```math
-X_T|G_T \sim \mathcal{N}(\mu, s^2)
-```
+!!! theorem "The law given the subordinator"
+    ``G`` is independent of ``W``, so given ``G_T`` the log price at maturity is Gaussian,
 
-```math
-\mu = \log(S_0) + (r - d - \psi) T + \beta G_T, \qquad s = \sigma \sqrt{G_T}
-```
+    ```math
+    X_T | G_T \sim \mathcal{N}(\mu, s^2), \qquad \mu = \log(S_0) + (r - d - \psi) T + \beta G_T, \qquad s = \sigma \sqrt{G_T} ,
+    ```
+
+    because ``W`` at the independent time ``G_T`` has law ``\mathcal{N}(0, G_T)``.
 
 Hence only ``G_T`` has to be simulated (Gamma for Variance Gamma, Inverse Gaussian for Normal Inverse Gaussian), and the LRM applies to the Gaussian inner expectation with no time discretization.
 Since ``G_T`` is one dimensional, it is drawn by inversion with antithetic and Sobol sampling: the quantiles of its law at ``U`` and ``1 - U``, or at the points of a one dimensional Sobol sequence.
@@ -237,7 +255,7 @@ All of the methods condition on something, and integrate the last part against i
 | Black and Scholes | `Conditional` | path up to ``T - h`` | ``\mathcal{N}(\mu, \sigma^2 h)`` | closed form |
 | Black and Scholes | `Vibrato` | path up to ``T - h`` | ``\mathcal{N}(\mu, \sigma^2 h)`` | integration |
 | Heston [heston1993](@cite) | `Vibrato` | path and variance ``v`` up to ``T - h`` | ``\mathcal{N}(\mu, v_{T-h} h)`` | integration |
-| Levy | `Vibrato` | path up to ``T - h`` | FFT density | integration |
+| Lévy | `Vibrato` | path up to ``T - h`` | FFT density | integration |
 | Kou, Merton | `ConditionalSaltando` | jumps and path up to the last jump ``\tau`` | ``\mathcal{N}(\mu, \sigma^2 (T - \tau))`` | closed form |
 | Kou, Merton | `VibratoSaltando` | jumps and path up to the last jump ``\tau`` | ``\mathcal{N}(\mu, \sigma^2 (T - \tau))`` | integration |
 | Variance Gamma, Normal Inverse Gaussian | `ConditionalSaltando` | subordinator ``G_T`` | ``\mathcal{N}(\mu, \sigma^2 G_T)`` | closed form |

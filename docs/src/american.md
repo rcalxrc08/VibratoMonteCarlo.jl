@@ -1,6 +1,6 @@
 ```@raw html
 <div class="fc-page-head">
-<p class="fc-kicker"><span>Theory 05</span> Vibrato over every exercise date</p>
+<p class="fc-kicker"><span>Theory</span> Vibrato over every exercise date</p>
 ```
 
 # American options
@@ -8,11 +8,6 @@
 An American option, exercisable at the dates ``t_k = k\,h``, ``k = 1, \dots, N``, ``h = T/N``, has the price
 
 ```@raw html
-<div class="fc-meta"><span>Longstaff–Schwartz</span><span>Vibrato</span></div>
-<nav class="fc-toc">
-<a href="#Why-freezing-the-exercise-is-not-enough"><b>01</b>Why freezing the exercise is not enough</a>
-<a href="#Vibrato-over-every-exercise-date"><b>02</b>Vibrato over every exercise date</a>
-</nav>
 </div>
 ```
 
@@ -27,11 +22,20 @@ The usual approach [pages2018](@cite) freezes the stopping time of each path and
 
 ## Vibrato over every exercise date
 A policy frozen in price space, i.e. an exercise region ``E_k`` of prices at each date, does not have this problem for the sensitivities with respect to ``S_0``: the optimal exercise boundary does not depend on ``S_0``, so the policy is optimal for every ``S_0``, and the error of the regressed boundary enters every derivative with respect to ``S_0`` only at second order.
-The discontinuity of the exercise decision is then handled as the payoff at maturity: by vibrato. The paths are simulated at ``s_0 = 0`` and ``s_k = (k - \frac{1}{2}) h``, so that every exercise date is the midpoint of ``[s_k, s_{k+1}]`` and, given the ends, the log price at ``t_k`` is a Brownian bridge:
+The discontinuity of the exercise decision is then handled as the payoff at maturity: by vibrato. The paths are simulated at ``s_0 = 0`` and ``s_k = (k - \frac{1}{2}) h``, so that every exercise date is the midpoint of ``[s_k, s_{k+1}]``.
 
-```math
-X_{t_k} | X_{s_k}, X_{s_{k+1}} \sim \mathcal{N}(\frac{X_{s_k} + X_{s_{k+1}}}{2}, \frac{\sigma^2 h}{4})
-```
+!!! theorem "The law of an exercise date"
+    In the model of Black and Scholes, given the log price at the two ends, the log price at ``t_k`` is Gaussian,
+
+    ```math
+    X_{t_k} | X_{s_k}, X_{s_{k+1}} \sim \mathcal{N}\left(\frac{X_{s_k} + X_{s_{k+1}}}{2}, \frac{\sigma^2 h}{4}\right) ,
+    ```
+
+    and it does not depend on the rate, on the dividend and on the spot but through the two ends.
+
+!!! details "Proof"
+    A Brownian motion with drift, given its values at the ends of ``[a, b]``, is a Brownian bridge, whatever the drift: at ``t`` its mean interpolates the two values and its variance is ``\sigma^2 (t - a)(b - t) / (b - a)``. Here ``t - a = b - t = h / 2``
+    and ``b - a = h``.
 
 The bridge values are conditionally independent, and the future of a path depends on ``X_{t_k}`` only through the decision at ``t_k``. The value of each path is computed backwards:
 
