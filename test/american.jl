@@ -88,4 +88,23 @@ end
         @test only(ReverseDiff.gradient(x -> price(x[1]), [S0_v])) ≈ delta rtol = 1e-12
         @test collect(value_and_derivatives(price(taylor_expand(identity, S0_v, order = 2)))) ≈ [val, delta, gamma] rtol = 1e-12
     end
+    # The policy sees values only, so the maturity may carry derivatives through the FFT density of the step (#128).
+    @testset "maturity, Kou" begin
+        price(x) = pricer(kou(σ, S0_v, 0.0)..., rfCurve, Vibrato(MonteCarloConfiguration(500, 6), VibratoMonteCarloAnalytic()), AmericanOption(x, K, false))
+        (val, theta, _) = value_and_derivatives(price(taylor_expand(identity, T, order = 2)))
+        @test price(T) ≈ val rtol = 1e-12
+        @test ForwardDiff.derivative(price, T) ≈ theta rtol = 1e-10
+        @test price(hyper(T, 1.0, 0.0, 0.0)).epsilon1 ≈ theta rtol = 1e-10
+    end
+    # Only the maturity is a dual number: FinancialMonteCarlo's payout is then a Float64 or a dual. Wrong prices with AVX-512 (#136).
+    @testset "maturity, Heston, $(nameof(typeof(rule)))" for rule in (VibratoMonteCarloStandard(12), VibratoMonteCarloAnalytic(40), VibratoMonteCarlo.VibratoMonteCarloGaussHermite(40), VibratoMonteCarloGaussLegendre(), VibratoMonteCarlo.VibratoMonteCarloStratified(12))
+        for isCall in (true, false)
+            price(x) = pricer(heston(σ, S0_v, 0.01)..., rfCurve, Vibrato(MonteCarloConfiguration(600, 5), rule), AmericanOption(x, K, isCall))
+            theta = ForwardDiff.derivative(price, T)
+            for (x, derivative) in ((dual(T, 1.0), DualNumbers.epsilon), (hyper(T, 1.0, 0.0, 0.0), y -> y.epsilon1))
+                @test price(x).value ≈ price(T) rtol = 1e-12
+                @test derivative(price(x)) ≈ theta rtol = 1e-10
+            end
+        end
+    end
 end

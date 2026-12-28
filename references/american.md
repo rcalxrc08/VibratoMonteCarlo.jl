@@ -8,7 +8,7 @@ _Stage 05 reference._ (Layer 3 reference: stable facts, loaded only when a stage
 
 ## Black–Scholes: vibrato over every exercise date
 
-- Pass 1 (independent paths, values only, `exercise_regions`) turns the regressions into exercise regions in log price
+- Pass 1 (independent paths, values only, `exercise_regions`, a constant for differentiation with its simulation, #128) turns the regressions into exercise regions in log price
   (`positive_intervals`), fixed in price space.
 - Pass 2 simulates `2 Nstep` half steps (same MC configuration, shared rng) so that every exercise date `t_k` is the
   midpoint of `[s_k, s_{k+1}]`, `s_k = (k - 1/2) dt`, where `log S_{t_k}` is a Brownian bridge (mean of the ends, std
@@ -25,7 +25,7 @@ _Stage 05 reference._ (Layer 3 reference: stable facts, loaded only when a stage
 - Since the optimal boundary does not depend on `S0`, a policy fixed in price space gives the `S0` derivatives of every
   order (the regression error enters them only at second order).
 - The bridge sums its segments with `sum(f, segments)` over callable structs (`PayoffAt`, `UnitPayoff`), which carry the
-  payoff as a type: `payout_s` dispatches on them.
+  payoff as a type: `payout_number`, under `payout_s`, dispatches on them.
 
 ## Lévy and Heston: frozen decisions
 
@@ -33,7 +33,8 @@ The decision to exercise at `t_k` is taken at `t_{k-1}` and the cash flow is the
 `E[payoff(S_{t_k}) | S_{t_{k-1}}]` over one step (`frozen_laws` returns the paths and the laws of one step: `FrozenFFT`,
 the FFT `FFTStepLaw` and its `value_law` for the values only regressions, which needs `VibratoMonteCarloAnalytic`, for
 Lévy; `FrozenHeston`, Gaussian with the variance of the path from `simulate_with_vol`, for Heston; `step_payoffs`
-smooths a set of paths at once). One AD cash flow per path at its exercise date. Any other model throws.
+smooths a set of paths at once). `exercise_dates` runs the regressions, values only and a constant for differentiation (#128), and
+returns the date of each path. One AD cash flow per path at its exercise date. Any other model throws.
 
 ## Limits
 

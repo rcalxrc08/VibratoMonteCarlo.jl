@@ -6,7 +6,7 @@
 
 | Load | Why |
 |:--|:--|
-| `vibrato_am.jl` | the frozen-decision pricer (Lévy, Heston: `frozen_laws`, `FrozenFFT`, `FrozenHeston`, `step_payoffs`), the Black–Scholes bridge (`exercise_regions`, `positive_intervals`, `bridge_step`: `host_bridge` on blocks of paths, `bridge_vibrato` path by path when the order of the derivatives is unknown, `lrm_segment`) |
+| `vibrato_am.jl` | the frozen-decision pricer (Lévy, Heston: `frozen_laws`, `FrozenFFT`, `FrozenHeston`, `step_payoffs`, `exercise_dates`), the Black–Scholes bridge (`exercise_regions`, `positive_intervals`, `bridge_step`: `host_bridge` on blocks of paths, `bridge_vibrato` path by path when the order of the derivatives is unknown, `lrm_segment`) |
 | `references/american.md` | the two methods, the half steps, the bridge |
 | `references/method_limits.md` | the gamma of the frozen method, the bridge variance in `Nstep` |
 | `references/gpu.md` | regressions on the host, the rest on the device |
@@ -14,8 +14,10 @@
 ## Process
 
 - Regressions on values only (`innermost_value`s); derivatives only through the vibrato of the cash flows.
+- The policy (`exercise_regions`, `exercise_dates`) is a constant for every back-end (`src/constants.jl`, #128): values in, no AD number out.
 - Never smooth the exercise decisions.
-- Sums over segments with callable structs (`PayoffAt`, `UnitPayoff`), on which `payout_s` dispatches.
+- Sums over segments with callable structs (`PayoffAt`, `UnitPayoff`), on which `payout_number` (under `payout_s`) dispatches.
+- The frozen-decision pricer takes the payoffs of the option on values (`value_option`), so that a dual maturity leaves them inferred (#136).
 
 ## Outputs
 

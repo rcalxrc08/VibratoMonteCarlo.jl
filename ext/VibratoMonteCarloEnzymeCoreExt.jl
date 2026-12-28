@@ -8,15 +8,10 @@ using EnzymeCore: EnzymeRules, within_autodiff
 
 VibratoMonteCarlo.differentiates_floats(::Nothing) = within_autodiff()
 
-# The draws, made from values: the samples of the inner integration and of the subordinator
-EnzymeRules.inactive(::typeof(VibratoMonteCarlo.inner_samples!), args...) = nothing
-EnzymeRules.inactive(::typeof(VibratoMonteCarlo.stratified_samples!), args...) = nothing
-EnzymeRules.inactive(::typeof(VibratoMonteCarlo.strata_survival), args...) = nothing
-EnzymeRules.inactive(::typeof(VibratoMonteCarlo.init_lrm_vec), args...) = nothing
-EnzymeRules.inactive(::typeof(VibratoMonteCarlo.draw_subordinator), args...) = nothing
-# the payoffs at the nodes of the FFT density, values only
-EnzymeRules.inactive(::typeof(VibratoMonteCarlo.node_payoffs), args...) = nothing
-# the exercise regions are found on values
-EnzymeRules.inactive(::typeof(VibratoMonteCarlo.exercise_regions), args...) = nothing
+# Enzyme does not read the marks of ChainRules: the constants for differentiation are inactive. The list, and what is left
+# out of it here, is in src/constants.jl (#128).
+for f in setdiff(VibratoMonteCarlo.CONSTANTS, VibratoMonteCarlo.NOT_ENZYME)
+    @eval EnzymeRules.inactive(::$(typeof(f)), args...) = nothing
+end
 
 end # module

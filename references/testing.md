@@ -33,7 +33,10 @@ about 4 min on an MX150.
   AD backends agree, a smile against its options alone, and no weight without derivatives.
 - `american.jl`: `Vibrato` on American options. BS put value, delta and gamma against a Crank–Nicolson PDE of the
   Bermudan with the same dates (`bermudan_pde`, defined in the file); calls without dividends against the European price
-  (BS and Kou with gamma, Heston value and delta against the MC pricer); all AD backends agree.
+  (BS and Kou with gamma, Heston value and delta against the MC pricer); all AD backends agree; Heston with a `Dual` or `Hyper`
+  maturity, on the five Gaussian rules, against the plain price and ForwardDiff (#136). This one and the payoff of the user in `path_blocks.jl`
+  can only fail on a processor with AVX-512 and without `--check-bounds=yes`, which `Pkg.test` sets: after a change to the loops of
+  `path_blocks.jl`, run the two files with `julia --project=test`.
 - `plans.jl`: `init`/`solve`/`with_model`/`with_market` of FinancialMonteCarlo with every method: the prices and the
   ForwardDiff derivatives of `pricer` bit for bit; the score terms of a binary under Mooncake and Enzyme.
 - `conditional.jl`: `ConditionalSaltando` (Kou, Merton, VG, NIG; European and binary) against `VibratoSaltando` on the
@@ -45,7 +48,7 @@ about 4 min on an MX150.
 - `path_blocks.jl` (D-016): the blocks of paths (hyper duals) against the node by node code (TaylorSeries) on the same paths,
   more than two blocks of them (and the shorter blocks of `Standard(1000)`): the five Gaussian rules, plain, antithetic and Sobol, a call, a put, a binary and a smile, on
   Black-Scholes and Kou, to 1e-10; the price without derivatives; a third derivative with nested ForwardDiff; the bridge of
-  the American put; no weight below `floatmin` in Float32 and Float64 (#77).
+  the American put; a payoff of the user with a dual maturity (#136); no weight below `floatmin` in Float32 and Float64 (#77).
 - `stratified.jl` (#103): `VibratoMonteCarloStratified`: the strata have equal mass under the design density (a fine
   trapezoid), the mean over seeds against Gauss-Legendre and `blsbin` within 5 standard errors (value, delta, gamma, vega,
   volga; a call, a binary and a digital window without `singular_points`; three `alpha`), the same on six models and three
@@ -53,11 +56,14 @@ about 4 min on an MX150.
   seed, smiles against their options, seeds, validation, `CudaMode` refused.
 - `smiles.jl`: European and binary smiles through `Vibrato`, `VibratoSaltando` and `PureLRM`: every entry against the
   option priced alone on the same seed, a binary smile against `blsbin`.
-- `mooncake.jl`: reverse gradients of a BS binary (Gauss-Legendre and stratified samples) and of `VibratoSaltando` on VG (with `κ` and `T`) against ForwardDiff,
+- `constants.jl` (#128): the list of `src/constants.jl` and its exceptions against the marks of ChainRules and the rules of the Enzyme and
+  Mooncake extensions. Seconds.
+- `mooncake.jl`: reverse gradients of a BS binary (Gauss-Legendre and stratified samples), of `VibratoSaltando` on VG (with `κ` and `T`) and
+  of an American put on Heston with random inner samples against ForwardDiff,
   forward gradient of the FFT `Vibrato` on VG against hyper duals (ForwardDiff against them too). Compiling the rules
   takes minutes, so it has few paths and few cases.
 - `enzyme.jl` (#97): forward and reverse gradients against ForwardDiff on a BS binary, `VibratoSaltando` on VG (with `κ` and
-  `T`), the FFT `PureLRM` and the American put, and two Hessians. About 3 min, all of it compilation.
+  `T`), the FFT `PureLRM` and the American put (Black-Scholes, Heston, Kou), and two Hessians. About 3 min, all of it compilation.
 - `zygote.jl` (#97): `PureLRM` on every inner rule, a smile, the FFT density and a Hessian against ForwardDiff; the methods
   with paths throw our `ArgumentError`. About 1 min.
 - `hessians.jl` (#96): ReverseDiff and Mooncake (its `prepare_hessian_cache`) against `ForwardDiff.hessian`, and `v_mod` through

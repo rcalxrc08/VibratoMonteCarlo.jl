@@ -5,7 +5,13 @@ an agent reads first._ Updated: 2026-12-28
 
 ## Current focus
 
+#136 (2026-12-28, branch `claude/dual-maturity`, D-019): wrong prices with a `Dual` or `Hyper` maturity on processors with AVX-512, American options on Heston
+and payoffs of the user on `vanilla_payout`: `@simd ivdep` over a payoff that is not inferred. Fixed; the Julia report is in a comment on the issue.
+
 Unreleased (2026-12-28): Julia 1.10 dropped (the author's choice, 2026-12-27): the compat floor is 1.11, CI runs Julia 1.
+
+#128 (2026-12-27, branch `claude/constants-list`, D-018): one list of the constants for differentiation, `src/constants.jl`, for ChainRules, Enzyme and
+Mooncake. Mooncake gradients take 0.23-0.94 of the time, Enzyme's reverse mode works on American options on Heston and Kou. GPU suite not run.
 
 0.10.3 (2026-12-26, LocalRegistry), on FinancialMonteCarlo 0.13 (its #147, #140): a `BrownianMotion` takes a curve as drift, so `drifted_brownian` and
 `drifted_brownian!` are gone; `AbstractCudaMode` is `CudaMode`, and the engines are not exported.
@@ -100,6 +106,8 @@ in Float32 (#70), ChainRulesCore dropped (#71), FinancialFFT 0.7, American price
 
 | Item | Branch | Issue | Next step |
 |:--|:--|:--|:--|
+| Payoffs that are not inferred under `ivdep` | `claude/dual-maturity` | #136 | review; report the compiler defect to Julia |
+| One list of the constants for differentiation | `claude/constants-list` | #128 | review; then the GPU suite |
 | Device-only code split | `master` | #75 | list the device-only functions per stage, then move them with their contracts |
 
 ## Known issues

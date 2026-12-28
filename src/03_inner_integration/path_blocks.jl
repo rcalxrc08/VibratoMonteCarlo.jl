@@ -75,23 +75,33 @@ function start_block!(sums::BlockMoments, mu, option)
     end
     return nothing
 end
-# One node of weight w at the prices `price`, for every path of the block. Without derivatives the price needs only
-# Σ w p, where the baseline cancels.
-function add_node!(sums::BlockMoments{1}, z, w, price, option, n)
-    M = only(sums.moments)
-    @inbounds @simd ivdep for j = 1:n
-        M[j] = muladd(at(w, j), payout_s(price[j], option), M[j])
+# One node of weight w at the prices `price`, for every path of the block. ivdep, which the hessians need to stay fast, only
+# where the payoff is inferred: a payoff that is a Union (a Float64 or a dual, when only the maturity is a dual number) sits in
+# one memory slot that Julia reuses at every path, and ivdep tells LLVM that no memory is shared. With AVX-512 the paths of
+# a vector then all read the payoff of the last one (#136, D-019).
+function add_node!(sums::BlockMoments, z, w, price, option, n)
+    if inferred_payoff(price, option)
+        @inbounds @simd ivdep for j = 1:n
+            add_path!(sums, j, at(z, j), at(w, j), payout_s(price[j], option))
+        end
+    else
+        @inbounds @simd for j = 1:n
+            add_path!(sums, j, at(z, j), at(w, j), payout_s(price[j], option))
+        end
     end
     return nothing
 end
-function add_node!(sums::BlockMoments, z, w, price, option, n)
-    moments, mass, baseline = sums.moments, sums.mass, sums.baseline
-    @inbounds @simd ivdep for j = 1:n
-        w_j = at(w, j)
-        mass[j] += w_j
-        add_powers!(moments, j, w_j * (payout_s(price[j], option) - baseline[j]), at(z, j))
-    end
+# known to the compiler: one of the two loops is compiled
+inferred_payoff(price, option) = isconcretetype(Base.promote_op(payout_number, eltype(price), typeof(option)))
+# Without derivatives the price needs only Σ w p, where the baseline cancels.
+Base.@propagate_inbounds function add_path!(sums::BlockMoments{1}, j, z, w, p)
+    M = only(sums.moments)
+    M[j] = muladd(w, p, M[j])
     return nothing
+end
+Base.@propagate_inbounds function add_path!(sums::BlockMoments, j, z, w, p)
+    sums.mass[j] += w
+    return add_powers!(sums.moments, j, w * (p - sums.baseline[j]), z)
 end
 @inline add_powers!(::Tuple{}, j, q, z) = nothing
 Base.@propagate_inbounds function add_powers!(moments::Tuple, j, q, z)

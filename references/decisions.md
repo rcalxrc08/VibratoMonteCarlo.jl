@@ -219,3 +219,42 @@ were set at the same time.
   alternating processes before it is believed (rcalxrc08/FinancialFFT.jl#162). No timings on the pushes to the default branch.
 - **Alternatives:** a package of the author with alternating processes (one more repository); identical scripts copied in every package.
 - **Status:** active
+
+## D-018 (2026-12-27, #128) One list of the constants for differentiation
+
+- **Decision:** `CONSTANTS` in `src/constants.jl` (included last) names every function without a derivative in any argument. The extensions
+  of Enzyme and Mooncake define their rules in a loop over it; `NOT_CHAINRULES`, `NOT_ENZYME` and `NOT_MOONCAKE` hold what a back-end
+  leaves out, with the reason. The marks of ChainRules stay in `chain_rules.jl`. `test/constants.jl` compares the list, the marks and the
+  rules. As in FinancialFFT (its D-027).
+- **Why:** ChainRules, Enzyme and Mooncake do not read each other's marks: 11, 7 and 5 functions, by hand, and nothing said which
+  differences were meant.
+- **New constants, found by profiling:** the exercise policy of the frozen American options (`exercise_dates`), the simulation of the
+  policy paths on Black-Scholes (in `exercise_regions`), the payoffs at values (`payout_s`, `payout_f`), the moments of the FFT density
+  with the stripping of its values (`grid_moments`), the density on values (`value_law`), the checks of the constructors with their messages.
+- **Measured** (Julia 1.13.4, Mooncake 0.5.81, Enzyme 0.13.235, 200 paths × 5 steps, fresh alternating processes, minimum of 3 rounds,
+  new time over old): Mooncake 0.68-0.70 on the Gaussian gradients, 0.51 and 0.72 through the FFT density, 0.94, 0.23 and 0.34 on American options
+  on Black-Scholes, Heston and Kou; Enzyme 0.74-0.77 forward on the last two, whose reverse mode failed and now works, 0.91-1.01 elsewhere;
+  Zygote 0.91-1.00; prices and ForwardDiff unchanged (1.00-1.02).
+- **Consequences:** a new constant is a name in the list and a mark, or an exception with its reason. `derivative_order`, `moment_count`,
+  `carries_derivatives` and `v_mod` ask `differentiates_floats` and are never in it. `Vibrato` on American options on Kou takes
+  derivatives over `T`, because the policy law no longer carries them.
+- **Alternatives:** a Mooncake rule by hand for `stratified_samples!`, that restores its buffers: the loop rule gave the right gradients
+  1.7 times faster there, but it breaks the contract of a rule that writes in an argument. Not taken, the rule is experimental.
+  Payoffs inactive for Enzyme: 1.1-1.2 times slower.
+- **Status:** active
+
+## D-019 (2026-12-28, #136) `@simd ivdep` only over a payoff that is inferred
+
+- **Decision:** `add_node!` has two loops: with `ivdep` when the compiler infers one concrete type for the payoff (`inferred_payoff`), with
+  `@simd` alone when it does not. The frozen American options take their payoffs from the option on values (`value_option`), so that
+  a dual maturity gets the fast loop too.
+- **Why:** when only the maturity is a DualNumbers or HyperDualNumbers number, FinancialMonteCarlo's `vanilla_payout` returns a `Float64`
+  or a dual. Julia keeps such a `Union` in one stack slot, the same at every iteration, and `ivdep` marks the accesses to this slot as
+  independent too: with AVX-512 LLVM stores the payoff of the last path of a vector and reads it for all of them. Every price of an
+  `AmericanOption` on Heston with such a maturity was wrong (240 of 240), and so was a European payoff of the user on `vanilla_payout`. Seen on Julia 1.12.4 and
+  1.13.4 in a few lines without packages, not on 1.11.8 and not with `-C haswell`. The source has no dependency between iterations: a
+  defect of the compiler, though Julia documents `ivdep` for non-generic code only.
+- **Measured** (Xeon with AVX-512, Julia 1.13.4): the other prices and derivatives are the same bit for bit (960 cases), no time went up.
+- **Alternatives:** no `ivdep` at all: up to 1.9 times as long per node for a hessian on short blocks. The payoffs in a buffer first: 1.2-1.4
+  times on blocks of 512 for a price. The option on values only: leaves the payoffs of the user wrong.
+- **Status:** active

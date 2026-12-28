@@ -26,6 +26,12 @@ using Mooncake
         @test copy(Mooncake.value_and_gradient!!(Mooncake.prepare_gradient_cache(f, y0), f, y0)[2][2]) ≈ ForwardDiff.gradient(f, y0) rtol = 1e-12
     end
 
+    @testset "reverse, frozen exercise policy" begin
+        # the regressions and the draws of the policy are a constant (#128), the random inner rule draws in both passes
+        f(x) = pricer(HestonProcess(x[2], 0.3, 0.0, 2.0, -0.5, 0.09), Underlying(x[1], x[4]), ZeroRate(x[3]), Vibrato(MonteCarloConfiguration(200, 5), VibratoMonteCarloStandard(16)), AmericanOption(1.0, 105.0, false))
+        @test gradient(f, Mooncake.prepare_gradient_cache(f, x0)) ≈ ForwardDiff.gradient(f, x0) rtol = 1e-12
+    end
+
     @testset "forward, FFT density" begin
         f(x) = pricer(variance_gamma(x[2], x[1], x[4])..., ZeroRate(x[3]), Vibrato(MonteCarloConfiguration(200, 2), VibratoMonteCarloAnalytic()), EuropeanOption(1.0, 105.0))
         reference = [HyperDualNumbers.eps1(f(hyper.(x0, Float64.(eachindex(x0) .== i), Float64.(eachindex(x0) .== i), 0.0))) for i in eachindex(x0)]

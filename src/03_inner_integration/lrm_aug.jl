@@ -11,12 +11,13 @@ end
 
 function fft_step_law(f::FinancialFFT.FFTDensity)
     # The grid of FinancialFFT is a constant for differentiation (Chernoff range), so a and dx carry no derivative.
-    m, s = grid_moments(innermost_value.(f.values), innermost_value(f.a), innermost_value(f.dx))
+    m, s = grid_moments(f)
     return FFTStepLaw(f, m, s)
 end
-# the mean and the standard deviation of a density on a grid, values only
-function grid_moments(values, a, dx)
-    x = range(a, step = dx, length = length(values))
+# the mean and the standard deviation of a density on a grid, values only: the whole of it is a constant (constants.jl)
+function grid_moments(f)
+    values, dx = innermost_value.(f.values), innermost_value(f.dx)
+    x = range(innermost_value(f.a), step = dx, length = length(values))
     w = values .* dx
     m = sum(x .* w)
     s = sqrt(sum(@. (x - m)^2 * w))
@@ -34,7 +35,7 @@ function step_zero_rate(r, d, rfCurve, t0, t1)
     return ZeroRate((interval_integral(r - d, t0, t1) + interval_integral(d, zero(Δ), Δ)) / Δ)
 end
 # The same law with values only: the regressions of the American options see no derivative.
-value_law(f::FinancialFFT.FFTDensity) = fft_step_law(FinancialFFT.FFTDensity(innermost_value.(f.values), f.a, f.b, f.dx))
+value_law(f::FinancialFFT.FFTDensity) = fft_step_law(FinancialFFT.FFTDensity(innermost_value.(f.values), innermost_value(f.a), innermost_value(f.b), innermost_value(f.dx)))
 
 # The inner rules of the FFT density: checked by the pricers before they simulate the paths and compute the density (#83).
 # The method alone cannot check it in its constructor, where the process is not known.

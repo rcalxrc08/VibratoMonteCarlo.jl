@@ -10,6 +10,10 @@ differentiates_floats(::Any) = false
 # infinite loss), ArgumentError for a misconfigured method, checked in its constructor so it fails before any pricing.
 check_domain(cond::Bool, value, msg::AbstractString) = cond ? nothing : throw(DomainError(value, msg))
 check_argument(cond::Bool, msg::AbstractString) = cond ? nothing : throw(ArgumentError(msg))
+# The checks of the constructors take the raw inputs and build their message inside: constants for differentiation
+# (constants.jl), so that no back-end differentiates a string (#128).
+check_positive(n, what) = check_argument(n > 0, "$what must be positive, got $n")
+check_grid(x_min, x_max) = check_argument(x_min < x_max, "grid of VibratoMonteCarloAnalytic must have x_min < x_max, got [$x_min, $x_max]")
 
 """
     VibratoMonteCarloStandard(Nsim_lrm = 200)
@@ -21,7 +25,7 @@ they are a one dimensional Sobol sequence randomly shifted for every path (Cranl
 struct VibratoMonteCarloStandard <: AbstractVibrato
     Nsim_lrm::Int
     function VibratoMonteCarloStandard(Nsim_lrm::Int = 200)
-        check_argument(Nsim_lrm > 0, "number of inner simulations of VibratoMonteCarloStandard must be positive, got $Nsim_lrm")
+        check_positive(Nsim_lrm, "number of inner simulations of VibratoMonteCarloStandard")
         return new(Nsim_lrm)
     end
 end
@@ -48,8 +52,8 @@ struct VibratoMonteCarloAnalytic <: AbstractVibrato
     x_max::Float64
     # ±5 standard deviations miss part of the score terms in the upper tail, where a call payoff is large: volga was 3-45% off on VG.
     function VibratoMonteCarloAnalytic(Npoints::Int = 200, x_min::Float64 = -7.0, x_max::Float64 = 7.0)
-        check_argument(Npoints > 0, "number of integration points of VibratoMonteCarloAnalytic must be positive, got $Npoints")
-        check_argument(x_min < x_max, "grid of VibratoMonteCarloAnalytic must have x_min < x_max, got [$x_min, $x_max]")
+        check_positive(Npoints, "number of integration points of VibratoMonteCarloAnalytic")
+        check_grid(x_min, x_max)
         return new(Npoints, x_min, x_max)
     end
 end
@@ -81,7 +85,7 @@ kink or the jump of a payoff: prefer `VibratoMonteCarloGaussLegendre`.
 struct VibratoMonteCarloGaussHermite <: AbstractVibrato
     Npoints::Int
     function VibratoMonteCarloGaussHermite(Npoints::Int = 200)
-        check_argument(Npoints > 0, "number of integration points of VibratoMonteCarloGaussHermite must be positive, got $Npoints")
+        check_positive(Npoints, "number of integration points of VibratoMonteCarloGaussHermite")
         return new(Npoints)
     end
 end
@@ -104,7 +108,7 @@ on Black and Scholes, American options on Black and Scholes).
 struct VibratoMonteCarloGaussLegendre <: AbstractVibrato
     Npoints::Int
     function VibratoMonteCarloGaussLegendre(Npoints::Int = 32)
-        check_argument(Npoints > 0, "number of integration points of VibratoMonteCarloGaussLegendre must be positive, got $Npoints")
+        check_positive(Npoints, "number of integration points of VibratoMonteCarloGaussLegendre")
         return new(Npoints)
     end
 end

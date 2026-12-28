@@ -15,17 +15,31 @@ function pricer(mcProcess::FinancialMonteCarlo.BaseProcess, und::FinancialMonteC
     r = constant_rate(rfCurve.r, "Vibrato on American options")
     constant_rate(FinancialMonteCarlo.dividend(und), "Vibrato on American options")
     T = am_opt.T
-    Nstep = mcBaseData.Nstep
-    dt = T / Nstep
+    dt = T / mcBaseData.Nstep
     S, laws = frozen_laws(mcProcess, und, rfCurve, mcBaseData, vb_mc, T)
+    args = LRMInterfaceArguments(init_lrm_vec(vb_mc, mcBaseData, S), value_option(am_opt))
+    exercise_idx = exercise_dates(laws, S, args, exp(-innermost_value(r) * innermost_value(dt)), innermost_value(und.S0), mcBaseData, vb_mc)
+    # Cash flows with derivatives, one smoothed payoff per path at its exercise date.
+    cash = step_payoffs(laws, Val(false), S, axes(S, 1), exercise_idx, args, mcBaseData, vb_mc)
+    return mean(@. cash * exp(-r * dt * $(on_device(mcBaseData, mcProcess, exercise_idx))))
+end
+
+# The option on values: the payoffs are taken at values only, and with a dual number in the maturity alone FinancialMonteCarlo's
+# payout is a Float64 or a dual, which keeps the loops over the paths scalar (#136). The binary payoff is inferred as it is.
+value_option(am_opt) = am_opt
+value_option(am_opt::AmericanOption) = AmericanOption(innermost_value(am_opt.T), innermost_value(am_opt.K), am_opt.isCall)
+
+# The exercise date of every path, from regressions of the cash flows discounted by df per step on S / scale. Values only, a
+# constant for differentiation (constants.jl): no back-end differentiates the regressions (#128). The random inner rules
+# draw here, in a copy of the buffers of args: a constant writes in no argument but the generator.
+@noinline function exercise_dates(laws, S, args, df, scale, mcBaseData, vb_mc)
     S_value = innermost_value.(S)
     S_value_host = to_host(S_value)
-    Nsim = size(S, 1)
-    args = LRMInterfaceArguments(init_lrm_vec(vb_mc, mcBaseData, S), am_opt)
+    Nsim, Nstep = size(S, 1), size(S, 2) - 1
+    am_opt = args.option
+    value_args = LRMInterfaceArguments(deepcopy(args.Z), am_opt)
     # the smoothed values of the paths `paths` at the column k, on the host
-    smoothed_values(paths, k) = to_host(step_payoffs(laws, Val(true), S_value, paths, k, args, mcBaseData, vb_mc))
-    df = exp(-innermost_value(r) * dt)
-    scale = innermost_value(und.S0)
+    smoothed_values(paths, k) = to_host(step_payoffs(laws, Val(true), S_value, paths, k, value_args, mcBaseData, vb_mc))
     # Column k of S is t_{k-1}. Each path is exercised at t_{exercise_idx}, with cash flow (at that date) cash_flow.
     exercise_idx = fill(Nstep, Nsim)
     cash_flow = smoothed_values(1:Nsim, Nstep)
@@ -41,9 +55,7 @@ function pricer(mcProcess::FinancialMonteCarlo.BaseProcess, und::FinancialMonteC
         @views @. cash_flow[itm[exercised]] = exercise_value[exercised] / df
         @views @. exercise_idx[itm[exercised]] = k
     end
-    # Cash flows with derivatives, one smoothed payoff per path at its exercise date.
-    cash = step_payoffs(laws, Val(false), S, 1:Nsim, exercise_idx, args, mcBaseData, vb_mc)
-    return mean(@. cash * exp(-r * dt * $(on_device(mcBaseData, mcProcess, exercise_idx))))
+    return exercise_idx
 end
 
 # The entries (paths[j], cols[j]) of the matrix M (cols a column or one per path), gathered by linear index on the device
@@ -70,13 +82,12 @@ struct FrozenHeston{R, M, N, D}
     V_value::N
     dt::D
 end
-step_variances(laws::FrozenHeston, ::Val{false}) = (laws.rd, laws.V)
-step_variances(laws::FrozenHeston, ::Val{true}) = (innermost_value(laws.rd), laws.V_value)
+step_variances(laws::FrozenHeston, ::Val{false}) = (laws.rd, laws.V, laws.dt)
+step_variances(laws::FrozenHeston, ::Val{true}) = (innermost_value(laws.rd), laws.V_value, innermost_value(laws.dt))
 function step_payoffs(laws::FrozenHeston, values, S, paths, cols, args, mcBaseData, vb_mc)
-    rd, V = step_variances(laws, values)
+    rd, V, dt = step_variances(laws, values)
     S_prev = gather_at(S, paths, cols, mcBaseData)
     V_prev = gather_at(V, paths, cols, mcBaseData)
-    dt = laws.dt
     mu = @. log(S_prev) + (rd - V_prev / 2) * dt
     sigma = @. sqrt(V_prev * dt)
     return lrm_paths(mu, sigma, args, mcBaseData, vb_mc)
@@ -109,10 +120,7 @@ function pricer(mcProcess::BlackScholesProcess, und::FinancialMonteCarlo.Abstrac
     d = constant_rate(FinancialMonteCarlo.dividend(und), "Vibrato on American options")
     S0 = und.S0
     # Pass 1: the exercise regions, from Longstaff-Schwartz on independent paths with values only.
-    value_process = BlackScholesProcess(innermost_value(σ))
-    # The regressions index single paths: they run on the host, on values (with CudaMode the paths come to the host).
-    S_policy = to_host(FinancialMonteCarlo.simulate(value_process, FinancialMonteCarlo.Underlying(innermost_value(S0), innermost_value(d)), ZeroRate(innermost_value(r)), mcBaseData, T))
-    regions = exercise_regions(S_policy, am_opt, exp(-innermost_value(r) * dt), innermost_value(S0), innermost_value(σ) * sqrt(T))
+    regions = exercise_regions(σ, S0, d, r, dt, am_opt, mcBaseData)
     # Pass 2: paths on the half steps. Column 2k is s_k = (k - 1/2) dt, the exercise date t_k = k dt is the midpoint
     # of [s_k, s_{k+1}] and given its ends log S_{t_k} is Gaussian (Brownian bridge).
     # same sampling, mode and random state (the default constructor, with every field), twice the steps
@@ -133,9 +141,18 @@ function pricer(mcProcess::BlackScholesProcess, und::FinancialMonteCarlo.Abstrac
     return mean(W)
 end
 
+# The exercise regions of the Black-Scholes model, from paths of its values. A constant for differentiation, the simulation
+# of these paths included (constants.jl, #128). A maturity that is an AD number throws, as it did before.
+@noinline function exercise_regions(σ, S0, d, r, dt, am_opt, mcBaseData)
+    v_σ, v_S0, v_r, T = innermost_value(σ), innermost_value(S0), innermost_value(r), am_opt.T
+    # The regressions index single paths: they run on the host, on values (with CudaMode the paths come to the host).
+    S_policy = to_host(FinancialMonteCarlo.simulate(BlackScholesProcess(v_σ), FinancialMonteCarlo.Underlying(v_S0, innermost_value(d)), ZeroRate(v_r), mcBaseData, T))
+    return regression_regions(S_policy, am_opt, exp(-v_r * dt), v_S0, v_σ * sqrt(T))
+end
+
 # Longstaff-Schwartz backward induction on values only. Returns, for each exercise date t_k, the exercise region
 # {payoff > 0, payoff > continuation value} as a list of intervals in log price.
-function exercise_regions(S, am_opt, df, scale, width)
+function regression_regions(S, am_opt, df, scale, width)
     Nstep = size(S, 2) - 1
     payoff(s) = innermost_value(FinancialMonteCarlo.payout(s, am_opt))
     cash_flow = payoff.(S[:, end])
@@ -204,14 +221,14 @@ end
 
 # Value at the previous date of a path that, at the exercise date (bridge mean m, standard deviation s), is exercised
 # in region (discounted payoff) and otherwise continues with value W.
-# The integrands of the bridge as callable structs: payout_s dispatches on them.
+# The integrands of the bridge as callable structs: payout_number dispatches on them.
 struct PayoffAt{O}
     option::O
 end
 (p::PayoffAt)(x) = payout_f(x, p.option)
 struct UnitPayoff end
 (::UnitPayoff)(x) = 1
-payout_s(s, ::UnitPayoff) = one(s)
+payout_number(s, ::UnitPayoff) = one(s)
 segments_integral(segments, m, s, h) = sum(segment -> lrm_segment(segment[1], segment[2], m, s, h), segments)
 
 function bridge_vibrato(W, m, s, region, am_opt, discount)

@@ -29,8 +29,10 @@ end
 v_mod(x::AbstractFloat) = differentiates_floats(nothing) ? exp(x - innermost_value(x)) : one(x)
 
 # the payoff at a price s (a value), and at a log price z
-payout_s(s, eu_opt) = innermost_value(FinancialMonteCarlo.payout(s, eu_opt))
+payout_s(s, eu_opt) = innermost_value(payout_number(s, eu_opt))
 payout_f(z, eu_opt) = payout_s(exp(z), eu_opt)
+# the payoff as the option gives it, of the number type of its fields: a Union when only the maturity is a dual number (#136)
+payout_number(s, eu_opt) = FinancialMonteCarlo.payout(s, eu_opt)
 
 # One strike of a smile. Its payoff is FinancialMonteCarlo's payout_strike, the formula a smile and its single options
 # share: a smile is integrated strike by strike, without a vector of options per path nor the payoffs of the whole smile
@@ -43,7 +45,7 @@ end
 Base.broadcastable(strike::SmileStrike) = Ref(strike)
 # f of every strike of the smile, in a vector: the only allocation of a smile per path
 map_strikes(f::F, smile::FinancialMonteCarlo.AbstractSmile{O}) where {F, O} = map((K, isCall) -> f(SmileStrike{O, typeof(K)}(K, isCall)), smile.K, smile.isCall)
-payout_s(s, strike::SmileStrike{O}) where {O} = innermost_value(FinancialMonteCarlo.payout_strike(s, strike.K, strike.isCall, O))
+payout_number(s, strike::SmileStrike{O}) where {O} = FinancialMonteCarlo.payout_strike(s, strike.K, strike.isCall, O)
 # The density integrates to one for any parameter, so the score terms in v_mod have zero mean and a constant baseline
 # (the payoff at the centre of the density, with no derivative) can be subtracted from the payoff and added back:
 # the value is unchanged, the derivatives only see payoff - baseline, which removes the baseline times the integration
