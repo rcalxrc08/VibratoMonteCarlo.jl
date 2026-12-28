@@ -78,7 +78,7 @@ end
 # One node of weight w at the prices `price`, for every path of the block. ivdep, which the hessians need to stay fast, only
 # where the payoff is inferred: a payoff that is a Union (a Float64 or a dual, when only the maturity is a dual number) sits in
 # one memory slot that Julia reuses at every path, and ivdep tells LLVM that no memory is shared. With AVX-512 the paths of
-# a vector then all read the payoff of the last one (#136, D-019).
+# a vector then all read the payoff of the last one (#136, D-019, JuliaLang/julia#66221: one loop again when it is fixed).
 function add_node!(sums::BlockMoments, z, w, price, option, n)
     if inferred_payoff(price, option)
         @inbounds @simd ivdep for j = 1:n

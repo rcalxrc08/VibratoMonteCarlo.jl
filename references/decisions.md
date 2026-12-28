@@ -253,7 +253,7 @@ were set at the same time.
   independent too: with AVX-512 LLVM stores the payoff of the last path of a vector and reads it for all of them. Every price of an
   `AmericanOption` on Heston with such a maturity was wrong (240 of 240), and so was a European payoff of the user on `vanilla_payout`. Seen on Julia 1.12.4 and
   1.13.4 in a few lines without packages, not on 1.11.8 and not with `-C haswell`. The source has no dependency between iterations: a
-  defect of the compiler, though Julia documents `ivdep` for non-generic code only.
+  defect of the compiler, though Julia documents `ivdep` for non-generic code only. Reported: JuliaLang/julia#66221.
 - **Measured** (Xeon with AVX-512, Julia 1.13.4): the other prices and derivatives are the same bit for bit (960 cases), no time went up.
 - **Alternatives:** no `ivdep` at all: up to 1.9 times as long per node for a hessian on short blocks. The payoffs in a buffer first: 1.2-1.4
   times on blocks of 512 for a price. The option on values only: leaves the payoffs of the user wrong.
