@@ -27,7 +27,8 @@ The vibrato step: the payoff integrated against the density of the last step, de
   `derivative_order` knows the order of the number type, `lrm_interface_vec!` node by node when it does not (TaylorSeries,
   ReverseDiff, the floats of Mooncake, Enzyme and Zygote) and for `PureLRM`. A new rule implements both, or stays out of `BlockRule`.
 - A loop of `path_blocks.jl` stays vectorized: no branch, `BranchFreeMath.exp` called directly (a wrapper is not inlined),
-  floats only; the derivatives enter in `score_coefficients`, once per path.
+  floats only; the derivatives enter in `score_coefficients`, once per path. `@simd ivdep` only on a loop whose types are all
+  inferred: a payoff of the user may not be (`inferred_payoff`, #136, D-019).
 - On shared nodes the strike-independent terms of the integrand (prices, density weights `v_mod`) are computed once
   per path for a smile, then each strike adds its payoff (`smile_node_terms`/`smile_node_sums`, `device_node_terms`/
   `device_smile_sums`, #87): change them with the single-option integrand, term by term.

@@ -242,3 +242,19 @@ were set at the same time.
   1.7 times faster there, but it breaks the contract of a rule that writes in an argument. Not taken, the rule is experimental.
   Payoffs inactive for Enzyme: 1.1-1.2 times slower.
 - **Status:** active
+
+## D-019 (2026-12-28, #136) `@simd ivdep` only over a payoff that is inferred
+
+- **Decision:** `add_node!` has two loops: with `ivdep` when the compiler infers one concrete type for the payoff (`inferred_payoff`), with
+  `@simd` alone when it does not. The frozen American options take their payoffs from the option on values (`value_option`), so that
+  a dual maturity gets the fast loop too.
+- **Why:** when only the maturity is a DualNumbers or HyperDualNumbers number, FinancialMonteCarlo's `vanilla_payout` returns a `Float64`
+  or a dual. Julia keeps such a `Union` in one stack slot, the same at every iteration, and `ivdep` marks the accesses to this slot as
+  independent too: with AVX-512 LLVM stores the payoff of the last path of a vector and reads it for all of them. Every price of an
+  `AmericanOption` on Heston with such a maturity was wrong (240 of 240), and so was a European payoff of the user on `vanilla_payout`. Seen on Julia 1.12.4 and
+  1.13.4 in a few lines without packages, not on 1.11.8 and not with `-C haswell`. The source has no dependency between iterations: a
+  defect of the compiler, though Julia documents `ivdep` for non-generic code only.
+- **Measured** (Xeon with AVX-512, Julia 1.13.4): the other prices and derivatives are the same bit for bit (960 cases), no time went up.
+- **Alternatives:** no `ivdep` at all: up to 1.9 times as long per node for a hessian on short blocks. The payoffs in a buffer first: 1.2-1.4
+  times on blocks of 512 for a price. The option on values only: leaves the payoffs of the user wrong.
+- **Status:** active
