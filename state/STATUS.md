@@ -1,9 +1,11 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth, this file is the index
-an agent reads first._ Updated: 2026-12-27
+an agent reads first._ Updated: 2026-12-28
 
 ## Current focus
+
+Unreleased (2026-12-28): Julia 1.10 dropped (the author's choice, 2026-12-27): the compat floor is 1.11, CI runs Julia 1.
 
 #128 (2026-12-27, branch `claude/constants-list`, D-018): one list of the constants for differentiation, `src/constants.jl`, for ChainRules, Enzyme and
 Mooncake. Mooncake gradients take 0.23-0.94 of the time, Enzyme's reverse mode works on American options on Heston and Kou. GPU suite not run.
@@ -112,7 +114,7 @@ in Float32 (#70), ChainRulesCore dropped (#71), FinancialFFT 0.7, American price
 | #88 | Mooncake in `CudaMode` fails: device broadcasts take the model as a struct (`Ref(mcProcess)` in `simulate_subordinator`), Mooncake threads only arrays and float scalars; the draws pass since FinancialMonteCarlo#68 (master, 2026-12-07) | ForwardDiff on the GPU |
 | — | Hessians of the FFT `Vibrato` with Mooncake throw (a foreigncall without a forward rule); `DifferentiationInterface.hessian` with Mooncake throws on simulated Brownian paths | ForwardDiff, ReverseDiff or Enzyme; `Mooncake.prepare_hessian_cache` for the second |
 | — | Heston Vibrato and American methods refuse rate or dividend curves (`ArgumentError`, #68) | constant rates |
-| — | American options on Heston with a maturity `T` that is a dual or hyper dual number (DualNumbers, HyperDualNumbers) give a wrong price on Julia 1.13, without an error: the payoff is then a `Float64` or a dual depending on the path, and the `@simd ivdep` loop of `add_node!` is compiled wrongly (right on 1.10) | ForwardDiff, TaylorSeries or ReverseDiff over `T` |
+| — | American options on Heston with a maturity `T` that is a dual or hyper dual number (DualNumbers, HyperDualNumbers) give a wrong price on Julia 1.13, without an error: the payoff is then a `Float64` or a dual depending on the path, and the `@simd ivdep` loop of `add_node!` is compiled wrongly | ForwardDiff, TaylorSeries or ReverseDiff over `T` |
 | #54 | FFT density path: binaries converge only O(dx) | finer grid |
 | — | Heston calls and puts, European and American, second derivatives: on the paths whose variance is at the floor they are rounding noise (relative error 1e-3 on the model of the tests, up to 0.2 on one with many such paths; as large before D-016; `references/method_limits.md`). Binaries do not have it | — |
 | #28 | FFT vibrato cannot differentiate κ of VG and NIG | — |

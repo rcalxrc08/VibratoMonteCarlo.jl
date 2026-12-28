@@ -204,8 +204,7 @@ const BRIDGE_Z = GAUSS_LEGENDRE_Z
 function lrm_segment(za, zb, m, s, h)
     c = (za + zb) / 2
     hw = (zb - za) / 2
-    # oftype, not a type T = typeof(hw) captured by the generator: a captured type is a DataType field of the closure,
-    # and the sum is not inferred on Julia 1.10
+    # oftype, not a type T = typeof(hw) captured by the generator: a captured type is a DataType field of the closure
     # log(s) once per segment, not at every node (#78)
     log_s = log(s)
     return sum(oftype(hw, BRIDGE_WEIGHTS[j]) * hw * bridge_integrand(@muladd(c + hw * oftype(hw, BRIDGE_NODES[j])), m, s, log_s, h) for j in eachindex(BRIDGE_NODES))
@@ -217,8 +216,7 @@ end
 
 # Value at the previous date of a path that, at the exercise date (bridge mean m, standard deviation s), is exercised
 # in region (discounted payoff) and otherwise continues with value W.
-# The integrands of the bridge as callable structs, and the sum over the segments with sum(f, segments): a generator
-# whose elements build a closure is not inferred on Julia 1.10.
+# The integrands of the bridge as callable structs: payout_s dispatches on them.
 struct PayoffAt{O}
     option::O
 end

@@ -104,8 +104,7 @@ using Statistics, ReverseDiff
         ref = pricer(kou_30(S0)..., rfCurve, LewisMethod(400.0, 200000), eu_opt)
         test_value_and_derivatives(res, ref; rtol = 7e-3)
         # Antithetic jumps: the spread of the Kou delta over seeds of 10k paths, antithetic against plain MC, is about 1.45
-        # times smaller (1.13: 1.51 on 384 seeds; 1.10, whose MersenneTwister seeding differs: 1.28 and 1.37 on two blocks
-        # of 128 seeds, 1.44 before FinancialMonteCarlo#54). On 128 seeds the ratio scatters by ±0.13, so 256 seeds and a
+        # times smaller (1.51 on 384 seeds). On 128 seeds the ratio scatters by ±0.13, so 256 seeds and a
         # threshold of 1.2 (3 standard deviations below). Unbiased, the mean error is within 1.1 standard errors.
         anti(seed) = MonteCarloConfiguration(10_000, 10; sampling = FinancialMonteCarlo.AntitheticMC(), seed = seed)
         plain(seed) = MonteCarloConfiguration(10_000, 10; seed = seed)

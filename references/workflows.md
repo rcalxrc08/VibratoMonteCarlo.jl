@@ -23,7 +23,7 @@ first (`references/dependencies.md`).
 ## CI
 
 - **GitHub Actions** is the CI:
-  - `CI.yml` runs the test suite on every push (Julia 1.10 and latest), with the private registry added through
+  - `CI.yml` runs the test suite on every push (Julia 1, the latest release), with the private registry added through
     `julia-buildpkg`'s `localregistry` input, and uploads the coverage to Codecov (needs the `CODECOV_TOKEN` secret).
   - `Benchmark.yml`: AirspeedVelocity.jl compares the suite with master on every pull request, in one comment (D-017).
   - `CompatHelper.yml` runs nightly and opens the compat-bump PRs that make up most recent commits.

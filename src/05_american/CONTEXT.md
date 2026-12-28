@@ -16,7 +16,7 @@
 - Regressions on values only (`innermost_value`s); derivatives only through the vibrato of the cash flows.
 - The policy (`exercise_regions`, `exercise_dates`) is a constant for every back-end (`src/constants.jl`, #128): values in, no AD number out.
 - Never smooth the exercise decisions.
-- Sums over segments with callable structs, not closures in generators (inference on Julia 1.10).
+- Sums over segments with callable structs (`PayoffAt`, `UnitPayoff`), on which `payout_s` dispatches.
 
 ## Outputs
 

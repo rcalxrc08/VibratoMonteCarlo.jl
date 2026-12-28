@@ -79,7 +79,7 @@ cases checked; on the FFT `Vibrato` they throw an error. Avoid
 methods that simulate Brownian paths.
 
 Enzyme differentiates the `Float64` call too, in forward and in reverse mode, Hessians (forward over reverse) included. Its
-error about runtime activity, frequent on Julia 1.10 and 1.11, goes away with `Enzyme.set_runtime_activity`:
+error about runtime activity, frequent on Julia 1.11, goes away with `Enzyme.set_runtime_activity`:
 
 ```julia
 using Enzyme

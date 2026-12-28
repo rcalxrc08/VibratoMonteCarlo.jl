@@ -3,7 +3,7 @@ using Enzyme: Enzyme
 
 # Enzyme differentiates the floats themselves (#97): without the EnzymeCore extension every score term was dropped and the
 # gradients were wrong without an error. The first call compiles, tens of seconds per case: few paths and few cases.
-# Runtime activity: Julia 1.10 and 1.11 need it on most cases, Julia 1.13 for the Hessians only.
+# Runtime activity: Julia 1.11 needs it on most cases, Julia 1.13 for the Hessians only.
 @testset "Enzyme" begin
     mc = MonteCarloConfiguration(200, 5)
     x0 = [100.0, 0.2, 0.02, 0.01] # S0, σ, r, d

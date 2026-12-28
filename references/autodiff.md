@@ -6,7 +6,7 @@ _Read before touching `innermost_value`, `v_mod`, an extension, or the element t
 
 - Each AD backend is a Julia package extension (`VibratoMonteCarlo<Pkg>Ext`): DualNumbers, HyperDualNumbers,
   ForwardDiff, Mooncake, EnzymeCore (Enzyme). Zygote needs none: its rules are ChainRules rules in `src/`. The backends are declared under `[weakdeps]`/`[extensions]` in
-  `Project.toml`, which requires Julia ≥ 1.9 (the package needs 1.10).
+  `Project.toml`, which requires Julia ≥ 1.9 (the package needs 1.11).
 - To support a new number type:
   1. Add `ext/VibratoMonteCarlo<Pkg>Ext.jl` that does `import VibratoMonteCarlo: v_mod` and adds methods
      (`innermost_value` is `FinancialToolbox.PrimalValues.innermost_value`: a new number type gets its `primal_value` method in FinancialToolbox, `references/inner_integration.md`).
@@ -39,7 +39,7 @@ a binary), and `carries_derivatives(::AbstractFloat) = false` the weight of `κ`
 - **`innermost_value` of a float** is FinancialToolbox's: from 0.8.10, in the code that Enzyme or Mooncake compile, it is a
   call that is never inlined and is opaque to LLVM, with a zero-derivative rule in each of its extensions (its D-016,
   FinancialToolbox#120). A rule on the identity alone is lost once it is inlined, and the derivative goes through, **without an error**.
-  Measured 2026-12-21: Enzyme on Julia 1.10 and 1.11 (not 1.13) gave the derivative 1 for `exp(x - innermost_value(x)) x` at 3,
+  Measured 2026-12-21: Enzyme on Julia 1.11 (not 1.13) gave the derivative 1 for `exp(x - innermost_value(x)) x` at 3,
   exact 4, and Mooncake a zero second derivative of `v_mod` on every Julia when its gradient is differentiated from outside
   (DifferentiationInterface, below), not in its own Hessians. A rule on a
   function that returns its argument is not safe. Not fixed for Enzyme inside a CUDA kernel (FinancialToolbox#121).
@@ -74,23 +74,22 @@ a binary), and `carries_derivatives(::AbstractFloat) = false` the weight of `κ`
 
 - **Hessians (#96): `Mooncake.prepare_hessian_cache` and `value_gradient_and_hessian!!`.** Exact against ForwardDiff (1e-15,
   Mooncake 0.5.78, 2026-12-22) on `PureLRM`, `Vibrato` on Black-Scholes (Gauss-Legendre and `Standard`), American options on
-  Black-Scholes and `VibratoSaltando` on VG with `κ` and `T`; the three of `test/hessians.jl` on Julia 1.10, 1.11 and 1.13.
+  Black-Scholes and `VibratoSaltando` on VG with `κ` and `T`; the three of `test/hessians.jl` on Julia 1.11 and 1.13.
 - Not `DifferentiationInterface.hessian` with `SecondOrder(AutoMooncakeForward, AutoMooncake)`: DifferentiationInterface
   0.7.22 has the code that calls Mooncake's Hessians, commented out, and differentiates the gradient itself. By then the
-  rules are inlined and may be lost: the paths fail with an error (`memmove`, in the pullback of `randn!`), so does `log` on
-  Julia 1.10, and a rule on an inlined identity is lost **without an error**. FinancialToolbox 0.8.10 and the rules of
+  rules are inlined and may be lost: the paths fail with an error (`memmove`, in the pullback of `randn!`), and a rule on an inlined identity is lost **without an error**. FinancialToolbox 0.8.10 and the rules of
   `init_lrm_vec`, `draw_subordinator` and `set_seed!` make it exact on `PureLRM` and VG from Julia 1.11.
 
 ## Enzyme (#97)
 
 - Through EnzymeCore (`VibratoMonteCarloEnzymeCoreExt`), forward and reverse, every method: checked against ForwardDiff to
   1e-13 on Black-Scholes, Heston, Kou, VG and NIG (with `κ` and `T`), the FFT density and American options on
-  Black-Scholes, on Julia 1.13, and on a part of the cases on 1.10 and 1.11.
-- `Enzyme.set_runtime_activity(mode)`: Julia 1.10 and 1.11 need it on many cases, Julia 1.13 for Hessians and in some calls
+  Black-Scholes, on Julia 1.13, and on a part of the cases on 1.11.
+- `Enzyme.set_runtime_activity(mode)`: Julia 1.11 needs it on many cases, Julia 1.13 for Hessians and in some calls
   (non-constant globals captured by the function). Without it Enzyme throws, it does not return a wrong number.
 - Not with rules of `v_mod` and `carries_derivatives`: on floats both are constants, folded before Enzyme looks for a rule.
 - On Julia 1.11 only, after Enzyme has run, ordinary calls that it compiled first may see `within_autodiff()` true: the
-  prices are right (the weight is `exp(0)`, last digits at most) and took 1-4% longer. 1.10 and 1.13 are not affected.
+  prices are right (the weight is `exp(0)`, last digits at most) and took 1-4% longer. 1.13 is not affected.
 - Hessians forward over reverse work; forward over forward fails to compile on `VibratoSaltando` on VG.
 - Known gaps: the *paths* of VG and NIG (American options, `Vibrato` through the FFT density) fail in the samplers of
   Distributions and Random. American options on Heston and Kou work in reverse mode since the exercise policy is a constant (#128).
