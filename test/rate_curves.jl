@@ -7,7 +7,7 @@ using Test, VibratoMonteCarlo, FinancialMonteCarlo
 @testset "Rate and dividend curves" begin
     S0, K, T = 100.0, 100.0, 1.0
     r_curve = ZeroRate(FinancialMonteCarlo.RateCurve([0.01, 0.02, 0.04, 0.05], 2.0))
-    d_curve = FinancialMonteCarlo.curve_from_nodes([0.0, 0.5, 1.0, 2.0], [0.0, 0.005, 0.01, 0.02])
+    d_curve = FinancialMonteCarlo.RateCurve([0.0, 0.005, 0.01, 0.02], [0.0, 0.5, 1.0, 2.0])
     r_flat = ZeroRate(FinancialMonteCarlo.integral(r_curve.r, T) / T)
     d_flat = FinancialMonteCarlo.integral(d_curve, T) / T
     mc = MonteCarloConfiguration(2_000, 10; sampling = FinancialMonteCarlo.AntitheticMC(), seed = 1)
