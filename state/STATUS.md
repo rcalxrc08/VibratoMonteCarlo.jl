@@ -5,7 +5,7 @@ an agent reads first._ Updated: 2026-12-28
 
 ## Current focus
 
-Checked against the notes on automatic differentiation (2026-12-28, not released): the last products and sums without `muladd` (the nodes of the smile, the sums of the paths, the drifts of the last step), and the
+Checked against the notes on automatic differentiation (2026-12-28, released in 0.10.6 on 2026-12-29, LocalRegistry): the last products and sums without `muladd` (the nodes of the smile, the sums of the paths, the drifts of the last step), and the
 tests need Zygote 0.7.19 and Enzyme 0.13.222, the lower bounds that those notes give.
 
 0.10.5 (2026-12-28, LocalRegistry): HyperDualNumbers 5, next to 4.2: it removes `hyper`, `eps1` and the other old names; the code has `Hyper`, `epsilon1`, `epsilon2` and `epsilon12`, which are in both.
