@@ -106,7 +106,7 @@ function reduce_paths(reduction::F, mcProcess::FinancialMonteCarlo.HestonProcess
     drift_rn = constant_rate(r, "Vibrato on Heston") - constant_rate(d, "Vibrato on Heston")
     (vol, S) = simulate_with_last_vol(mcProcess, und, rfCurve, mcBaseData, T - dt)
     # if vol is too low, the method does not work.
-    mu_jump = @views @. log(S[:, end]) + (drift_rn - vol / 2) * dt
+    mu_jump = @views @muladd @. log(S[:, end]) + (drift_rn - vol / 2) * dt
     sigma_jump = @. sqrt(dt * vol)
     Z = init_lrm_vec(vb_mc, mcBaseData, mu_jump)
     args = LRMInterfaceArguments(Z, eu_opt)

@@ -88,7 +88,7 @@ function step_payoffs(laws::FrozenHeston, values, S, paths, cols, args, mcBaseDa
     rd, V, dt = step_variances(laws, values)
     S_prev = gather_at(S, paths, cols, mcBaseData)
     V_prev = gather_at(V, paths, cols, mcBaseData)
-    mu = @. log(S_prev) + (rd - V_prev / 2) * dt
+    mu = @muladd @. log(S_prev) + (rd - V_prev / 2) * dt
     sigma = @. sqrt(V_prev * dt)
     return lrm_paths(mu, sigma, args, mcBaseData, vb_mc)
 end
@@ -281,7 +281,7 @@ function host_bridge(W, m, s, region, am_opt, discount, count::Val)
         end
         @inbounds for (j, i) in enumerate(paths)
             c = score_coefficients(m[i], terms, count)
-            values[i] = discount * moment_sum(c, payoff.moments, j) + W[i] * (1 - moment_sum(c, one_.moments, j))
+            values[i] = @muladd discount * moment_sum(c, payoff.moments, j) + W[i] * (1 - moment_sum(c, one_.moments, j))
         end
     end
     return values

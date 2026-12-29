@@ -145,8 +145,8 @@ function inner_mean(::typeof(integrand_lrm_vec_anti), Z, mu, sigma, smile::Finan
     v_mu = innermost_value(mu)
     v_sigma = innermost_value(sigma)
     log_sigma = log(sigma)
-    prices_p, weights_p = smile_node_terms(map(z -> v_mu + v_sigma * z, Z), mu, sigma, log_sigma)
-    prices_m, weights_m = smile_node_terms(map(z -> v_mu - v_sigma * z, Z), mu, sigma, log_sigma)
+    prices_p, weights_p = smile_node_terms(node_points(Z, mu, sigma), mu, sigma, log_sigma)
+    prices_m, weights_m = smile_node_terms(map(z -> @muladd(v_mu - v_sigma * z), Z), mu, sigma, log_sigma)
     return map_strikes(smile) do strike
         baseline = payout_f(v_mu, strike)
         return mean(i -> (smile_term(prices_m[i], weights_m[i], strike, baseline) + smile_term(prices_p[i], weights_p[i], strike, baseline)) / 2, eachindex(prices_p, prices_m))
@@ -341,8 +341,8 @@ function device_paths(mu, sigma, (Z, antithetic), smile::FinancialMonteCarlo.Abs
     end
     v_mu = innermost_value.(mu)
     v_sigma = innermost_value.(sigma)
-    prices_p, weights_p = device_node_terms((@. v_mu + v_sigma * Z), mu, sigma)
-    prices_m, weights_m = device_node_terms((@. v_mu - v_sigma * Z), mu, sigma)
+    prices_p, weights_p = device_node_terms(device_node_points(Z, mu, sigma), mu, sigma)
+    prices_m, weights_m = device_node_terms((@muladd @. v_mu - v_sigma * Z), mu, sigma)
     return reduce(hcat, map_strikes(smile) do strike
         baseline = device_baseline(mu, strike)
         return vec(mean(@. (smile_term(prices_m, weights_m, strike, baseline) + smile_term(prices_p, weights_p, strike, baseline)) / 2; dims = 2))

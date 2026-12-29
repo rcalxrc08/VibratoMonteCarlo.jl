@@ -117,7 +117,7 @@ weighted_sum(p, F::AbstractVector{<:AbstractFloat}) = dot(p, F)
 function weighted_sum(p, F)
     total = zero(eltype(F)) * zero(eltype(p))
     @inbounds @simd for i in eachindex(p, F)
-        total += p[i] * F[i]
+        total = muladd(p[i], F[i], total)
     end
     return total
 end
