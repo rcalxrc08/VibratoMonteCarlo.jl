@@ -1,16 +1,7 @@
-```@raw html
-<div class="fc-page-head">
-<p class="fc-kicker"><span>Theory</span> Conditioning, and the original Vibrato Saltando</p>
-```
-
 # Conditioning: Vibrato and Vibrato Saltando
 
 The payoff of a binary option jumps, but its expectation given the path up to the last step does not: it is a smooth function of that path and of the parameters. All the methods of the package differentiate this conditional expectation. They differ
 in what they condition on, and in how they compute what is left.
-
-```@raw html
-</div>
-```
 
 ## Conditional Expectation
 Let ``\mathcal{F}`` be the information we condition on, for instance the path up to a time ``\tau < T``. By the tower property
@@ -250,13 +241,10 @@ The draws of a Gamma or Inverse Gaussian sampler are not smooth in ``\kappa``, w
 ### Summary
 All of the methods condition on something, and integrate the last part against its law. They differ in what they condition on, which gives the law of what is left (``\mu`` is its mean), and in how the inner expectation is computed:
 
-| Process | Method | Conditioning on | Law of ``X_T`` | Inner expectation |
-|:--------|:---------|:----------------|:------------------------------------|:------------------|
-| Black and Scholes | `Conditional` | path up to ``T - h`` | ``\mathcal{N}(\mu, \sigma^2 h)`` | closed form |
-| Black and Scholes | `Vibrato` | path up to ``T - h`` | ``\mathcal{N}(\mu, \sigma^2 h)`` | integration |
-| Heston [heston1993](@cite) | `Vibrato` | path and variance ``v`` up to ``T - h`` | ``\mathcal{N}(\mu, v_{T-h} h)`` | integration |
-| Lévy | `Vibrato` | path up to ``T - h`` | FFT density | integration |
-| Kou, Merton | `ConditionalSaltando` | jumps and path up to the last jump ``\tau`` | ``\mathcal{N}(\mu, \sigma^2 (T - \tau))`` | closed form |
-| Kou, Merton | `VibratoSaltando` | jumps and path up to the last jump ``\tau`` | ``\mathcal{N}(\mu, \sigma^2 (T - \tau))`` | integration |
-| Variance Gamma, Normal Inverse Gaussian | `ConditionalSaltando` | subordinator ``G_T`` | ``\mathcal{N}(\mu, \sigma^2 G_T)`` | closed form |
-| Variance Gamma, Normal Inverse Gaussian | `VibratoSaltando` | subordinator ``G_T`` | ``\mathcal{N}(\mu, \sigma^2 G_T)`` | integration |
+- **`Conditional` and `Vibrato`, Black and Scholes**: the path up to ``T - h``. What is left is ``\mathcal{N}(\mu, \sigma^2 h)``
+- **`Vibrato`, Heston** [heston1993](@cite): the path and its variance ``v`` up to ``T - h``. What is left is ``\mathcal{N}(\mu, v_{T-h} h)``
+- **`Vibrato`, Lévy processes**: the path up to ``T - h``. What is left has a density computed by Fourier
+- **`ConditionalSaltando` and `VibratoSaltando`, Kou and Merton**: the jumps, and the path up to the last one at ``\tau``. What is left is ``\mathcal{N}(\mu, \sigma^2 (T - \tau))``
+- **`ConditionalSaltando` and `VibratoSaltando`, Variance Gamma and Normal Inverse Gaussian**: the subordinator ``G_T``. What is left is ``\mathcal{N}(\mu, \sigma^2 G_T)``
+
+The two conditional methods compute the inner expectation with a closed form, the others with an integral.

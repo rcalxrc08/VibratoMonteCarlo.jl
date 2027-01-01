@@ -1,16 +1,7 @@
-```@raw html
-<div class="fc-page-head">
-<p class="fc-kicker"><span>Theory</span> Variance and accuracy</p>
-```
-
 # Numerical refinements
 
 The estimators of [Conditioning: Vibrato and Vibrato Saltando](@ref) are exact in theory; the following refinements make the inner expectation accurate in practice.
 In all of them the inner law is Gaussian, ``X_T | X_{\tau} \sim \mathcal{N}(\mu, s^2)``, and the inner expectation is computed on the standardized variable ``Z = (X_T - \mu)/s``.
-
-```@raw html
-</div>
-```
 
 ## Payoff Centering
 The weights of the likelihood ratio method have zero mean, so a constant can be taken off the payoff for free.
