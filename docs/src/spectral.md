@@ -1,28 +1,14 @@
-```@raw html
-<div class="fc-page-head">
-<p class="fc-kicker"><span>Theory</span> Original result · Nicola Scaramuzzino, 2024</p>
-```
-
 # The Spectral Theorem
 
-In Black and Scholes every sensitivity of order ``n`` of a European option, with respect to any input, is a linear
-combination of the prices of at most ``2n + 1`` contracts, with coefficients that do not depend on the payoff. This is the
-Spectral Theorem. It is the meeting point of the two halves of this family of packages:
+In Black and Scholes every sensitivity of order ``n`` of a European option, with respect to any input, is a linear combination of the prices of at most ``2n + 1`` contracts, with coefficients that do not depend on the payoff.
 
-```@raw html
-</div>
-```
+So a few prices, computed once, give delta, vega, gamma and all the others up to that order. The theorem also explains why the two halves of this family of packages give the same numbers. This one differentiates the logarithm of the density of the final price, with the [likelihood ratio weights](lrm.md). [FinancialFFT.jl](https://rcalxrc08.github.io/FinancialFFT.jl/) differentiates the logarithm of the characteristic function, in the Lewis formula [lewis2001](@cite). Both are the same formula, that of Faà di Bruno for the exponential of a function, on the two sides of the Fourier transform.
 
-- VibratoMonteCarlo.jl differentiates the **log density** of the price at maturity, through the likelihood ratio
-  weights of [Pathwise and likelihood ratio methods](lrm.md), computed by `v_mod`.
-- [FinancialFFT.jl](https://rcalxrc08.github.io/FinancialFFT.jl/) differentiates the **log characteristic function**,
-  through automatic differentiation of `exp` of the characteristic exponent in the Lewis formula [lewis2001](@cite):
-  [The Dual Spectral Theorem](https://rcalxrc08.github.io/FinancialFFT.jl/spectral/) in its documentation.
+The page has three parts:
 
-Both are the same Faà di Bruno formula, applied to ``\exp`` of a logarithm, on the two sides of the Fourier transform.
-The Spectral Theorem is its statement in price space. Its **dual**, in frequency space, holds well beyond Black and
-Scholes: it turns the likelihood ratio weights into derivatives of the payoff, and links the Monte Carlo methods of this
-package to the Fourier methods of FinancialFFT.jl.
+- [The theorem](@ref), in the space of the prices, with its proof
+- [The dual theorem](@ref dual-spectral-theorem), in the space of the frequencies. There it holds for the spot, the rate and the dividend in every Lévy model
+- [The general dual theorem](@ref), for every parameter of every model with a characteristic exponent
 
 !!! info "History"
     The differentiation of the FFT methods and the Vibrato Monte Carlo methods were both part of the thesis
@@ -132,6 +118,30 @@ Three remarks make the count precise.
   odd powers of ``W_T`` in the sixth order example below.
 - The coefficients are the same for every payoff and every strike. For a whole smile the contracts ``G_k`` are needed at
   every strike, and each ``k`` is one Fourier transform over the strikes: ``2n + 1`` transforms in all.
+
+### A check at the first order
+
+Let ``\theta = \sigma``. The vega needs three contracts. Their prices are integrals against the density, here on a fine grid, and the coefficients are the derivatives of ``b_0``, ``b_1`` and ``b_2``:
+
+```@example spectral
+using FinancialToolbox, ForwardDiff
+S0, K, r, d, T, σ = 100.0, 110.0, 0.02, 0.01, 1.0, 0.2
+
+mean_of(σ) = log(S0) + (r - d - σ^2 / 2) * T
+function log_density_coefficients(σ)   # b₀, b₁, b₂
+    μ, variance = mean_of(σ), σ^2 * T
+    return [-(μ^2 / variance + log(2π * variance)) / 2, μ / variance, -1 / (2 * variance)]
+end
+a = ForwardDiff.derivative(log_density_coefficients, σ)
+
+μ, s = mean_of(σ), σ * sqrt(T)
+x = range(μ - 10s, μ + 10s, length = 100_001)
+payoff = max.(exp.(x) .- K, 0)
+G(k) = step(x) * sum(payoff .* x .^ k .* normpdf.((x .- μ) ./ s) ./ s)
+(theorem = exp(-r * T) * sum(a[k+1] * G(k) for k = 0:2), formula = blsvega(S0, K, r, T, σ, d))
+```
+
+For another payoff only the line `payoff` changes, and the coefficients `a` stay.
 
 ### Why it holds: exponential families
 

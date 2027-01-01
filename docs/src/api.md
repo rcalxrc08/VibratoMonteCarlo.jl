@@ -1,12 +1,8 @@
-```@raw html
-<div class="fc-page-head">
-<p class="fc-kicker"><span>Reference</span> Every exported name</p>
-```
-
 # API reference
 
-```@raw html
-</div>
+Every exported name, and the public ones, written with `VibratoMonteCarlo.` in front. The models, the contracts and `pricer` are in [FinancialMonteCarlo.jl](https://rcalxrc08.github.io/FinancialMonteCarlo.jl/).
+
+```@index
 ```
 
 ## Methods
@@ -36,9 +32,4 @@ Methods of the functions of FinancialMonteCarlo.jl.
 ```@docs
 FinancialMonteCarlo.variance(::FinancialMonteCarlo.BaseProcess, ::FinancialMonteCarlo.AbstractUnderlying, ::FinancialMonteCarlo.AbstractZeroRateCurve, ::VibratoMonteCarlo.AbstractVibratoMethod, ::Union{FinancialMonteCarlo.AbstractPayoff, FinancialMonteCarlo.AbstractSmile})
 FinancialMonteCarlo.confinter(::FinancialMonteCarlo.BaseProcess, ::FinancialMonteCarlo.AbstractUnderlying, ::FinancialMonteCarlo.AbstractZeroRateCurve, ::VibratoMonteCarlo.AbstractVibratoMethod, ::Union{FinancialMonteCarlo.AbstractPayoff, FinancialMonteCarlo.AbstractSmile}, ::Real)
-```
-
-## Index
-
-```@index
 ```

@@ -1,15 +1,8 @@
-```@raw html
-<div class="fc-page-head">
-<p class="fc-kicker"><span>Theory</span> Vibrato over every exercise date</p>
-```
-
 # American options
 
-An American option, exercisable at the dates ``t_k = k\,h``, ``k = 1, \dots, N``, ``h = T/N``, has the price
+The holder of an American option chooses when to exercise, and the gamma depends on how that choice moves with the spot. This page shows why the usual estimator loses this part, and how Vibrato keeps it in the model of Black and Scholes.
 
-```@raw html
-</div>
-```
+An option exercisable at the dates ``t_k = k\,h``, ``k = 1, \dots, N``, ``h = T/N``, has the price
 
 ```math
 V_0 = \sup_{\tau} \mathbb{E}(e^{-r \tau} \Phi(X_{\tau}))

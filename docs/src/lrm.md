@@ -1,16 +1,7 @@
-```@raw html
-<div class="fc-page-head">
-<p class="fc-kicker"><span>Theory</span> Two ways to differentiate an expectation</p>
-```
-
 # Pathwise and likelihood ratio methods
 
 A sensitivity is the derivative of an expectation. The derivative can go on the payoff, along each path, or on the density of the final price. The first way has little noise and needs a smooth payoff, the second takes any payoff and any order, and
 its noise grows. The other methods of the package combine the two.
-
-```@raw html
-</div>
-```
 
 ## The basic settings
 
@@ -147,15 +138,9 @@ The price of this generality is noise. In the mean ``\mu`` of a Gaussian density
 
 which explodes when ``s = \sigma \sqrt T`` is small, and the faster the higher the order.
 
-| | Pathwise | Likelihood ratio |
-|:--|:--|:--|
-| Differentiates | the payoff, along the path | the density |
-| Payoff | continuous | any |
-| Needs | the derivative of the path | the density |
-| Orders | the first one, for a call | all |
-| When ``s \to 0`` | the variance stays bounded | the variance of the weight grows like ``s^{-2n}`` |
+So each method has what the other lacks. The pathwise one keeps its variance bounded, and needs a continuous payoff and, for a call, stops at the first order. The likelihood ratio takes any payoff and any order, needs the density, and its variance grows like ``s^{-2n}``.
 
-[Conditioning: Vibrato and Vibrato Saltando](@ref) takes the first column for the path up to the last step, and the second one for what is left.
+[Conditioning: Vibrato and Vibrato Saltando](@ref) uses the first for the path up to the last step, and the second for what is left.
 
 ### Spectral Theorem for Black and Scholes
 The scores above are polynomials of degree at most 2 in ``x``, so the weight of order ``n`` is a polynomial of degree
