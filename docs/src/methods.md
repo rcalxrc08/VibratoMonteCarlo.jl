@@ -1,170 +1,56 @@
-```@raw html
-<div class="fc-page-head">
-<p class="fc-kicker"><span>Guide</span> Estimators and inner integrations</p>
-```
+# Choose a method
 
-# Methods
+The method depends on the model:
 
-Every estimator is a method struct passed to `pricer`, in the place of the `MonteCarloConfiguration` of
-FinancialMonteCarlo.jl. It holds the configuration of the outer simulation and, where there is one, the inner
-integration of the last step:
+- **Black–Scholes**: [`PureLRM`](@ref) for a European or a binary option. It is one integral, without paths, and has no noise
+- **Heston**: [`Vibrato`](@ref)
+- **Kou and Merton**: [`VibratoSaltando`](@ref)
+- **Variance Gamma and Normal Inverse Gaussian**: [`VibratoSaltando`](@ref), with one time step
+- **An American option, in any of these models**: [`Vibrato`](@ref)
 
-```@raw html
-</div>
-```
-
-| Method | Constructor | Conditions on | Models |
-|:--|:--|:--|:--|
-| [`Vibrato`](@ref) | `Vibrato(mc, vb_mc)` | the path up to the last time step | Black and Scholes, Heston, Lévy processes (FFT density) |
-| [`VibratoSaltando`](@ref) | `VibratoSaltando(mc, vb_mc)` | the jumps (Kou, Merton) or the subordinator ``G_T`` (VG, NIG) | Kou, Merton, Variance Gamma, Normal Inverse Gaussian |
-| [`PureLRM`](@ref) | `PureLRM(mc, vb_mc)` | nothing: the density at maturity | Black and Scholes, Lévy processes and Heston (FFT density) |
-| [`VibratoMonteCarlo.Conditional`](@ref) | `VibratoMonteCarlo.Conditional(mc)` | as `Vibrato`, closed form inner price | Black and Scholes |
-| [`VibratoMonteCarlo.ConditionalSaltando`](@ref) | `VibratoMonteCarlo.ConditionalSaltando(mc)` | as `VibratoSaltando`, closed form inner price | Kou, Merton, Variance Gamma, Normal Inverse Gaussian |
-
-`Vibrato` prices American options too, when the payoff is an `AmericanOption` or a `BinaryAmericanOption`, see
-[American options](american.md). The two conditional methods are not exported: they are the exact inner integration limit
-of `Vibrato` and `VibratoSaltando` on the same paths, mostly test oracles, and only price European and binary options.
-
-All of them agree with the closed formula of Black and Scholes, here for a binary call and its delta:
+Each takes the configuration of a simulation and a rule for the integral over what is left:
 
 ```@example methods
-using VibratoMonteCarlo, FinancialMonteCarlo, FinancialToolbox, HyperDualNumbers
-
-S0 = Hyper(100.0, 1.0, 1.0, 0.0)
-K, r, d, T, σ = 105.0, 0.02, 0.01, 1.0, 0.2
-model = BlackScholesProcess(σ)
-und = Underlying(S0, d) # spot and dividends, passed next to the model
-zero_rate = ZeroRate(r)
-option = BinaryEuropeanOption(T, K)
+using FinancialMonteCarlo, VibratoMonteCarlo
 mc = MonteCarloConfiguration(50_000, 10; sampling = AntitheticMC())
-exact = blsbin(S0, K, r, T, σ, d)
-
-inner = VibratoMonteCarloGaussLegendre()
-methods = [Vibrato(mc, inner), PureLRM(mc, inner), VibratoMonteCarlo.Conditional(mc)]
-value_delta_gamma(p) = [p.value, p.epsilon1, p.epsilon12]
-errors = map(methods) do method
-    price = pricer(model, und, zero_rate, method, option)
-    nameof(typeof(method)) => value_delta_gamma(price) - value_delta_gamma(exact)
-end
+method = Vibrato(mc, VibratoMonteCarloGaussLegendre())
+model, und, rate = BlackScholesProcess(0.2), Underlying(100.0), ZeroRate(0.02)
+pricer(model, und, rate, method, EuropeanOption(1.0, 100.0))
 ```
 
-`PureLRM` on Black and Scholes is one integral against the density at maturity: with Gauss-Legendre it is exact up to
-the quadrature error (rounding with 48 nodes), and the Monte Carlo configuration only provides the seed.
+## Which rule for the integral
 
-## Inner integrations
+- **[`VibratoMonteCarloGaussLegendre`](@ref)`()`** in all the cases above but one. It splits the integral at the strike, where the payoff has a jump or a corner, and 32 points for each piece give almost all the digits
+- **[`VibratoMonteCarloAnalytic`](@ref)`()`**, a grid of equal steps, when the law of the last step is computed by Fourier: `Vibrato` for an American option with a Lévy model, and `PureLRM` with any model but Black–Scholes
+- **[`VibratoMonteCarloStandard`](@ref)`()`**, random points, only to compare with the literature. Gammas are noisier, up to about 4%
 
-The inner expectation of every method but the conditional ones is an integral of the payoff against a density, on the
-standardized variable of the last step. The integration is the second argument of the method:
+The figure has the error of one integral, the gamma of a binary call:
 
-| Inner integration | Constructor | Nodes | Laws |
-|:--|:--|:--|:--|
-| [`VibratoMonteCarloGaussLegendre`](@ref) | `VibratoMonteCarloGaussLegendre(Npoints = 32)` | Gauss-Legendre on ``[-8.5, 8.5 + σ]`` standard deviations, split at the strikes, `Npoints` per piece | Gaussian |
-| [`VibratoMonteCarloAnalytic`](@ref) | `VibratoMonteCarloAnalytic(Npoints = 200, x_min = -7.0, x_max = 7.0)` | uniform grid on ``[x_{min}, x_{max}]`` standard deviations | Gaussian and FFT density |
-| [`VibratoMonteCarloStandard`](@ref) | `VibratoMonteCarloStandard(Nsim_lrm = 200)` | Monte Carlo samples, new for every path: plain, antithetic or Sobol, as the `MonteCarloConfiguration` | Gaussian |
-| [`VibratoMonteCarlo.VibratoMonteCarloStratified`](@ref) (experimental) | `VibratoMonteCarlo.VibratoMonteCarloStratified(Nsim_lrm = 32, alpha = 0.5)` | one antithetic pair per stratum of the normal, new for every path, strata placed by the size of the scores | Gaussian, CPU |
+![Error of the gamma of a binary call against the number of points: Gauss–Legendre split at the strike reaches the last digits with few tens of points, the others stop early](assets/figures/quadrature-light.svg)![Error of the gamma of a binary call against the number of points: Gauss–Legendre split at the strike reaches the last digits with few tens of points, the others stop early](assets/figures/quadrature-dark.svg)
 
-The payoff has a kink (a call) or a jump (a binary) at the strike. Split at the strike, every piece of the Gauss-Legendre
-rule has a smooth integrand and converges exponentially; across the jump, Gauss-Hermite, a uniform grid and Monte Carlo
-converge slowly:
+!!! warning "A binary option on a grid of equal steps needs many points"
+    The grid of `VibratoMonteCarloAnalytic` does not stop at the strike, so the value of a binary option is off by 2 to 3% with the default 200 points. With 2,000 points the error is ten times smaller: `VibratoMonteCarloAnalytic(2_000)`.
 
-![Relative error of the gamma of a binary call against the number of nodes of one inner integral](assets/figures/quadrature-light.svg)![Relative error of the gamma of a binary call against the number of nodes of one inner integral](assets/figures/quadrature-dark.svg)
+The grid covers 7 standard deviations on each side. A derivative that depends on the far tails, such as the one in the volatility of the variance of Heston, needs more: `VibratoMonteCarloAnalytic(2_000, -10.0, 10.0)`. With 5 standard deviations the second derivative in the volatility of a Variance Gamma call was up to 45% off.
 
-Gauss-Legendre is therefore the default choice on Gaussian laws. The FFT density of the Lévy processes, through
-`Vibrato`, `PureLRM` and American options, and of Heston through `PureLRM`, needs `VibratoMonteCarloAnalytic`: it comes
-from `FFTDensityInverter` of [FinancialFFT.jl](https://github.com/rcalxrc08/FinancialFFT.jl). Its trapezoid is not split at the strike, so a
-binary payoff converges only linearly in the node spacing (2-3% on the value of a binary with the 200 default nodes on
-Kou and Heston, ten times less with 2000), and derivatives that live in the tails of the density, as the one over the
-vol of vol of Heston, need wider bounds than ±7 standard deviations (±10 for 1e-6).
+## Why not `Vibrato` for a model with jumps
 
-## Choosing a method
+`Vibrato` also takes Kou, Merton, Variance Gamma and Normal Inverse Gaussian, with a law of the last step computed by Fourier. In Variance Gamma that law is singular when the step is short, and the gamma is then wrong. `VibratoSaltando` does not use it:
 
-- On Black and Scholes and Heston, `Vibrato` with `VibratoMonteCarloGaussLegendre`. On Black and Scholes `PureLRM` is
-  exact and needs no simulation.
-- On Kou and Merton, `VibratoSaltando`: the last step is exact and at least one time step long. It does not differentiate
-  over the jump intensity ``\lambda`` or the maturity ``T``: it warns.
-- On Variance Gamma and Normal Inverse Gaussian, `VibratoSaltando`: conditioned on the subordinator, it is exact for any
-  `Nstep`, and it differentiates over ``\kappa`` and ``T`` too. The FFT `Vibrato` needs a smooth density of the last
-  step, which the Variance Gamma density is only for ``dt / \kappa \gtrsim 2.5``:
+![Error of the gamma of a Variance Gamma call against the length of the last step: Vibrato fails for short steps, Vibrato Saltando does not](assets/figures/variance_gamma-light.svg)![Error of the gamma of a Variance Gamma call against the length of the last step: Vibrato fails for short steps, Vibrato Saltando does not](assets/figures/variance_gamma-dark.svg)
 
-![Relative error of the gamma of a Variance Gamma call against the length of the last step](assets/figures/variance_gamma-light.svg)![Relative error of the gamma of a Variance Gamma call against the length of the last step](assets/figures/variance_gamma-dark.svg)
+## What each method cannot do
 
-On Kou and Merton, `VibratoSaltando` with `SobolMC` or `AntitheticMC` applies them to the jumps as well: each path
-takes a fixed number of uniforms, the number of jumps and their sizes by inversion of their laws, the times as sorted
-uniforms (a path with more jumps than the cap, at probability ``10^{-9}``, draws them from the generator). Sobol uses
-the coordinates after those of the diffusion, antithetic pairs the reflected uniforms. FinancialMonteCarlo does the same
-for its own paths of Kou and Merton. On Variance Gamma and Normal Inverse Gaussian both apply to ``G_T``, drawn by
-inversion.
+**Kou and Merton with `VibratoSaltando`**: the derivatives in the intensity ``λ`` and in the maturity are wrong, because the last jump moves with them. A warning appears. Use a Fourier method of FinancialFFT.jl for these two.
 
-## Smiles
+**Heston with `Vibrato`**: the paths have the error of their time steps, and so have the derivatives. Compare a European option with a Fourier method, and add steps.
 
-A smile of strikes with one maturity is priced on the same paths, with one price per strike:
+**Variance Gamma, when ``T / κ`` is small**: the derivatives of high order in the spot do not exist at one strike, ``K = S_0 e^{(r - d - ψ) T}``, and close to it they are noisy. The derivative of order ``n`` of a call exists for ``T / κ > (n - 1) / 2``, and its simulation has a finite variance for ``T / κ > n - 1``. So a gamma needs a maturity longer than ``κ``. This is a property of the price, not of the method.
 
-```@example methods
-smile = EuropeanOptionSmile(T, [90.0, 100.0, 110.0], [false, true, true])
-prices = pricer(model, und, zero_rate, Vibrato(mc, inner), smile)
-[(value = p.value, delta = p.epsilon1, gamma = p.epsilon12) for p in prices]
-```
+**Variance Gamma and Normal Inverse Gaussian, in ``κ``**: these derivatives are right, and the noisiest. With 500,000 paths the one of Variance Gamma has an error of about 3%.
 
-## Error estimates
+**American options**: in Black–Scholes everything works, and the gamma needs more paths when there are more exercise dates. In the other models [the gamma is too low](usage.md#American-options).
 
-`variance` and `confinter` of FinancialMonteCarlo.jl take these methods too, for European options and smiles. The sample of
-a path is its price given what the method conditions on:
+## Two methods for tests
 
-```@example methods
-flat = Underlying(100.0, d) # the error of the price: no derivatives in the inputs
-vibrato = Vibrato(mc, inner)
-price = pricer(model, flat, zero_rate, vibrato, option)
-interval = confinter(model, flat, zero_rate, vibrato, option)
-(; price, interval, exact = blsbin(100.0, K, r, T, σ, d))
-```
-
-The interval covers the Monte Carlo noise only, at 99% by default, not the error of a quadrature nor the bias of the time
-steps on Heston. With `SobolMC` the points are not independent, so it is not an error estimate. `PureLRM`, which simulates
-no paths, American options, and inputs that carry derivatives throw an error.
-
-## Plans
-
-The pricing plans of FinancialMonteCarlo.jl take these methods too: `init` sets a method up for a model and a market,
-`solve` prices, `with_model` and `with_market` move the plan, with any AD number:
-
-```@example methods
-plan = init(vibrato, BlackScholesProcess(σ), flat, zero_rate)
-spot(S0) = with_market(plan, Underlying(S0, d), zero_rate)
-greeks = solve(spot(Hyper(100.0, 1.0, 1.0, 0.0)), option)
-higher_volatility = solve(with_model(plan, BlackScholesProcess(σ + 0.05)), option)
-(price = solve(plan, option), delta = greeks.epsilon1, gamma = greeks.epsilon12, higher_volatility)
-```
-
-The prices and the derivatives are those of `pricer`, bit for bit, and so is the cost: a plan of these methods keeps no
-paths yet.
-
-## American options
-
-`Vibrato` prices an option exercisable at the `Nstep` dates of the time grid, with the exercise policy of
-Longstaff-Schwartz. On Black and Scholes the policy is fixed in price space and every exercise date is integrated with
-the likelihood ratio method over a Brownian bridge, so that the gamma is unbiased for the policy:
-
-```@example methods
-put = AmericanOption(T, K, false)
-vibrato = Vibrato(MonteCarloConfiguration(20_000, 10), inner)
-price = pricer(model, und, zero_rate, vibrato, put)
-(value = price.value, delta = price.epsilon1, gamma = price.epsilon12)
-```
-
-On Lévy processes and Heston the exercise decisions are frozen when differentiating: value and delta are accurate, the
-gamma misses the term of the exercise boundary and is biased low, see [American options](american.md).
-
-## Limits
-
-These are limits of the methods, measured against the Lewis formula, not defects:
-
-- With `VibratoMonteCarloStandard` the gammas are noisier than with quadrature: up to about 4% at ``10^5`` paths and
-  `Nstep = 300`, where values and deltas are within 2e-3.
-- The bounds of `VibratoMonteCarloAnalytic` must reach far enough in the upper tail, where a call payoff is large: at ±5
-  standard deviations the volga of a Variance Gamma call was 3-45% off, at ±7 (the default) it is within noise.
-- `VibratoSaltando` on Variance Gamma, with ``a = T / \kappa``: the ``n``-th ``S_0`` derivative of a call at
-  ``K = S_0 e^{(r - d - \psi) T}`` exists only for ``a > (n - 1) / 2``, and the estimator has finite variance only for
-  ``a > n - 1``. This is the smoothness of the true price, not of the estimator.
-- Derivatives over ``\kappa`` through the law of ``G_T`` are the noisiest: at ``5 \cdot 10^5`` paths the standard
-  deviation of ``\partial_\kappa`` is 3% on Variance Gamma and 1.2% on NIG.
-- `Vibrato` on American options on Black and Scholes has an unbiased gamma, but its variance grows with `Nstep`.
+[`VibratoMonteCarlo.Conditional`](@ref) and [`VibratoMonteCarlo.ConditionalSaltando`](@ref) compute the last integral with a formula in the place of a rule. They take the same paths as `Vibrato` and `VibratoSaltando`, and price only European and binary options. They are useful to check the other two.
