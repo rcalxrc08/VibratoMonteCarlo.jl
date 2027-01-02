@@ -1,6 +1,3 @@
-codecov:
-  notify:
-    after_n_builds: 3 # the test jobs of CI.yml: no status before all of them have sent their part
 comment: false
 ignore:
   - "src/methods/cuda/*"
