@@ -259,15 +259,27 @@ end
 # derivatives is unknown (path_blocks.jl).
 bridge_step(W, m, s, region, am_opt, discount, mcBaseData) = host_bridge(W, m, s, region, am_opt, discount, moment_count(promote_type(eltype(m), typeof(s))))
 host_bridge(W, m, s, region, am_opt, discount, ::Nothing) = bridge_vibrato.(W, m, s, Ref(region), Ref(am_opt), discount)
+# the floats of Mooncake and Enzyme: the moments are a constant, as in table_paths
+host_bridge(W, m::AbstractVector{<:AbstractFloat}, s::AbstractFloat, region, am_opt, discount, ::Nothing) = table_bridge(W, m, s, region, am_opt, discount, Val(2 * FLOAT_ORDER + 1))
 # The value of a path at the previous date is discount Σ_k c_k P_k + W (1 - Σ_k c_k E_k), with c_k the coefficients of its
 # density weight, P_k and E_k the moments of the payoff and of 1 over the exercise region: the density integrates to one, so
 # the continuation region needs no nodes. Only the paths that can reach the region are integrated, the others keep W.
 function host_bridge(W, m, s, region, am_opt, discount, count::Val)
+    values = copy(W)
+    terms = sigma_terms(s)
+    foreach_bridge_block(m, s, region, am_opt, count) do payoff, one_, paths
+        @inbounds for (j, i) in enumerate(paths)
+            c = score_coefficients(m[i], terms, count)
+            values[i] = @muladd discount * moment_sum(c, payoff.moments, j) + W[i] * (1 - moment_sum(c, one_.moments, j))
+        end
+    end
+    return values
+end
+# f(payoff, one_, paths) of every block of the paths that reach the region, with the moments of the payoff and of 1: values only
+function foreach_bridge_block(f::F, m, s, region, am_opt, count) where {F}
     v_m, v_s = innermost_value.(m), innermost_value(s)
     Z = convert(eltype(v_m), BRIDGE_Z)
     reached = findall(x -> any(((lo, hi),) -> max((lo - x) / v_s, -Z) < min((hi - x) / v_s, Z), region), v_m)
-    values = copy(W)
-    terms = sigma_terms(s)
     rule = (convert(Vector{eltype(v_m)}, BRIDGE_NODES), convert(Vector{eltype(v_m)}, BRIDGE_WEIGHTS))
     for paths in Iterators.partition(reached, PATH_BLOCK)
         block = BlockBuffers{eltype(v_m)}(v_m[paths], v_s)
@@ -279,9 +291,31 @@ function host_bridge(W, m, s, region, am_opt, discount, count::Val)
             @. block.upper = clamp((hi - block.mu) / v_s, -Z, Z)
             add_bridge_piece!(payoff, one_, am_opt, block, rule)
         end
-        @inbounds for (j, i) in enumerate(paths)
+        f(payoff, one_, paths)
+    end
+    return nothing
+end
+# paths × (payoff, 1) × moments, zero on the paths that do not reach the region
+bridge_table(m, s, region, am_opt, count) = natively(fill_bridge_table, m, s, region, am_opt, count)
+function fill_bridge_table(m, s, region, am_opt, count::Val{K}) where {K}
+    table = zeros(promote_type(eltype(m), typeof(s)), length(m), 2, K)
+    foreach_bridge_block(m, s, region, am_opt, count) do payoff, one_, paths
+        store_moments!(table, payoff, paths, 1, 0)
+        store_moments!(table, one_, paths, 2, 0)
+    end
+    return table
+end
+function table_bridge(W, m, s, region, am_opt, discount, count)
+    table = bridge_table(m, s, region, am_opt, count)
+    values = Vector{promote_type(eltype(W), eltype(m), typeof(s), typeof(discount))}(undef, length(W))
+    terms = sigma_terms(s)
+    @inbounds for i in eachindex(values)
+        # the mass over the region: zero on a path that does not reach it, which keeps W
+        if iszero(table[i, 2, 1])
+            values[i] = W[i]
+        else
             c = score_coefficients(m[i], terms, count)
-            values[i] = @muladd discount * moment_sum(c, payoff.moments, j) + W[i] * (1 - moment_sum(c, one_.moments, j))
+            values[i] = @muladd discount * table_sum(c, table, i, 1, 1) + W[i] * (1 - table_sum(c, table, i, 2, 1))
         end
     end
     return values

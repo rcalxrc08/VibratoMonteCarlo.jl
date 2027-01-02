@@ -265,3 +265,14 @@ were set at the same time.
 - **Why:** in the comments of the past pull requests 102 of the 128 rows always moved together. No row had a binary option, which is what these methods are for, nor Mooncake, Zygote or Enzyme.
 - **Consequences:** how a row is chosen is in `benchmark/CONTEXT.md`.
 - **Status:** active
+
+## D-021 (2027-01-02, #147) Mooncake and Enzyme differentiate one sum per path, not the nodes
+
+- **Decision:** for the floats that these two differentiate, the moments of the payoff at the nodes are a constant (`moment_table`, `bridge_table`), computed in
+  blocks of paths as for the other number types (D-016). They differentiate the last sum, where the weight of the density enters once per path.
+- **Why:** a float does not tell the order of its derivatives, so they kept the code node by node: 15 to 28 prices for a gradient, where the simulation alone costs 2 to 4.
+- **Measured** (i7-8550U, Julia 1.13.4, 20 000 paths, gradient in three inputs, ms): binary on Black–Scholes 271 to 27 with Mooncake and 290 to 22 with Enzyme, ForwardDiff 16. An American put on Black–Scholes (5000 paths, 20 steps) 1348 to 181 and 1849 to 196.
+- **Consequences:** the order has a bound, `FLOAT_ORDER = 3`, since nothing tells it: gradients, Hessians and one order more are exact. The loops run through a dynamic
+  dispatch (`natively`), because in Enzyme's pipeline they do not vectorize.
+- **Alternatives:** a rule for each back-end with the closed-form partials of a path: three sets of rules, and a second derivative would need a rule of its own.
+- **Status:** active

@@ -5,6 +5,8 @@ an agent reads first._ Updated: 2027-01-02
 
 ## Current focus
 
+0.10.7 (2027-01-02, not released yet), #147 (D-021): gradients of `Vibrato` and `VibratoSaltando` with Mooncake and Enzyme about 10 times faster, the bridge of American options included.
+
 CI (2027-01-02): the tests run in three parallel jobs, the lines of `files` in `.github/workflows/CI.yml`, and the benchmark suite has a row for each path (D-020), binary options and the reverse modes included.
 
 Documentation reviewed and redesigned (2027-01-01, #143): it starts from what the package does and similar ones do not, the Greeks of binary options at any order and models with jumps. The choices are in `references/docs_design.md`. Code: nothing unreleased. Open for a user: #54, a binary option with the density on a grid.

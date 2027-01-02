@@ -43,6 +43,9 @@ a binary), and `carries_derivatives(::AbstractFloat) = false` the weight of `κ`
   exact 4, and Mooncake a zero second derivative of `v_mod` on every Julia when its gradient is differentiated from outside
   (DifferentiationInterface, below), not in its own Hessians. A rule on a
   function that returns its argument is not safe. Not fixed for Enzyme inside a CUDA kernel (FinancialToolbox#121).
+- **The inner integration is not differentiated node by node (#147, D-021).** `moment_table` and `bridge_table` are constants. They call their loops through
+  `natively`, a dynamic dispatch, because Enzyme compiles an inactive function in its own pipeline, where the loops over the paths do not vectorize
+  (74 ms for a gradient in place of 22). A new constant with a long loop needs the same.
 - **The constants for differentiation are one list, `CONSTANTS` in `src/constants.jl` (#128, D-018).** The extensions of Enzyme and
   Mooncake define their rules in a loop over it; Zygote reads the `@non_differentiable` marks of
   `src/03_inner_integration/chain_rules.jl`. A new function without a derivative in any argument, for any number type (checks,
