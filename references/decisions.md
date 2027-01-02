@@ -258,3 +258,10 @@ were set at the same time.
 - **Alternatives:** no `ivdep` at all: up to 1.9 times as long per node for a hessian on short blocks. The payoffs in a buffer first: 1.2-1.4
   times on blocks of 512 for a price. The option on values only: leaves the payoffs of the user wrong.
 - **Status:** active
+
+## D-020 (2027-01-02) The benchmark suite has a row for each path, not every number type on every case
+
+- **Decision:** about 60 rows in place of 128. Every inner rule on Black–Scholes, every kind of last step on a smile, then the Greeks of a binary option, with each back-end that differentiates these methods.
+- **Why:** in the comments of the past pull requests 102 of the 128 rows always moved together. No row had a binary option, which is what these methods are for, nor Mooncake, Zygote or Enzyme.
+- **Consequences:** how a row is chosen is in `benchmark/CONTEXT.md`.
+- **Status:** active

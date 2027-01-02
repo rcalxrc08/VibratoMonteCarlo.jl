@@ -13,7 +13,7 @@
 
 ## Process
 
-Add a test to the file of the stage it checks; a new file goes into `runtests.jl` and guards on `TEST_UTILS_LOADED`.
+Add a test to the file of the stage it checks; a new file goes into `runtests.jl` and one line of `files` in `.github/workflows/CI.yml` (a job per line, in parallel; `context.jl` checks it), and guards on `TEST_UTILS_LOADED`.
 Test through the public API (exported or documented names), so that uncovered code is dead code, code of a GPU or a rule of
 an AD back-end (#99); a test of an internal that no price can isolate says why in a comment, "Internals on purpose".
 Calibrate a tolerance on the spread over several seeds, not on one run. GPU tests go to `cuda/runtests.jl` (opt-in, own

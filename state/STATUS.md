@@ -5,6 +5,8 @@ an agent reads first._ Updated: 2027-01-02
 
 ## Current focus
 
+CI (2027-01-02): the tests run in three parallel jobs, the lines of `files` in `.github/workflows/CI.yml`, and the benchmark suite has a row for each path (D-020), binary options and the reverse modes included.
+
 Documentation reviewed and redesigned (2027-01-01, #143): it starts from what the package does and similar ones do not, the Greeks of binary options at any order and models with jumps. The choices are in `references/docs_design.md`. Code: nothing unreleased. Open for a user: #54, a binary option with the density on a grid.
 
 Checked against the notes on automatic differentiation (2026-12-28, released in 0.10.6 on 2026-12-29, LocalRegistry): the last products and sums without `muladd` (the nodes of the smile, the sums of the paths, the drifts of the last step), and the

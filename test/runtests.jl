@@ -12,7 +12,12 @@ end
 
 @testset "VibratoMonteCarlo" begin
     for name in (isempty(ARGS) ? TEST_FILES : ARGS)
-        include("$name.jl")
+        # the testsets report only at the end: a hung file shows up by name in the log, and the times share the files among the jobs of CI
+        @info "Running $name.jl"
+        flush(stderr)
+        elapsed = @elapsed include("$name.jl")
+        @info "Finished $name.jl in $(round(elapsed, digits = 1)) s"
+        flush(stderr)
     end
     # Accuracy checks against Lewis (a mean over 16 seeds for VibratoSaltando, #34), slow, run with VIBRATO_TEST_ACCURACY=true.
     if get(ENV, "VIBRATO_TEST_ACCURACY", "false") == "true"
