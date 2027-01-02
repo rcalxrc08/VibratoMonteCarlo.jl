@@ -27,6 +27,9 @@ const CONSTANTS = (
     init_lrm_vec,
     strata_survival,
     singular_points,
+    # the moments of the payoff at the nodes, and of the bridge between two exercise dates
+    moment_table,
+    bridge_table,
     # the seeding and the draws; the samples of a path are written in the buffers that init_lrm_vec made
     set_seed!,
     inner_samples!,
@@ -48,7 +51,7 @@ const CONSTANTS = (
 
 # Not marked @non_differentiable: only the methods that simulate paths call them, and Zygote stops at their first line
 # (seed_paths!).
-const NOT_CHAINRULES = (draw_subordinator, value_law, exercise_regions, exercise_dates)
+const NOT_CHAINRULES = (draw_subordinator, moment_table, bridge_table, value_law, exercise_regions, exercise_dates)
 # Not inactive for Enzyme. The payoffs are called at every node, where a rule is a call that is not inlined: the gradients of
 # the Gaussian rules took 1.1 to 1.2 times as long. The arrays of the other two are stored next to active ones, and a
 # constant array there needs runtime activity, which the pricers through the FFT density do not need otherwise.

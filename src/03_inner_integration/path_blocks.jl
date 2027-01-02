@@ -10,7 +10,7 @@
 # once per path, in the c_k, not once per node. Exact, not a truncation: N is known from the number type.
 
 # The order of the derivatives that a number type carries, or nothing when the type does not tell (TaylorSeries, whose order
-# is in the value, ReverseDiff, the floats that Enzyme and Mooncake differentiate): those keep lrm_interface_vec!.
+# is in the value, ReverseDiff): those keep lrm_interface_vec!. Nor do the floats that Enzyme and Mooncake differentiate: table_paths.
 derivative_order(::Type) = nothing
 derivative_order(::Type{<:AbstractFloat}) = differentiates_floats(nothing) ? nothing : 0
 # of a number of the differentiated code: Zygote, which sees a plain float too, has a rule for it (chain_rules.jl)
@@ -237,18 +237,25 @@ path_values(::Type{T}, option, n) where {T} = Vector{T}(undef, n)
 path_values(::Type{T}, smile::FinancialMonteCarlo.AbstractSmile, n) where {T} = Matrix{T}(undef, n, length(smile.K))
 
 function moment_paths(mu, sigma, args, mcBaseData, vb_mc::BlockRule, count::Val)
-    v_mu, v_sigma = innermost_value.(mu), innermost_value.(sigma)
-    F = promote_type(eltype(v_mu), eltype(v_sigma))
-    strikes = option_strikes(args.option)
     values = path_values(promote_type(eltype(mu), eltype(sigma)), args.option, length(mu))
-    for paths in Iterators.partition(eachindex(mu), paths_per_block(F, vb_mc))
-        block = BlockBuffers{F}(view(v_mu, paths), block_of(v_sigma, paths))
-        sums = map(_ -> BlockMoments{F}(count, length(paths)), strikes)
-        foreach((sum, strike) -> start_block!(sum, block.mu, strike), sums, strikes)
-        block_nodes!(sums, strikes, block, args.Z, mcBaseData, vb_mc)
+    foreach_block(mu, sigma, args, mcBaseData, vb_mc, count) do sums, paths
         finish_block!(view(values, paths, ntuple(_ -> :, Val(ndims(values) - 1))...), sums, view(mu, paths), block_of(sigma, paths), count)
     end
     return values
+end
+# f(sums, paths) of every block of paths, with the sums of each strike over the nodes: values only
+function foreach_block(f::F, mu, sigma, args, mcBaseData, vb_mc::BlockRule, count::Val) where {F}
+    v_mu, v_sigma = innermost_value.(mu), innermost_value.(sigma)
+    U = promote_type(eltype(v_mu), eltype(v_sigma))
+    strikes = option_strikes(args.option)
+    for paths in Iterators.partition(eachindex(mu), paths_per_block(U, vb_mc))
+        block = BlockBuffers{U}(view(v_mu, paths), block_of(v_sigma, paths))
+        sums = map(_ -> BlockMoments{U}(count, length(paths)), strikes)
+        foreach((sum, strike) -> start_block!(sum, block.mu, strike), sums, strikes)
+        block_nodes!(sums, strikes, block, args.Z, mcBaseData, vb_mc)
+        f(sums, paths)
+    end
+    return nothing
 end
 # b Σ w + Σ_k c_k M_k: the coefficients of a path serve every strike.
 function finish_block!(values, sums, mu, sigma, ::Val{1})
@@ -269,3 +276,44 @@ path_terms(shared::Tuple, sigma, j) = shared
 Base.@propagate_inbounds path_terms(::Nothing, sigma, j) = sigma_terms(sigma[j])
 Base.@propagate_inbounds moment_sum(c::Tuple{Any}, moments, j) = c[1] * moments[1][j]
 Base.@propagate_inbounds moment_sum(c::Tuple, moments, j) = muladd(c[1], moments[1][j], moment_sum(Base.tail(c), Base.tail(moments), j))
+
+# The floats that Mooncake and Enzyme differentiate: the moments are values, a constant for both (CONSTANTS), and what they
+# differentiate is the last sum, once per path and strike instead of once per node. The order is not in the type, so the
+# table has the moments of FLOAT_ORDER derivatives: a gradient, a Hessian and one order more.
+const FLOAT_ORDER = 3
+function table_paths(mu, sigma, args, mcBaseData, vb_mc::BlockRule)
+    count = Val(2 * FLOAT_ORDER + 1)
+    table = moment_table(mu, sigma, args, mcBaseData, vb_mc, count)
+    values = path_values(promote_type(eltype(mu), eltype(sigma)), args.option, length(mu))
+    sum_table!(values, table, mu, sigma, count)
+    return values
+end
+# paths × strikes × (b Σ w, M_0, M_1, ...): one array, since Mooncake's zero_derivative fails on a tuple of them
+moment_table(mu, sigma, args, mcBaseData, vb_mc, count) = natively(fill_table, mu, sigma, args, mcBaseData, vb_mc, count)
+# f compiled by Julia alone, also when Enzyme compiles the caller: in its pipeline the loops over the paths do not vectorize
+# (the constant part of a gradient took 74 ms instead of 15).
+natively(f::F, args::Vararg{Any, N}) where {F, N} = Base.inferencebarrier(f)(args...)::Base.promote_op(f, map(typeof, args)...)
+function fill_table(mu, sigma, args, mcBaseData, vb_mc, count::Val{K}) where {K}
+    table = Array{promote_type(eltype(mu), eltype(sigma)), 3}(undef, length(mu), length(option_strikes(args.option)), K + 1)
+    foreach_block(mu, sigma, args, mcBaseData, vb_mc, count) do sums, paths
+        for (k, sum) in enumerate(sums)
+            @views @. table[paths, k, 1] = sum.baseline * sum.mass
+            store_moments!(table, sum, paths, k, 1)
+        end
+    end
+    return table
+end
+# the moments of the paths, in the slots after `first` of the last dimension
+store_moments!(table, sum, paths, k, first) = foreach((i, moment) -> copyto!(view(table, paths, k, first + i), moment), eachindex(sum.moments), sum.moments)
+function sum_table!(values, table, mu, sigma, count::Val)
+    shared = shared_terms(sigma)
+    @inbounds for j in eachindex(mu)
+        c = score_coefficients(mu[j], path_terms(shared, sigma, j), count)
+        for k in axes(table, 2)
+            values[j, k] = table[j, k, 1] + table_sum(c, table, j, k, 2)
+        end
+    end
+    return nothing
+end
+Base.@propagate_inbounds table_sum(c::Tuple{Any}, table, j, k, i) = c[1] * table[j, k, i]
+Base.@propagate_inbounds table_sum(c::Tuple, table, j, k, i) = muladd(c[1], table[j, k, i], table_sum(Base.tail(c), table, j, k, i + 1))

@@ -257,6 +257,8 @@ end
 lrm_paths(mu, sigma, args, mcBaseData, vb_mc) = host_paths(mu, sigma, args, mcBaseData, vb_mc, moment_count(promote_type(eltype(mu), eltype(sigma))))
 host_paths(mu, sigma, args, mcBaseData, vb_mc, _) = @. lrm_interface_vec!(mu, sigma, args, mcBaseData, vb_mc)
 host_paths(mu, sigma, args, mcBaseData, vb_mc::BlockRule, count::Val) = moment_paths(mu, sigma, args, mcBaseData, vb_mc, count)
+# the floats of Mooncake and Enzyme
+host_paths(mu::AbstractVector{<:AbstractFloat}, sigma::Union{AbstractFloat, AbstractVector{<:AbstractFloat}}, args, mcBaseData, vb_mc::BlockRule, ::Nothing) = table_paths(mu, sigma, args, mcBaseData, vb_mc)
 
 # On the GPU a path cannot run the loops of lrm_interface_vec!, and the configuration (with its CPU rng) cannot enter a
 # kernel: the integrand is evaluated on a matrix of paths × nodes in one broadcast, then reduced along the nodes. The

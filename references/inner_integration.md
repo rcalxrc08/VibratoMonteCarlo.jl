@@ -48,8 +48,11 @@ derivatives (`derivative_order`: 0 for floats, 1 for duals, 2 for hyper duals, t
   samples, at least the paths of a cache line). With 512 paths for every count, `Standard(20_000)` was 3 times slower than node by
   node (2026-12-23); with these the prices take 0.45-0.97 of the time from 2000 to 20 000 samples, options and
   smiles, every sampling.
-- TaylorSeries (its order is in the value), ReverseDiff and the floats that Mooncake, Enzyme and Zygote differentiate have no
-  known order and keep `lrm_interface_vec!`, as does `PureLRM`, which has one point.
+- TaylorSeries (its order is in the value) and ReverseDiff have no known order and keep `lrm_interface_vec!`, as does `PureLRM`, which has
+  one point and is all that Zygote differentiates.
+- The floats that Mooncake and Enzyme differentiate (#147, D-021): `moment_table` computes the moments of the paths in the same blocks. It is a
+  constant for differentiation, and the back-end differentiates `sum_table!`, one weight per path. The order is not in the type: the table has the
+  moments of `FLOAT_ORDER = 3` derivatives, one order more than a Hessian. A fourth derivative with them would be wrong, without an error. The bridge of the American options does the same (`bridge_table`).
 
 ## Integration-method types (`src/01_methods/utils.jl`)
 
